@@ -88,7 +88,19 @@ serve(async (req) => {
           // Keep server-authoritative checkout pricing aligned with the public
           // property cards and detail pages: active promo, then pre-launch,
           // then the standard actual price. The browser never supplies a price.
-          unitPrice = Number(estate.promo_price ?? estate.prelaunch_price ?? estate.actual_price ?? 0);
+          // Mirror the public property-card price rules exactly. A pre-launch
+          // price is advertised only when both prelaunch_price and actual_price
+          // exist; otherwise the public UI falls back to actual_price or
+          // "Price on Request". Never charge a price the customer was not shown.
+          if (estate.promo_price) {
+            unitPrice = Number(estate.promo_price);
+          } else if (estate.prelaunch_price && estate.actual_price) {
+            unitPrice = Number(estate.prelaunch_price);
+          } else if (estate.actual_price) {
+            unitPrice = Number(estate.actual_price);
+          } else {
+            unitPrice = 0;
+          }
           label = String(estate.name ?? "Estate plot");
         } else {
           // Listings use price_amount as the single authoritative sale price.
