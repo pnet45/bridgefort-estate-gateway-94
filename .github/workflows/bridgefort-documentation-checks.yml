@@ -283,12 +283,12 @@ jobs:
           const migration = readFileSync('supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql', 'utf8');
           assert.match(migration, /drop trigger if exists bmc_award_homes_order_commission/i, 'duplicate Homes commission trigger must be removed');
           assert.match(migration, /drop function if exists public\.award_bmc_homes_order_commission\s*\(\s*\)/i, 'invalid legacy Homes payment function must be removed');
-          assert.match(migration, /new\\.total_amount/i, 'commission must be based on the actual paid order amount');
+          assert.match(migration, /new\.total_amount/i, 'commission must be based on the actual paid order amount');
           assert.match(migration, /payment_base := least/i, 'commissionable payment must be capped at the order item total');
           assert.match(migration, /weighted_rate_total \/ eligible_gross_total/i, 'mixed Land/Home carts must use the correct weighted effective rate');
-          assert.match(migration, /rate := 15\\.00/i, 'Land commission rate must remain 15 percent');
-          assert.match(migration, /rate := 5\\.00/i, 'Home and apartment commission rate must remain 5 percent');
-          assert.match(migration, /'homes_sale', new\\.id, eligible_payment/i, 'one commission record must be created per paid order/installment');
+          assert.match(migration, /rate := 15\.00/i, 'Land commission rate must remain 15 percent');
+          assert.match(migration, /rate := 5\.00/i, 'Home and apartment commission rate must remain 5 percent');
+          assert.match(migration, /'homes_sale', new\.id, eligible_payment/i, 'one commission record must be created per paid order/installment');
           assert.match(migration, /bh_property_sales/i, 'the full property sale record must still be preserved');
           assert.doesNotMatch(migration, /homes_payment/i, 'the unsupported duplicate commission source type must not return');
           console.log('BMC Homes per-installment commission safeguards passed.');
