@@ -128,9 +128,6 @@ const PropertyCard: React.FC<PropertyCardProps> = ({ property }) => {
     const plot = {
       id: `${property.id}-estate-subscription`,
       propertyId: property.id,
-      // A plot number must only be shown after an authorised allocation.
-      // The customer is subscribing to the estate here, not selecting a plot.
-      plotNumber: 0,
       size: property.sqm,
       pricePerPlot: property.pricePerPlot,
       propertyName: property.title,
