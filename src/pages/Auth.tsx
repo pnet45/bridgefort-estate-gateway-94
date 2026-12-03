@@ -69,7 +69,13 @@ const Auth = ({
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const refCode = params.get('ref')?.trim().toUpperCase();
-    const divisionReferralCode = params.get('bmc_ref')?.trim().toUpperCase();
+    let savedDivisionReferralCode = '';
+    try {
+      savedDivisionReferralCode = window.sessionStorage.getItem('bridgefort:bmc-referral-code')?.trim().toUpperCase() || '';
+    } catch {
+      // Signup remains available when browser storage is restricted.
+    }
+    const divisionReferralCode = params.get('bmc_ref')?.trim().toUpperCase() || savedDivisionReferralCode;
 
     if (divisionReferralCode) {
       setBmcReferralCode(divisionReferralCode);
