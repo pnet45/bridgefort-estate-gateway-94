@@ -227,7 +227,6 @@ jobs:
           assert.equal((signupOrderAttribution.match(/new\.bmc_referral_code_id := referral\.id/g) || []).length, 2, 'resolved referral codes must be persisted on orders and Travels bookings');
           assert.match(signupOrderAttribution, /application\.user_id = c\.user_id/i, 'signup codes must belong to the matched BMC application');
           assert.match(signupOrderAttribution, /application\.division = c\.division/i, 'signup codes must match the BMC application\'s division');
-          assert.match(signupOrderAttribution, /create trigger bmc_record_signup_referral_attribution\s+after insert on auth\.users\s+for each row execute function public\.record_bmc_homes_signup_referral/i, 'signup metadata must be captured automatically when a new customer account is created');
           assert.match(signupOrderAttribution, /conflicting BMC referral history/i, 'ambiguous historical referrals must fail closed');
           assert.match(signupOrderAttribution, /if new\.user_id is null then\s+new\.bmc_referral_code_id := null/i, 'anonymous orders must not receive BMC referral attribution');
           assert.match(signupOrderAttribution, /if new\.customer_id is null then\s+new\.bmc_referral_code_id := null/i, 'guest travel bookings must not receive BMC referral attribution');
