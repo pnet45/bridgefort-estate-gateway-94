@@ -195,6 +195,7 @@ serve(async (req) => {
       }
     } else if (bmcReferralCode) {
       return json({ error: "Link the BMC referral in your profile or register using the BMC referral link before checkout." }, 409);
+    }
 
     bmcReferralCodeId = savedReferral?.id ?? null;
 
