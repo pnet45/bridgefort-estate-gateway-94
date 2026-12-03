@@ -357,11 +357,3 @@ create trigger bmc_record_travel_booking_referral
 before insert on public.travel_bookings
 for each row execute function public.record_bmc_travel_booking_referral();
 
-
--- Capture the BMC referral supplied in signup metadata at the moment the
--- authenticated customer account is created. This is the durable attribution
--- anchor used by later Homes, Agrovest and Travels purchases.
-drop trigger if exists bmc_record_signup_referral_attribution on auth.users;
-create trigger bmc_record_signup_referral_attribution
-after insert on auth.users
-for each row execute function public.record_bmc_homes_signup_referral();
