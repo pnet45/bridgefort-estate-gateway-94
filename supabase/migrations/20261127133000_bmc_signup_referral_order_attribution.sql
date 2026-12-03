@@ -293,3 +293,16 @@ end;
 $function$;
 
 revoke all on function public.record_bmc_homes_signup_referral() from public, anon, authenticated;
+
+
+-- The referral IDs are assigned to NEW rows, so these must run BEFORE INSERT.
+-- The previous AFTER INSERT triggers could not persist a changed NEW record.
+drop trigger if exists bmc_record_division_order_referral on public.orders;
+create trigger bmc_record_division_order_referral
+before insert on public.orders
+for each row execute function public.record_bmc_division_order_referral();
+
+drop trigger if exists bmc_record_travel_booking_referral on public.travel_bookings;
+create trigger bmc_record_travel_booking_referral
+before insert on public.travel_bookings
+for each row execute function public.record_bmc_travel_booking_referral();
