@@ -70,11 +70,20 @@ begin
 
   select c.* into referral
   from public.bmc_division_referral_codes c
+  join public.bmc_identity_referral_codes identity_code
+    on identity_code.user_id = c.user_id
+   and identity_code.referral_code = c.referral_code
+   and identity_code.is_active is true
+  join public.bmc_partner_divisions application
+    on application.id = c.application_id
+   and application.user_id = c.user_id
+   and application.division = c.division
+   and application.application_status = 'approved'
   where c.referral_code = normalized_code
     and c.is_active is true
   order by (c.division = 'homes') desc, c.created_at asc
   limit 1
-  for share;
+  for share of c, identity_code, application;
 
   if not found then raise exception 'This BMC referral code is invalid or inactive'; end if;
   if referral.user_id = actor then raise exception 'You cannot use your own BMC referral code'; end if;
