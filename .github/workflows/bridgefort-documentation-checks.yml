@@ -234,7 +234,7 @@ jobs:
           assert.match(signupOrderAttribution, /Link the BMC referral in your profile or register using the BMC referral link before booking/i, 'Travels referral codes must match a previously linked profile or signup referrer');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
-          assert.match(auth, /normalizedSponsorCode = \(isRegisteringAsPBO && !sponsorCodeLocked\) \? ''/i);
+          assert.match(auth, /normalizedSponsorCode = isRegisteringAsPBO \? '' : sponsorCode\.trim\(\)\.toUpperCase\(\)/i, 'new BMC registrations must never write legacy BH-Realtors sponsor attribution');
           assert.match(auth, /bmc_referral_code: bmcReferralCode/i);
           assert.match(profileForm, /step\.key !== 'identity'.*step\.key !== 'referrer'/i);
           assert.match(profileForm, /key: 'aml'/i, 'BMC profiles must retain the AML/CFT declaration step');
