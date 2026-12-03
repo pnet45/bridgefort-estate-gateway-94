@@ -5,6 +5,14 @@ create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 create schema extensions;
+create schema storage;
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null
+);
+grant usage on schema storage to authenticated;
+grant select on storage.objects to authenticated;
 create extension if not exists pgcrypto with schema extensions;
 
 create table auth.users (
@@ -47,8 +55,47 @@ create table public.profiles (
   current_package text,
   current_rank text,
   total_personal_volume numeric default 0,
-  is_active boolean default false
+  is_active boolean default false,
+  date_of_birth date,
+  gender text,
+  nationality text,
+  phone_number text,
+  current_residence text,
+  address text,
+  id_type text,
+  id_number text,
+  id_country_of_issue text,
+  id_date_of_issue date,
+  id_expiry date,
+  id_issuing_authority text,
+  kyc_docs jsonb default '{}'::jsonb,
+  kyc_status text
 );
+-- Minimal composite row type referenced by the central BMC KYC withdrawal guard.
+create table public.withdrawal_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id),
+  amount numeric,
+  status text,
+  created_at timestamptz default now()
+);
+
+create schema private;
+create or replace function private.submit_withdrawal_request(
+  p_user_id uuid,
+  p_amount numeric,
+  p_bank_name text,
+  p_account_number text,
+  p_account_name text
+)
+returns public.withdrawal_requests
+language plpgsql
+as $stub$
+begin
+  return null;
+end;
+$stub$;
+
 create table public.users (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
