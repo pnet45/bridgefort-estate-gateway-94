@@ -293,6 +293,8 @@ jobs:
           assert.match(migration, /drop trigger if exists bmc_award_homes_order_commission/i, 'duplicate Homes commission trigger must be removed');
           assert.match(migration, /create trigger bmc_award_homes_order_commission\s+after update of status on public\.payment_requests\s+for each row execute function public\.award_bmc_homes_commission_from_approved_payment_request/i, 'each approved payment request must create one Homes installment commission');
           assert.match(migration, /drop function if exists public\.award_bmc_homes_order_commission\s*\(\s*\)/i, 'invalid legacy Homes payment function must be removed');
+          assert.match(migration, /drop trigger if exists bmc_award_homes_commission_from_paid_order on public\.orders/i, 'intermediate full-order commission trigger must be removed to prevent duplicate payouts');
+          assert.match(migration, /drop function if exists public\.award_bmc_homes_commission_from_paid_order\s*\(\s*\)/i, 'intermediate full-order commission function must be removed');
           assert.match(migration, /old\.status <> 'pending'[\s\S]*new\.status not in \('approved','completed','paid'\)/i, 'only newly approved customer payments may earn commission');
           assert.match(migration, /new\.amount/i, 'commission must be based on the actual approved installment amount');
           assert.doesNotMatch(migration, /payment_base := least\(greatest\(coalesce\(new\.total_amount/i, 'commission must not use the full order value as the installment payment');
