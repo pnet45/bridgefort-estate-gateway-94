@@ -47,8 +47,31 @@ create table public.profiles (
   current_package text,
   current_rank text,
   total_personal_volume numeric default 0,
-  is_active boolean default false
+  is_active boolean default false,
+  date_of_birth date,
+  gender text,
+  nationality text,
+  phone_number text,
+  current_residence text,
+  address text,
+  id_type text,
+  id_number text,
+  id_country_of_issue text,
+  id_date_of_issue date,
+  id_expiry date,
+  id_issuing_authority text,
+  kyc_docs jsonb default '{}'::jsonb,
+  kyc_status text
 );
+-- Minimal composite row type referenced by the central BMC KYC withdrawal guard.
+create table public.withdrawal_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id),
+  amount numeric,
+  status text,
+  created_at timestamptz default now()
+);
+
 create table public.users (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
