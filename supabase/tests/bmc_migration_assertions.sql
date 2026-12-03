@@ -42,6 +42,8 @@ declare
   homes_order_id uuid;
   homes_request_1 uuid;
   homes_request_2 uuid;
+  homes_house_order uuid;
+  homes_house_request uuid;
 begin
   if (select count(*) from public.bmc_agreement_acceptances where user_id = partner_id) <> 1 then
     raise exception 'BMC agreement/privacy acceptance was not captured exactly once at signup';
@@ -183,6 +185,35 @@ begin
      or (select coalesce(sum(commission_amount),0) from public.bmc_division_commissions
          where source_type='homes_sale' and source_record_id in (homes_request_1,homes_request_2)) <> 150 then
     raise exception 'Homes installment commissions do not total 15 percent of actual customer payments';
+  end if;
+
+  -- Homes/apartment sales use the approved 5 percent rate, not the land rate.
+  insert into public.orders
+    (user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items,bmc_referral_code_id)
+  values
+    (referred_id,'house@example.test','Referred House Customer',1000,'TEST-HOMES-HOUSE-ORDER','pending',
+     jsonb_build_array(jsonb_build_object(
+       'property_type','House','property_id','TEST-HOUSE','quantity',1,'price',1000
+     )),homes_code_id)
+  returning id into homes_house_order;
+
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',500,'TEST-HOMES-HOUSE-INSTALLMENT','pending',homes_house_order)
+  returning id into homes_house_request;
+
+  update public.payment_requests set status='approved' where id=homes_house_request;
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_house_request
+      and referrer_user_id=partner_id
+      and gross_customer_payment=500
+      and commission_rate=5
+      and commission_amount=25
+      and status='earned'
+  ) then
+    raise exception 'Homes/apartment installment did not earn exactly 5 percent of the actual payment';
   end if;
 
   -- Travels attribution is recorded when a booking is submitted.
