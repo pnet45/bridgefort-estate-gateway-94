@@ -135,6 +135,10 @@ begin
     end if;
   end if;
 
+  if referral.user_id = new.user_id then
+    raise exception 'You cannot use your own BMC referral code';
+  end if;
+
   -- Persist the resolved code on the order so downstream commission triggers
   -- can resolve the canonical attribution on the paid order.
   new.bmc_referral_code_id := referral.id;
@@ -243,6 +247,10 @@ begin
     if not found then
       return new;
     end if;
+  end if;
+
+  if referral.user_id = new.customer_id then
+    raise exception 'You cannot use your own BMC Travels referral code';
   end if;
 
   -- Persist the resolved code on the booking for downstream payment/commission handling.
