@@ -217,6 +217,9 @@ jobs:
           assert.match(signupOrderAttribution, /target_code\.division = 'travels'/i, 'Travels signup fallback must resolve a Travels-specific referral code');
           assert.match(signupOrderAttribution, /trusted\.source_type in \('signup','profile'\)/i, 'conflicting checkout codes must not replace trusted profile/signup attribution');
           assert.match(signupOrderAttribution, /order by case c\.division when 'homes' then 0 when 'travels' then 1 else 2 end/i, 'signup referrals must be resolved from any active business division');
+          assert.equal((signupOrderAttribution.match(/new\.bmc_referral_code_id := referral\.id/g) || []).length, 2, 'resolved referral codes must be persisted on orders and Travels bookings');
+          assert.match(signupOrderAttribution, /application\.user_id = c\.user_id/i, 'signup codes must belong to the matched BMC application');
+          assert.match(signupOrderAttribution, /conflicting BMC referral history/i, 'ambiguous historical referrals must fail closed');
           assert.doesNotMatch(signupOrderAttribution, /trusted_attribution\.division = 'homes'/i, 'signup/profile fallback must not require Homes approval for Travels or Agrovest attribution');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
