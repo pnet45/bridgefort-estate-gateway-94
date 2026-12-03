@@ -282,7 +282,7 @@ jobs:
 
           const migration = readFileSync('supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql', 'utf8');
           assert.match(migration, /drop trigger if exists bmc_award_homes_order_commission/i, 'duplicate Homes commission trigger must be removed');
-          assert.match(migration, /drop function if exists public\\.award_bmc_homes_order_commission/i, 'invalid legacy Homes payment function must be removed');
+          assert.match(migration, /drop function if exists public\.award_bmc_homes_order_commission\s*\(\s*\)/i, 'invalid legacy Homes payment function must be removed');
           assert.match(migration, /new\\.total_amount/i, 'commission must be based on the actual paid order amount');
           assert.match(migration, /payment_base := least/i, 'commissionable payment must be capped at the order item total');
           assert.match(migration, /weighted_rate_total \/ eligible_gross_total/i, 'mixed Land/Home carts must use the correct weighted effective rate');
