@@ -13,13 +13,17 @@ alter table public.bmc_division_commissions
 drop trigger if exists bmc_award_homes_order_commission on public.orders;
 drop function if exists public.award_bmc_homes_order_commission();
 
-create or replace function public.award_bmc_homes_commission_from_paid_order()
+-- Award BMC Homes commission on each approved customer payment, not only
+-- when the entire order becomes paid. A payment request is the unique installment
+-- record; its amount and reference are the confirmed payment evidence.
+create or replace function public.award_bmc_homes_commission_from_approved_payment_request()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $function$
 declare
+  order_row public.orders;
   attribution public.bmc_division_referral_attributions;
   item_row jsonb;
   asset_type text;
@@ -36,36 +40,75 @@ declare
   effective_rate numeric := 0;
   commission_amount numeric := 0;
 begin
-  if new.payment_status is distinct from 'paid'
-     or old.payment_status is not distinct from 'paid' then
+  if old.status <> 'pending'
+     or new.status not in ('approved','completed','paid')
+     or lower(coalesce(new.type,'')) <> 'property' then
     return new;
   end if;
-  if new.bmc_referral_code_id is null or new.user_id is null then
+
+  -- Resolve the order using the same authoritative links as the Agrovest
+  -- installment commission workflow.
+  if new.order_id is not null then
+    select * into order_row
+    from public.orders
+    where id = new.order_id;
+  end if;
+
+  if order_row.id is null then
+    select o.* into order_row
+    from public.payment_gateway_events e
+    join public.orders o on o.id = e.order_id
+    where e.reference = new.reference
+      and e.status = 'success'
+    order by e.created_at desc
+    limit 1;
+  end if;
+
+  if order_row.id is null then
+    select public.resolve_payment_order(new.id) into order_row;
+  end if;
+
+  if order_row.id is null
+     or order_row.user_id is null
+     or order_row.bmc_referral_code_id is null
+     or jsonb_typeof(coalesce(order_row.items,'[]'::jsonb)) <> 'array'
+     or jsonb_array_length(coalesce(order_row.items,'[]'::jsonb)) = 0 then
+    return new;
+  end if;
+
+  -- Homes commission must never be awarded against an Agrovest or mixed order.
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(order_row.items,'[]'::jsonb)) as entries(item)
+    where lower(coalesce(entries.item ->> 'property_type','')) = 'agrovest'
+  ) then
     return new;
   end if;
 
   select a.* into attribution
   from public.bmc_division_referral_attributions a
   where a.source_type = 'order'
-    and a.source_record_id = new.id
+    and a.source_record_id = order_row.id
     and a.division = 'homes'
   for share;
-  if not found then return new; end if;
 
-  if jsonb_typeof(coalesce(new.items,'[]'::jsonb)) <> 'array' then
+  if not found or attribution.referrer_user_id = order_row.user_id then
+    return new;
+  end if;
+
+  if jsonb_typeof(coalesce(order_row.items,'[]'::jsonb)) <> 'array' then
     return new;
   end if;
 
   for item_row in
-    select value from jsonb_array_elements(coalesce(new.items,'[]'::jsonb))
+    select value from jsonb_array_elements(coalesce(order_row.items,'[]'::jsonb))
   loop
     quantity := greatest(1, coalesce(nullif(item_row->>'quantity','')::numeric,1));
     item_gross := coalesce(nullif(item_row->>'price','')::numeric,0) * quantity;
     if item_gross <= 0 then continue; end if;
 
-    -- Allocate the actual paid amount proportionally across all order items.
-    -- Documentation and other non-property items stay in the denominator but
-    -- are excluded from the commissionable property amount.
+    -- Keep non-commissionable items in the denominator so only the matching
+    -- share of this actual customer payment is commissionable.
     order_gross_total := order_gross_total + item_gross;
 
     asset_type := lower(trim(coalesce(
@@ -103,15 +146,14 @@ begin
     weighted_rate_total := weighted_rate_total + (item_gross * rate);
     v_plot_id := nullif(item_row->>'plot_id','');
 
-    -- Preserve the full property sale record once; later installment orders
-    -- reuse the existing sale row but still create their own commission row.
+    -- Preserve the sale record independently of installment commission rows.
     if v_plot_id is not null then
       insert into public.bh_property_sales(buyer_id, order_id, property_id, plot_id, property_price)
-      values (new.user_id, new.id, v_property_id, v_plot_id, item_gross)
+      values (order_row.user_id, order_row.id, v_property_id, v_plot_id, item_gross)
       on conflict (buyer_id, property_id, plot_id) where plot_id is not null do nothing;
     else
       insert into public.bh_property_sales(buyer_id, order_id, property_id, property_price)
-      values (new.user_id, new.id, v_property_id, item_gross)
+      values (order_row.user_id, order_row.id, v_property_id, item_gross)
       on conflict (buyer_id, property_id) where plot_id is null do nothing;
     end if;
   end loop;
@@ -120,7 +162,9 @@ begin
     return new;
   end if;
 
-  payment_base := least(greatest(coalesce(new.total_amount,0),0), order_gross_total);
+  -- new.amount is the actual approved payment request amount for this
+  -- installment, not the full contract/order value.
+  payment_base := least(greatest(coalesce(new.amount,0),0), order_gross_total);
   eligible_payment := round(payment_base * eligible_gross_total / order_gross_total, 2);
   effective_rate := round(weighted_rate_total / eligible_gross_total, 2);
   commission_amount := round(eligible_payment * effective_rate / 100, 2);
@@ -137,7 +181,8 @@ begin
     'homes', attribution.id, attribution.referrer_user_id,
     'homes_sale', new.id, eligible_payment,
     effective_rate, commission_amount, 'earned',
-    nullif(trim(coalesce(new.payment_reference,'')), '')
+    coalesce(nullif(trim(coalesce(new.transfer_reference,'')), ''),
+             nullif(trim(coalesce(new.reference,'')), ''))
   )
   on conflict (source_type, source_record_id) do nothing;
 
@@ -145,13 +190,16 @@ begin
 end;
 $function$;
 
-revoke all on function public.award_bmc_homes_commission_from_paid_order() from public, anon, authenticated;
+revoke all on function public.award_bmc_homes_commission_from_approved_payment_request() from public, anon, authenticated;
 
--- Reattach exactly one trigger after replacing the legacy commission function.
+-- Remove the full-order-paid trigger and attach one commission record to each
+-- approved payment request. The request UUID prevents duplicate installment rows.
 drop trigger if exists bmc_award_homes_order_commission on public.orders;
+drop function if exists public.award_bmc_homes_order_commission();
+drop trigger if exists bmc_award_homes_order_commission on public.payment_requests;
 create trigger bmc_award_homes_order_commission
-  after update of payment_status on public.orders
-  for each row execute function public.award_bmc_homes_commission_from_paid_order();
+  after update of status on public.payment_requests
+  for each row execute function public.award_bmc_homes_commission_from_approved_payment_request();
 
-comment on function public.award_bmc_homes_commission_from_paid_order() is
-  'Awards one BMC Homes commission per paid order/installment, using the actual amount paid and the weighted 15% land / 5% home rate for eligible property items.';
+comment on function public.award_bmc_homes_commission_from_approved_payment_request() is
+  'Awards one BMC Homes commission per approved payment request/installment, using that request's actual amount and the weighted 15% land / 5% home rate for eligible property items.';
