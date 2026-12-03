@@ -78,7 +78,7 @@ begin
     on application.id = c.application_id
    and application.user_id = c.user_id
    and application.division = c.division
-   and application.application_status = 'approved'
+   and application.application_status not in ('suspended','rejected','withdrawn')
   where c.referral_code = normalized_code
     and c.is_active is true
   order by (c.division = 'homes') desc, c.created_at asc
