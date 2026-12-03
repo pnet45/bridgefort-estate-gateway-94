@@ -274,6 +274,8 @@ begin
    and identity_code.is_active is true
   join public.bmc_partner_divisions application
     on application.id = c.application_id
+   and application.user_id = c.user_id
+   and application.division = c.division
   where c.referral_code = submitted_code
     and c.is_active is true
     and application.application_status not in ('suspended','rejected','withdrawn')
