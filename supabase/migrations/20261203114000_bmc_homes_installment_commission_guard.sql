@@ -12,6 +12,10 @@ alter table public.bmc_division_commissions
 
 drop trigger if exists bmc_award_homes_order_commission on public.orders;
 drop function if exists public.award_bmc_homes_order_commission();
+-- Remove the intermediate full-order trigger as well; otherwise the final
+-- payment could award a second commission against the full contract value.
+drop trigger if exists bmc_award_homes_commission_from_paid_order on public.orders;
+drop function if exists public.award_bmc_homes_commission_from_paid_order();
 
 -- Award BMC Homes commission on each approved customer payment, not only
 -- when the entire order becomes paid. A payment request is the unique installment
