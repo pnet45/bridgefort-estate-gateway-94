@@ -169,7 +169,7 @@ begin
 
   -- new.amount is the actual approved payment request amount for this
   -- installment, not the full contract/order value.
-  payment_base := least(greatest(coalesce(new.amount,0),0), order_gross_total);
+  payment_base := greatest(coalesce(new.amount,0),0);
   eligible_payment := round(payment_base * eligible_gross_total / order_gross_total, 2);
   effective_rate := round(weighted_rate_total / eligible_gross_total, 2);
   commission_amount := round(eligible_payment * effective_rate / 100, 2);
