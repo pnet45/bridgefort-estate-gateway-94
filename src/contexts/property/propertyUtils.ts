@@ -35,7 +35,7 @@ export const applyFilters = (
     filtered = filtered.filter(property => {
       const category = String(property.property_category || '').toLowerCase();
       const type = String(property.propertyType || '').toLowerCase();
-      if (requestedType === 'residential') return category === 'home' || category === 'residential' || type === 'residential' || type === 'apartment';
+      if (requestedType === 'residential') return category === 'home' || category === 'residential' || type === 'home' || type === 'residential' || type === 'apartment';
       if (requestedType === 'commercial') return category === 'commercial' || type === 'commercial';
       if (requestedType === 'land') return category === 'land' || type === 'land';
       return type === requestedType;
