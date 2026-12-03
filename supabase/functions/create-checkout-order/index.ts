@@ -194,16 +194,7 @@ serve(async (req) => {
         }
       }
     } else if (bmcReferralCode) {
-      const { data: referral, error: referralError } = await admin
-        .from("bmc_division_referral_codes")
-        .select("id, application_id")
-        .eq("referral_code", bmcReferralCode)
-        .eq("division", referralDivision)
-        .eq("is_active", true)
-        .maybeSingle();
-      if (referralError) throw referralError;
-      if (!referral) return json({ error: "This Bridgefort division referral link is invalid or inactive." }, 400);
-      savedReferral = referral;
+      return json({ error: "Link the BMC referral in your profile or register using the BMC referral link before checkout." }, 409);
     }
 
     bmcReferralCodeId = savedReferral?.id ?? null;
