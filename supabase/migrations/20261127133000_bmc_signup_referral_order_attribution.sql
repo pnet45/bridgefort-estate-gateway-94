@@ -16,10 +16,19 @@ begin
   if new.bmc_referral_code_id is not null then
     select c.* into referral
     from public.bmc_division_referral_codes c
+    join public.bmc_identity_referral_codes identity_code
+      on identity_code.user_id = c.user_id
+     and identity_code.referral_code = c.referral_code
+     and identity_code.is_active is true
+    join public.bmc_partner_divisions application
+      on application.id = c.application_id
+     and application.user_id = c.user_id
+     and application.division = c.division
+     and application.application_status = 'approved'
     where c.id = new.bmc_referral_code_id
       and c.division in ('homes','agrovest')
       and c.is_active is true
-    for share of c;
+    for share of c, identity_code, application;
 
     if not found then
       raise exception 'Invalid or inactive Bridgefort division referral code';
@@ -96,11 +105,16 @@ begin
      and target_code.referral_code = identity_code.referral_code
      and target_code.division = target_division
      and target_code.is_active is true
+    join public.bmc_partner_divisions target_application
+      on target_application.id = target_code.application_id
+     and target_application.user_id = target_code.user_id
+     and target_application.division = target_code.division
+     and target_application.application_status = 'approved'
     where trusted_attribution.source_type in ('signup','profile')
       and trusted_attribution.referred_user_id = new.user_id
     order by trusted_attribution.created_at desc
     limit 1
-    for share of target_code;
+    for share of target_code, target_application;
 
     if not found then
       return new;
@@ -135,10 +149,19 @@ begin
   if new.bmc_referral_code_id is not null then
     select c.* into referral
     from public.bmc_division_referral_codes c
+    join public.bmc_identity_referral_codes identity_code
+      on identity_code.user_id = c.user_id
+     and identity_code.referral_code = c.referral_code
+     and identity_code.is_active is true
+    join public.bmc_partner_divisions application
+      on application.id = c.application_id
+     and application.user_id = c.user_id
+     and application.division = c.division
+     and application.application_status = 'approved'
     where c.id = new.bmc_referral_code_id
       and c.division = 'travels'
       and c.is_active is true
-    for share of c;
+    for share of c, identity_code, application;
 
     if not found then
       raise exception 'Invalid or inactive Bridgefort Travels referral code';
@@ -174,11 +197,16 @@ begin
      and target_code.referral_code = identity_code.referral_code
      and target_code.division = 'travels'
      and target_code.is_active is true
+    join public.bmc_partner_divisions target_application
+      on target_application.id = target_code.application_id
+     and target_application.user_id = target_code.user_id
+     and target_application.division = target_code.division
+     and target_application.application_status = 'approved'
     where trusted_attribution.source_type in ('signup','profile')
       and trusted_attribution.referred_user_id = new.customer_id
     order by trusted_attribution.created_at desc
     limit 1
-    for share of target_code;
+    for share of target_code, target_application;
 
     if not found then
       return new;
