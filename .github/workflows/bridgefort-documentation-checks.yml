@@ -221,6 +221,8 @@ jobs:
           assert.match(signupOrderAttribution, /application\.user_id = c\.user_id/i, 'signup codes must belong to the matched BMC application');
           assert.match(signupOrderAttribution, /conflicting BMC referral history/i, 'ambiguous historical referrals must fail closed');
           assert.match(signupOrderAttribution, /if new\.customer_id is not null and referral\.user_id <> new\.customer_id then/i, 'guest travel bookings must not create null referral records');
+          assert.match(signupOrderAttribution, /create trigger bmc_record_division_order_referral\s+before insert on public\.orders/i, 'order referral IDs must be set before the order is inserted');
+          assert.match(signupOrderAttribution, /create trigger bmc_record_travel_booking_referral\s+before insert on public\.travel_bookings/i, 'Travel referral IDs must be set before the booking is inserted');
           assert.doesNotMatch(signupOrderAttribution, /trusted_attribution\.division = 'homes'/i, 'signup/profile fallback must not require Homes approval for Travels or Agrovest attribution');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
