@@ -207,4 +207,4 @@ create trigger bmc_award_homes_order_commission
   for each row execute function public.award_bmc_homes_commission_from_approved_payment_request();
 
 comment on function public.award_bmc_homes_commission_from_approved_payment_request() is
-  'Awards one BMC Homes commission per approved payment request/installment, using that request's actual amount and the weighted 15% land / 5% home rate for eligible property items.';
+  'Awards one BMC Homes commission per approved payment request/installment, using the actual payment amount and the weighted 15% land / 5% home rate for eligible property items.';
