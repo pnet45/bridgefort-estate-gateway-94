@@ -231,12 +231,9 @@ const Auth = ({
           navigate(nextParam);
         } else if (pageTitle) {
           if (redirectAfterSignIn === '/bh-realtors') {
-            const { data: partnerProfile } = await supabase
-              .from('profiles')
-              .select('is_pbo')
-              .eq('id', signedInUser?.id || '')
-              .maybeSingle();
-            navigate(partnerProfile?.is_pbo ? '/bh-realtors' : '/bmc-partner-hub');
+            // Legacy partner sign-in remains supported, but the unified BMC hub
+            // is now the single workspace for both migrated and new partners.
+            navigate('/bmc-partner-hub');
           } else {
             navigate(redirectAfterSignIn);
           }
@@ -250,7 +247,7 @@ const Auth = ({
                 .select('is_pbo')
                 .eq('id', signedInUser.id)
                 .single();
-              if (profileRow?.is_pbo) destination = '/bh-realtors';
+              if (profileRow?.is_pbo) destination = '/bmc-partner-hub';
             }
           } catch (lookupError) {
             console.warn('Could not determine account type after sign-in:', lookupError);
