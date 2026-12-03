@@ -24,7 +24,7 @@ begin
       on application.id = c.application_id
      and application.user_id = c.user_id
      and application.division = c.division
-     and application.application_status = 'approved'
+     and application.application_status not in ('suspended','rejected','withdrawn')
     where c.id = new.bmc_referral_code_id
       and c.division in ('homes','agrovest')
       and c.is_active is true
@@ -109,7 +109,7 @@ begin
       on target_application.id = target_code.application_id
      and target_application.user_id = target_code.user_id
      and target_application.division = target_code.division
-     and target_application.application_status = 'approved'
+     and target_application.application_status not in ('suspended','rejected','withdrawn')
     where trusted_attribution.source_type in ('signup','profile')
       and trusted_attribution.referred_user_id = new.user_id
     order by trusted_attribution.created_at desc
@@ -120,6 +120,10 @@ begin
       return new;
     end if;
   end if;
+
+  -- Persist the resolved code on the order so downstream commission triggers
+  -- can resolve the canonical attribution on the paid order.
+  new.bmc_referral_code_id := referral.id;
 
   if referral.user_id <> new.user_id then
     insert into public.bmc_division_referral_attributions
@@ -157,7 +161,7 @@ begin
       on application.id = c.application_id
      and application.user_id = c.user_id
      and application.division = c.division
-     and application.application_status = 'approved'
+     and application.application_status not in ('suspended','rejected','withdrawn')
     where c.id = new.bmc_referral_code_id
       and c.division = 'travels'
       and c.is_active is true
@@ -201,7 +205,7 @@ begin
       on target_application.id = target_code.application_id
      and target_application.user_id = target_code.user_id
      and target_application.division = target_code.division
-     and target_application.application_status = 'approved'
+     and target_application.application_status not in ('suspended','rejected','withdrawn')
     where trusted_attribution.source_type in ('signup','profile')
       and trusted_attribution.referred_user_id = new.customer_id
     order by trusted_attribution.created_at desc
@@ -212,6 +216,9 @@ begin
       return new;
     end if;
   end if;
+
+  -- Persist the resolved code on the booking for downstream payment/commission handling.
+  new.bmc_referral_code_id := referral.id;
 
   if new.customer_id is null or referral.user_id <> new.customer_id then
     insert into public.bmc_division_referral_attributions
@@ -253,7 +260,7 @@ begin
     on application.id = c.application_id
   where c.referral_code = submitted_code
     and c.is_active is true
-    and application.application_status = 'approved'
+    and application.application_status not in ('suspended','rejected','withdrawn')
   order by case c.division when 'homes' then 0 when 'travels' then 1 else 2 end,
            c.created_at
   limit 1
