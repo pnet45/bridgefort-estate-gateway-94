@@ -39,6 +39,11 @@ declare
   agro_request_1 uuid;
   agro_request_2 uuid;
   agro_duplicate_request uuid;
+  homes_order_id uuid;
+  homes_request_1 uuid;
+  homes_request_2 uuid;
+  homes_house_order uuid;
+  homes_house_request uuid;
 begin
   if (select count(*) from public.bmc_agreement_acceptances where user_id = partner_id) <> 1 then
     raise exception 'BMC agreement/privacy acceptance was not captured exactly once at signup';
@@ -99,6 +104,116 @@ begin
       and division='homes' and referrer_user_id=partner_id
   ) then
     raise exception 'Homes signup referral attribution was not recorded';
+  end if;
+
+  -- Start the central BMC KYC as pending to verify commission hold and release.
+  insert into public.bmc_identity_kyc(user_id,status)
+  values (partner_id,'PENDING')
+  on conflict (user_id) do update set status='PENDING', reviewed_at=null, updated_at=now();
+
+  -- Homes commission is earned on each individually approved payment request.
+  -- A partial first payment must not wait for the full order to become paid.
+  insert into public.orders
+    (user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items,bmc_referral_code_id)
+  values
+    (referred_id,'homes@example.test','Referred Customer',1000,'TEST-HOMES-ORDER','pending',
+     jsonb_build_array(jsonb_build_object(
+       'property_type','Land','property_id','TEST-ESTATE','plot_id','TEST-PLOT-1',
+       'quantity',1,'price',1000
+     )),homes_code_id)
+  returning id into homes_order_id;
+
+  insert into public.payment_gateway_events
+    (gateway,reference,order_id,user_id,amount,currency,status,metadata)
+  values
+    ('Paystack','TEST-HOMES-INSTALLMENT-1',homes_order_id,referred_id,400,'NGN','success',
+     jsonb_build_object('order_id',homes_order_id)),
+    ('Paystack','TEST-HOMES-INSTALLMENT-2',homes_order_id,referred_id,600,'NGN','success',
+     jsonb_build_object('order_id',homes_order_id));
+
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',400,'TEST-HOMES-INSTALLMENT-1','pending',homes_order_id)
+  returning id into homes_request_1;
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',600,'TEST-HOMES-INSTALLMENT-2','pending',homes_order_id)
+  returning id into homes_request_2;
+
+  update public.payment_requests set status='approved' where id=homes_request_1;
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_request_1
+      and gross_customer_payment=400
+      and commission_amount=60
+      and status='held'
+  ) then
+    raise exception 'Homes commission must remain held until central BMC KYC is verified';
+  end if;
+
+  update public.bmc_identity_kyc
+  set status='VERIFIED', reviewed_at=now(), updated_at=now()
+  where user_id=partner_id;
+
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_request_1
+      and referrer_user_id=partner_id
+      and gross_customer_payment=400
+      and commission_rate=15
+      and commission_amount=60
+      and status='earned'
+  ) then
+    raise exception 'First approved Homes installment did not earn exactly 15 percent of the actual payment';
+  end if;
+
+  update public.payment_requests set status='approved' where id=homes_request_2;
+  select count(*) into commission_count
+  from public.bmc_division_commissions
+  where division='homes' and source_type='homes_sale'
+    and source_record_id in (homes_request_1,homes_request_2)
+    and referrer_user_id=partner_id
+    and commission_rate=15
+    and status='earned';
+  if commission_count <> 2 then
+    raise exception 'Homes installments did not create exactly one commission entry each';
+  end if;
+  if (select coalesce(sum(gross_customer_payment),0) from public.bmc_division_commissions
+      where source_type='homes_sale' and source_record_id in (homes_request_1,homes_request_2)) <> 1000
+     or (select coalesce(sum(commission_amount),0) from public.bmc_division_commissions
+         where source_type='homes_sale' and source_record_id in (homes_request_1,homes_request_2)) <> 150 then
+    raise exception 'Homes installment commissions do not total 15 percent of actual customer payments';
+  end if;
+
+  -- Homes/apartment sales use the approved 5 percent rate, not the land rate.
+  insert into public.orders
+    (user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items,bmc_referral_code_id)
+  values
+    (referred_id,'house@example.test','Referred House Customer',1000,'TEST-HOMES-HOUSE-ORDER','pending',
+     jsonb_build_array(jsonb_build_object(
+       'property_type','House','property_id','TEST-HOUSE','quantity',1,'price',1000
+     )),homes_code_id)
+  returning id into homes_house_order;
+
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',500,'TEST-HOMES-HOUSE-INSTALLMENT','pending',homes_house_order)
+  returning id into homes_house_request;
+
+  update public.payment_requests set status='approved' where id=homes_house_request;
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_house_request
+      and referrer_user_id=partner_id
+      and gross_customer_payment=500
+      and commission_rate=5
+      and commission_amount=25
+      and status='earned'
+  ) then
+    raise exception 'Homes/apartment installment did not earn exactly 5 percent of the actual payment';
   end if;
 
   -- Travels attribution is recorded when a booking is submitted.
@@ -272,11 +387,17 @@ begin
     if sqlerrm not like '%Agrovest referral codes can only be used for Agrovest-only orders%' then raise; end if;
   end;
 
-  -- Self-referrals must not be attributed.
-  insert into public.travel_bookings
-    (name,email,phone,departure_date,return_date,travelers,package,status,customer_id,bmc_referral_code_id)
-  values
-    ('Partner Self','self@example.test','08000000001',current_date+10,current_date+15,1,'Explorer','received',partner_id,travels_code_id);
+  -- Self-referrals must be explicitly rejected and never attributed.
+  begin
+    insert into public.travel_bookings
+      (name,email,phone,departure_date,return_date,travelers,package,status,customer_id,bmc_referral_code_id)
+    values
+      ('Partner Self','self@example.test','08000000001',current_date+10,current_date+15,1,'Explorer','received',partner_id,travels_code_id);
+    raise exception 'Self-referral booking unexpectedly accepted';
+  exception when others then
+    if sqlerrm = 'Self-referral booking unexpectedly accepted' then raise; end if;
+    if sqlerrm not like '%You cannot use your own BMC Travels referral code%' then raise; end if;
+  end;
   select count(*) into attribution_count from public.bmc_division_referral_attributions
   where source_type='travel_booking' and referred_user_id=partner_id;
   if attribution_count <> 0 then raise exception 'Self-referral was incorrectly attributed'; end if;
