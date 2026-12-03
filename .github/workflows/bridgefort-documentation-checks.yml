@@ -301,7 +301,7 @@ jobs:
           assert.match(migration, /old\.status <> 'pending'[\s\S]*new\.status not in \('approved','completed','paid'\)/i, 'only newly approved customer payments may earn commission');
           assert.match(migration, /new\.amount/i, 'commission must be based on the actual approved installment amount');
           assert.doesNotMatch(migration, /payment_base := least\(greatest\(coalesce\(new\.total_amount/i, 'commission must not use the full order value as the installment payment');
-          assert.match(migration, /payment_base := least/i, 'commissionable payment must be capped at the order item total');
+          assert.match(migration, /payment_base := greatest\(coalesce\(new\.amount,0\),0\)/i, 'commission must use the full actual approved installment amount');
           assert.match(migration, /weighted_rate_total \/ eligible_gross_total/i, 'mixed Land/Home carts must use the correct weighted effective rate');
           assert.match(migration, /rate := 15\.00/i, 'Land commission rate must remain 15 percent');
           assert.match(migration, /rate := 5\.00/i, 'Home and apartment commission rate must remain 5 percent');
