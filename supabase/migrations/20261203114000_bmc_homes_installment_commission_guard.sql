@@ -70,6 +70,7 @@ begin
 
   if order_row.id is null
      or order_row.user_id is null
+     or order_row.user_id is distinct from new.user_id
      or order_row.bmc_referral_code_id is null
      or jsonb_typeof(coalesce(order_row.items,'[]'::jsonb)) <> 'array'
      or jsonb_array_length(coalesce(order_row.items,'[]'::jsonb)) = 0 then
