@@ -61,7 +61,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
     setUploadedMimeType(existingType || '');
     const objectPath = getKycObjectPath(existingUrl, bucket);
     if (!objectPath) {
-      if (!uploadInProgressRef.current) setUploadedUrl('');
+      if (!uploadInProgressRef.current) { setUploadedUrl(''); setUploadCompleted(false); }
       return () => { active = false; };
     }
     void supabase.storage.from(bucket).createSignedUrl(objectPath, 60 * 60).then(({ data, error }) => {
@@ -69,8 +69,10 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
       if (!error && data?.signedUrl) {
         setUploadedUrl(data.signedUrl);
         setPreviewUrl(data.signedUrl);
+        setUploadCompleted(true);
         setSelectedFileName(existingName || objectPath.split('/').pop() || label);
       } else {
+        setUploadCompleted(false);
         setUploadError('This saved document could not be opened. Please select it again.');
       }
     });
