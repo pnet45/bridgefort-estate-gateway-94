@@ -48,6 +48,17 @@ begin
       raise exception 'Invalid or inactive Bridgefort division referral code';
     end if;
 
+    -- An order code is only valid when the customer was already linked
+    -- through signup metadata or the authenticated profile.
+    if not exists (
+      select 1 from public.bmc_division_referral_attributions trusted
+      where trusted.source_type in ('signup','profile')
+        and trusted.referred_user_id = new.user_id
+        and trusted.referrer_user_id = referral.user_id
+    ) then
+      raise exception 'Link the BMC referral in your profile or register using the BMC referral link before checkout';
+    end if;
+
     -- A trusted signup/profile referral cannot be replaced by a different
     -- code entered later at checkout.
     if new.user_id is not null and exists (
@@ -201,6 +212,17 @@ begin
 
     if not found then
       raise exception 'Invalid or inactive Bridgefort Travels referral code';
+    end if;
+
+    -- A Travels code is only valid when signup or the authenticated profile
+    -- has already established this direct BMC relationship.
+    if not exists (
+      select 1 from public.bmc_division_referral_attributions trusted
+      where trusted.source_type in ('signup','profile')
+        and trusted.referred_user_id = new.customer_id
+        and trusted.referrer_user_id = referral.user_id
+    ) then
+      raise exception 'Link the BMC referral in your profile or register using the BMC referral link before booking';
     end if;
 
     -- Preserve an existing signup/profile sponsor. A conflicting explicit
