@@ -90,11 +90,11 @@ create or replace function private.submit_withdrawal_request(
 )
 returns public.withdrawal_requests
 language plpgsql
-as $
+as $stub$
 begin
   return null;
 end;
-$;
+$stub$;
 
 create table public.users (
   id uuid primary key references auth.users(id) on delete cascade,
