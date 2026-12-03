@@ -214,6 +214,12 @@ begin
       raise exception 'Invalid or inactive Bridgefort Travels referral code';
     end if;
 
+    -- Reject self-referrals before checking whether the customer has a saved
+    -- sponsor, so the user receives the correct validation reason.
+    if referral.user_id = new.customer_id then
+      raise exception 'You cannot use your own BMC Travels referral code';
+    end if;
+
     -- A Travels code is only valid when signup or the authenticated profile
     -- has already established this direct BMC relationship.
     if not exists (
