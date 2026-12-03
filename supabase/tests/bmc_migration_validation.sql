@@ -80,6 +80,22 @@ create table public.withdrawal_requests (
   created_at timestamptz default now()
 );
 
+create schema private;
+create or replace function private.submit_withdrawal_request(
+  p_user_id uuid,
+  p_amount numeric,
+  p_bank_name text,
+  p_account_number text,
+  p_account_name text
+)
+returns public.withdrawal_requests
+language plpgsql
+as $
+begin
+  return null;
+end;
+$;
+
 create table public.users (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
