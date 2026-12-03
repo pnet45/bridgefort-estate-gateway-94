@@ -245,6 +245,11 @@ const EstateDetails: React.FC = () => {
   const estateDetails = getEstateDetails(property.title);
   const propertyPDF = getPropertyPDF(property.title);
   const propertyDescription = property.description || '';
+  const seoLocation = property.location?.trim();
+  const seoTitle = `${property.title}${seoLocation ? ` in ${seoLocation}` : ''} | Bridgefort Homes`;
+  const seoDescription = (propertyDescription.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || `Explore ${property.title}${seoLocation ? ` in ${seoLocation}` : ' in Nigeria'}. View property details, current availability, pricing and subscription options from Bridgefort Homes Development Ltd.`)
+    .slice(0, 160);
+  const canonicalUrl = `https://www.bridgeforthomes.com/properties/estates/${property.id}`;
 
   const seoLocation = property.location?.trim();
   const seoTitle = `${property.title}${seoLocation ? ` in ${seoLocation}` : ''} | Bridgefort Homes`;
