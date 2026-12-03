@@ -47,6 +47,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
   const [previewUrl, setPreviewUrl] = useState('');
   const [selectedFileName, setSelectedFileName] = useState(existingName || '');
   const [uploadedMimeType, setUploadedMimeType] = useState(existingType || '');
+  const [uploadCompleted, setUploadCompleted] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
   useEffect(() => {
@@ -95,6 +96,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
     setSelectedFileName(file.name || label);
     setPreviewUrl(URL.createObjectURL(file));
     setUploadedUrl('');
+    setUploadCompleted(false);
     setProgress(0);
     setUploadError('');
 
@@ -123,17 +125,22 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
       const filePath = `${userId}/${storedName}`;
       await uploadStorageFileWithProgress(bucket, filePath, file, { contentType: mimeType, upsert: false }, setProgress);
 
+      // Persist the private object path as soon as Storage confirms the upload.
+      // A temporary signed-preview failure must not turn a successful upload into a failed submission.
+      onUploaded(filePath, file.name || storedName, mimeType);
+      setUploadCompleted(true);
+      setSelectedFileName(file.name || storedName);
+      setUploadedMimeType(mimeType);
       const { data, error: signedUrlError } = await supabase.storage.from(bucket).createSignedUrl(filePath, 60 * 60);
       if (signedUrlError || !data?.signedUrl) {
-        throw signedUrlError || new Error('The document uploaded, but its preview link could not be created. Please refresh your profile before uploading again.');
+        setUploadError('Your document was uploaded securely, but its preview link could not be opened. You can still submit your KYC; the document remains private.');
+        toast({ title: 'Upload successful', description: `${label} is safely uploaded. Preview is temporarily unavailable.` });
+        return;
       }
       setUploadedUrl(data.signedUrl);
       setPreviewUrl(data.signedUrl);
-      setSelectedFileName(file.name || storedName);
-      setUploadedMimeType(mimeType);
-      onUploaded(filePath, file.name || storedName, mimeType);
       setUploadError('');
-      toast({ title: 'Upload successful', description: `${label} uploaded.` });
+      toast({ title: 'Upload successful', description: `${label} uploaded and ready for KYC submission.` });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Please try again.';
       setUploadError(message);
@@ -174,7 +181,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
           <div className="min-w-0 flex-1">
             <p className="break-all text-xs font-medium">{selectedFileName || label}</p>
             <p id={`${inputId}-status`} role="status" aria-live="polite" className="mt-1 text-xs text-muted-foreground">
-              {uploading ? `Uploading… ${progress}%` : uploadedUrl ? 'Upload complete' : 'Selected — ready to upload'}
+              {uploading ? `Uploading… ${progress}%` : uploadCompleted ? 'Uploaded securely' : 'Selected — ready to upload'}
             </p>
             {uploading && (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-background" role="progressbar" aria-label={`Uploading ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -182,7 +189,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
               </div>
             )}
           </div>
-          {uploading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : uploadedUrl ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
+          {uploading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : uploadCompleted ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
           {!uploading && selectedFileName && !uploadedUrl && (
             <button type="button" onClick={() => { setSelectedFileName(''); setPreviewUrl(''); setUploadedUrl(''); setProgress(0); setUploadError(''); }} className="rounded p-1 text-muted-foreground hover:bg-background" aria-label={`Remove ${label} selection`}>
               <X className="h-4 w-4" />
@@ -190,7 +197,8 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
           )}
         </div>
       )}
-      {uploadError && <p role="alert" className="mt-2 text-sm text-destructive">{uploadError}</p>}
+      {isPdf && previewUrl && <iframe title={`${label} PDF preview`} src={previewUrl} className="mt-3 h-64 w-full rounded-md border bg-background" />}
+      {uploadError && <p role="status" className="mt-2 text-sm text-amber-700 dark:text-amber-300">{uploadError}</p>}
       {uploadedUrl && <a href={uploadedUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-primary underline">Open uploaded {isPdf ? 'PDF' : 'document'}</a>}
     </div>
   );
