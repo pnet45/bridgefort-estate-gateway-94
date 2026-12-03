@@ -168,6 +168,7 @@ jobs:
           assert.match(migration, /get_my_bmc_division_commissions/i);
           assert.match(migration, /admin_mark_bmc_commission_paid/i);
           assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|referred_by_id/i, 'BMC division commissions must not touch BH-Realtors MLM upliners or wallets');
+          assert.match(assertions, /Homes commission must remain held until central BMC KYC is verified/i, 'Homes commission must remain on hold until identity KYC passes');
           assert.match(assertions, /Homes installments did not create exactly one commission entry each/i, 'Homes must have one commission row per approved installment');
           assert.match(assertions, /First approved Homes installment did not earn exactly 15 percent of the actual payment/i, 'Homes land commission must use the actual installment amount at 15 percent');
           assert.match(assertions, /Homes installment commissions do not total 15 percent of actual customer payments/i);
