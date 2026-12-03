@@ -122,7 +122,7 @@ begin
       and trusted_attribution.referred_user_id = new.user_id
     order by trusted_attribution.created_at desc
     limit 1
-    for share of target_code, target_application;
+    for share of target_code, target_application, identity_code;
 
     if not found then
       return new;
@@ -226,7 +226,7 @@ begin
       and trusted_attribution.referred_user_id = new.customer_id
     order by trusted_attribution.created_at desc
     limit 1
-    for share of target_code, target_application;
+    for share of target_code, target_application, identity_code;
 
     if not found then
       return new;
@@ -282,7 +282,7 @@ begin
   order by case c.division when 'homes' then 0 when 'travels' then 1 else 2 end,
            c.created_at
   limit 1
-  for share of c;
+  for share of c, identity_code, application;
 
   if found and referral.user_id <> new.id then
     insert into public.bmc_division_referral_attributions
