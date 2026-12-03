@@ -39,6 +39,9 @@ declare
   agro_request_1 uuid;
   agro_request_2 uuid;
   agro_duplicate_request uuid;
+  homes_order_id uuid;
+  homes_request_1 uuid;
+  homes_request_2 uuid;
 begin
   if (select count(*) from public.bmc_agreement_acceptances where user_id = partner_id) <> 1 then
     raise exception 'BMC agreement/privacy acceptance was not captured exactly once at signup';
@@ -99,6 +102,67 @@ begin
       and division='homes' and referrer_user_id=partner_id
   ) then
     raise exception 'Homes signup referral attribution was not recorded';
+  end if;
+
+  -- Homes commission is earned on each individually approved payment request.
+  -- A partial first payment must not wait for the full order to become paid.
+  insert into public.orders
+    (user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items,bmc_referral_code_id)
+  values
+    (referred_id,'homes@example.test','Referred Customer',1000,'TEST-HOMES-ORDER','pending',
+     jsonb_build_array(jsonb_build_object(
+       'property_type','Land','property_id','TEST-ESTATE','plot_id','TEST-PLOT-1',
+       'quantity',1,'price',1000
+     )),homes_code_id)
+  returning id into homes_order_id;
+
+  insert into public.payment_gateway_events
+    (gateway,reference,order_id,user_id,amount,currency,status,metadata)
+  values
+    ('Paystack','TEST-HOMES-INSTALLMENT-1',homes_order_id,referred_id,400,'NGN','success',
+     jsonb_build_object('order_id',homes_order_id)),
+    ('Paystack','TEST-HOMES-INSTALLMENT-2',homes_order_id,referred_id,600,'NGN','success',
+     jsonb_build_object('order_id',homes_order_id));
+
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',400,'TEST-HOMES-INSTALLMENT-1','pending',homes_order_id)
+  returning id into homes_request_1;
+  insert into public.payment_requests
+    (user_id,type,amount,reference,status,order_id)
+  values (referred_id,'property',600,'TEST-HOMES-INSTALLMENT-2','pending',homes_order_id)
+  returning id into homes_request_2;
+
+  update public.payment_requests set status='approved' where id=homes_request_1;
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_request_1
+      and referrer_user_id=partner_id
+      and gross_customer_payment=400
+      and commission_rate=15
+      and commission_amount=60
+      and status='earned'
+  ) then
+    raise exception 'First approved Homes installment did not earn exactly 15 percent of the actual payment';
+  end if;
+
+  update public.payment_requests set status='approved' where id=homes_request_2;
+  select count(*) into commission_count
+  from public.bmc_division_commissions
+  where division='homes' and source_type='homes_sale'
+    and source_record_id in (homes_request_1,homes_request_2)
+    and referrer_user_id=partner_id
+    and commission_rate=15
+    and status='earned';
+  if commission_count <> 2 then
+    raise exception 'Homes installments did not create exactly one commission entry each';
+  end if;
+  if (select coalesce(sum(gross_customer_payment),0) from public.bmc_division_commissions
+      where source_type='homes_sale' and source_record_id in (homes_request_1,homes_request_2)) <> 1000
+     or (select coalesce(sum(commission_amount),0) from public.bmc_division_commissions
+         where source_type='homes_sale' and source_record_id in (homes_request_1,homes_request_2)) <> 150 then
+    raise exception 'Homes installment commissions do not total 15 percent of actual customer payments';
   end if;
 
   -- Travels attribution is recorded when a booking is submitted.
