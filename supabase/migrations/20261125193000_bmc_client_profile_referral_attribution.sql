@@ -1,5 +1,11 @@
 -- Allow clients to attach one direct BMC referrer from their profile.
 -- The relationship is immutable for ordinary users and reused across all divisions.
+alter table public.profiles
+  add column if not exists bmc_referred_by_code text;
+
+comment on column public.profiles.bmc_referred_by_code is
+  'Canonical BMC referral code captured through signup or profile. Separate from legacy BH-Realtors referral fields.';
+
 alter table public.bmc_division_referral_attributions
   drop constraint if exists bmc_division_referral_attributions_source_type_check;
 alter table public.bmc_division_referral_attributions
@@ -102,6 +108,16 @@ begin
     if existing_referrer <> referral.user_id then
       raise exception 'A different BMC referral source is already linked to your account. Contact support if you believe this is incorrect.';
     end if;
+  end if;
+
+  update public.profiles
+  set bmc_referred_by_code = normalized_code,
+      updated_at = now()
+  where id = actor
+    and (bmc_referred_by_code is null or upper(trim(bmc_referred_by_code)) = normalized_code);
+
+  if not found then
+    raise exception 'A different BMC referral code is already saved on this profile';
   end if;
 
   insert into public.bmc_division_referral_attributions
