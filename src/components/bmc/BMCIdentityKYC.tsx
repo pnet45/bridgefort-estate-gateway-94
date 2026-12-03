@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import KYCUploadField from '@/components/profile/KYCUploadField';
 import { toast } from '@/hooks/use-toast';
+import { uploadStorageFileWithProgress } from '@/lib/storageUpload';
+import { clearBmcKycDraft, loadBmcKycDraft, saveBmcKycDraft } from '@/lib/bmcKycDraft';
 import { Loader2, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
 
 type KycStatus = 'NOT_STARTED' | 'PENDING' | 'UNDER_REVIEW' | 'REQUIRES_CORRECTION' | 'VERIFIED' | 'REJECTED';
@@ -35,10 +37,19 @@ export default function BMCIdentityKYC() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState<Record<string, File>>({});
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftError, setDraftError] = useState('');
+  const [uploadProgress, setUploadProgress] = useState<{ label: string; percent: number } | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
+    const draft = await loadBmcKycDraft(user.id).catch(error => {
+      console.warn('Could not restore local BMC KYC draft:', error);
+      setDraftError('Your browser could not restore the saved draft. Keep this page open while completing KYC.');
+      return null;
+    });
     const [{ data: statusData, error: statusError }, { data: existing, error: existingError }] = await Promise.all([
       supabase.rpc('get_my_bmc_identity_kyc_status' as never, {} as never) as unknown as Promise<{ data: Array<{ status: KycStatus; review_note: string | null }> | null; error: { message: string } | null }>,
       (supabase as any).from('bmc_identity_kyc').select('identity_data,documents').eq('user_id', user.id).maybeSingle(),
@@ -75,34 +86,83 @@ export default function BMCIdentityKYC() {
         id_issuing_authority: current.id_issuing_authority || profile?.id_issuing_authority || '',
       }));
     }
+    if (draft) {
+      setForm(current => ({ ...current, ...draft.form }));
+      setDocuments(current => ({ ...current, ...draft.documents }));
+      setSelectedFiles(draft.files || {});
+    }
+    setDraftReady(true);
     setLoading(false);
   }, [user, profile]);
 
   useEffect(() => { void load(); }, [load]);
 
   const setField = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
-  const upload = (key: string) => (path: string, name: string, type: string) => {
-    setDocuments(current => ({ ...current, [key]: { path, name, type } }));
+  const selectFile = (key: string) => (file: File) => {
+    setSelectedFiles(current => ({ ...current, [key]: file }));
   };
+  const removeSelectedFile = (key: string) => () => {
+    setSelectedFiles(current => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!user || !draftReady) return;
+    void saveBmcKycDraft(user.id, { form, documents, files: selectedFiles, savedAt: Date.now() })
+      .then(() => setDraftError(''))
+      .catch(error => {
+        console.warn('Could not save BMC KYC draft:', error);
+        setDraftError('Draft autosave is unavailable in this browser. Keep this page open until submission finishes.');
+      });
+  }, [user, draftReady, form, documents, selectedFiles]);
 
   const submit = async () => {
     if (!user || saving) return;
-    if (!documents.passport_photo?.path || !documents.identity_document?.path) {
-      toast({ title: 'Identity documents required', description: 'Upload both your passport photograph and a valid identity document.', variant: 'destructive' });
+    if (!(selectedFiles.passport_photo || documents.passport_photo?.path) || !(selectedFiles.identity_document || documents.identity_document?.path)) {
+      toast({ title: 'Identity documents required', description: 'Select both your passport photograph and a valid government-issued identity document.', variant: 'destructive' });
       return;
     }
     setSaving(true);
-    const { error } = await supabase.rpc('submit_my_bmc_identity_kyc' as never, {
-      _identity_data: form,
-      _documents: documents,
-    } as never);
-    if (error) {
-      toast({ title: 'KYC submission failed', description: error.message, variant: 'destructive' });
-    } else {
-      toast({ title: 'BMC identity submitted', description: 'Your single central KYC submission is now awaiting administrator review.' });
+    setUploadProgress(null);
+    let nextDocuments = { ...documents };
+    try {
+      for (const key of ['passport_photo', 'identity_document']) {
+        const file = selectedFiles[key];
+        if (!file) continue;
+        const label = key === 'passport_photo' ? 'Passport photograph' : 'Government ID';
+        setUploadProgress({ label, percent: 0 });
+        const extension = file.name.includes('.') ? file.name.split('.').pop()?.toLowerCase() : 'bin';
+        const uniqueId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const path = `${user.id}/${key}_${uniqueId}.${extension || 'bin'}`;
+        await uploadStorageFileWithProgress('kyc-documents', path, file, { contentType: file.type || 'application/octet-stream', upsert: false }, percent => setUploadProgress({ label, percent }));
+        nextDocuments = { ...nextDocuments, [key]: { path, name: file.name, type: file.type || '' } };
+        setDocuments(nextDocuments);
+        setSelectedFiles(current => {
+          const next = { ...current };
+          delete next[key];
+          return next;
+        });
+      }
+      setUploadProgress({ label: 'Submitting KYC', percent: 100 });
+      const { error } = await supabase.rpc('submit_my_bmc_identity_kyc' as never, {
+        _identity_data: form,
+        _documents: nextDocuments,
+      } as never);
+      if (error) throw error;
+      await clearBmcKycDraft(user.id);
+      setSelectedFiles({});
+      toast({ title: 'BMC identity submitted successfully', description: 'Your documents were uploaded securely and your KYC is now awaiting administrator review.' });
       await load();
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Please check your connection and try again.';
+      toast({ title: 'KYC submission failed', description: message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+      setUploadProgress(null);
     }
-    setSaving(false);
   };
 
   if (loading) return <Card><CardContent className="flex items-center gap-3 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading central identity verification…</CardContent></Card>;
@@ -119,6 +179,7 @@ export default function BMCIdentityKYC() {
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+        {draftError && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">{draftError}</p>}
         {status === 'VERIFIED' ? (
           <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-100">
             <p className="flex items-center gap-2 font-semibold"><ShieldCheck className="h-4 w-4" /> Your BMC identity is verified.</p>
@@ -145,13 +206,19 @@ export default function BMCIdentityKYC() {
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <KYCUploadField label="Passport photograph" bucket="kyc-documents" userId={user?.id || ''} docKey="passport_photo" existingUrl={documents.passport_photo?.path} existingName={documents.passport_photo?.name} existingType={documents.passport_photo?.type} onUploaded={upload('passport_photo')} />
-              <KYCUploadField label="Government-issued identity document" bucket="kyc-documents" userId={user?.id || ''} docKey="identity_document" existingUrl={documents.identity_document?.path} existingName={documents.identity_document?.name} existingType={documents.identity_document?.type} onUploaded={upload('identity_document')} />
+              <KYCUploadField label="Passport photograph" bucket="kyc-documents" userId={user?.id || ''} docKey="passport_photo" existingUrl={documents.passport_photo?.path} existingName={documents.passport_photo?.name} existingType={documents.passport_photo?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.passport_photo} onSelected={file => selectFile('passport_photo')(file)} onRemoveSelected={removeSelectedFile('passport_photo')} />
+              <KYCUploadField label="Government-issued identity document" bucket="kyc-documents" userId={user?.id || ''} docKey="identity_document" existingUrl={documents.identity_document?.path} existingName={documents.identity_document?.name} existingType={documents.identity_document?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.identity_document} onSelected={file => selectFile('identity_document')(file)} onRemoveSelected={removeSelectedFile('identity_document')} />
             </div>
+            {uploadProgress && (
+              <div className="space-y-2 rounded-md border p-3" role="status" aria-live="polite">
+                <div className="flex items-center justify-between gap-3 text-sm"><span>{uploadProgress.label}</span><span>{uploadProgress.percent}%</span></div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${uploadProgress.label} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress.percent}><div className="h-full rounded-full bg-estate-blue transition-[width] duration-200" style={{ width: `${uploadProgress.percent}%` }} /></div>
+              </div>
+            )}
             <div className="flex justify-end">
               <Button onClick={() => void submit()} disabled={saving || status === 'PENDING' || status === 'UNDER_REVIEW'}>
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
-                Submit BMC KYC for review
+                {saving ? 'Uploading and submitting…' : 'Submit BMC KYC for review'}
               </Button>
             </div>
           </>
