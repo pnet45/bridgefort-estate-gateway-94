@@ -229,6 +229,8 @@ jobs:
           assert.match(signupOrderAttribution, /create trigger bmc_record_division_order_referral\s+before insert on public\.orders/i, 'order referral IDs must be set before the order is inserted');
           assert.match(signupOrderAttribution, /create trigger bmc_record_travel_booking_referral\s+before insert on public\.travel_bookings/i, 'Travel referral IDs must be set before the booking is inserted');
           assert.doesNotMatch(signupOrderAttribution, /trusted_attribution\.division = 'homes'/i, 'signup/profile fallback must not require Homes approval for Travels or Agrovest attribution');
+          assert.match(signupOrderAttribution, /Link the BMC referral in your profile or register using the BMC referral link before checkout/i, 'order referral codes must match a previously linked profile or signup referrer');
+          assert.match(signupOrderAttribution, /Link the BMC referral in your profile or register using the BMC referral link before booking/i, 'Travels referral codes must match a previously linked profile or signup referrer');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
           assert.match(auth, /normalizedSponsorCode = \(isRegisteringAsPBO && !sponsorCodeLocked\) \? ''/i);
