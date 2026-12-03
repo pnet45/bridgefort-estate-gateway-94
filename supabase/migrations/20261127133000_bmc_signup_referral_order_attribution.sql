@@ -236,7 +236,7 @@ begin
   -- Persist the resolved code on the booking for downstream payment/commission handling.
   new.bmc_referral_code_id := referral.id;
 
-  if new.customer_id is null or referral.user_id <> new.customer_id then
+  if new.customer_id is not null and referral.user_id <> new.customer_id then
     insert into public.bmc_division_referral_attributions
       (referral_code_id, division, referrer_user_id, referred_user_id, source_type, source_record_id)
     values (referral.id, 'travels', referral.user_id, new.customer_id, 'travel_booking', new.id)
