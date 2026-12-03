@@ -1,5 +1,5 @@
 -- Ensure BMC Homes commission is calculated on each actual paid installment.
--- The older trigger attempted to insert the unsupported source_type 'homes_payment'
+-- The older trigger attempted to insert a source type excluded by the live commission constraint
 -- while the newer trigger calculated commission on the full contract price.
 -- Keep one authoritative per-order-payment trigger and preserve sale records.
 
