@@ -247,6 +247,7 @@ jobs:
           assert.match(auth, /if \(normalizedSponsorCode\) \{\s*profileUpdate\.referred_by_code = normalizedSponsorCode/i, 'existing legacy client referral records must remain supported');
           assert.match(auth, /lookup_bhrealtor_referral/i, 'existing BH-Realtors referral codes must remain verifiable during transition');
           assert.match(auth, /bmc_referral_code: bmcReferralCode/i, 'new BMC applicants must use the canonical BMC referral field');
+          assert.match(auth, /sessionStorage\.getItem\('bridgefort:bmc-referral-code'\)/i, 'signup must recover a BMC referral captured earlier in the customer journey');
           assert.match(referrals, /perform public\.ensure_bmc_identity_referral_code\(new\.id\)/i, 'new BMC registrations must receive the canonical BMC identity code');
           assert.match(referrals, /create trigger on_auth_user_created_create_bmc_divisions/i, 'new BMC identity provisioning must run on partner registration');
           assert.match(signupOrderAttribution, /application_status not in \('suspended','rejected','withdrawn'\)/i, 'active BMC referrals must be accepted without requiring division approval');
