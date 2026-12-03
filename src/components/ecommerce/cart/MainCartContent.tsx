@@ -83,12 +83,15 @@ const MainCartContent: React.FC<MainCartContentProps> = ({
                               <p className="text-gray-600">{item.plot.location}</p>
                               <p className="text-sm text-gray-500">
                                 {item.plot.propertyType === 'Agrovest'
-                                  ? (item.plot.unit || 'plot') + ' subscription'
-                                  : 'Plot #' + item.plot.plotNumber + ' • ' + item.plot.size + 'sqm'}
+                                  ? (item.plot.unit || 'unit') + ' subscription'
+                                  : item.plot.propertyType.startsWith('Documentation')
+                                    ? 'Documentation service'
+                                    : 'Property subscription'}
+                                {item.plot.size > 0 && item.plot.propertyType !== 'Agrovest' && !item.plot.propertyType.startsWith('Documentation') ? ` • ${item.plot.size}sqm` : ''}
                                 {' • '}{item.plot.propertyType}
                               </p>
                               <p className="text-lg font-bold text-estate-red">
-                                ₦{item.plot.pricePerPlot.toLocaleString()} per {item.plot.unit || 'plot'}
+                                ₦{item.plot.pricePerPlot.toLocaleString()} {item.plot.propertyType.startsWith('Documentation') ? 'service fee' : `per ${item.plot.unit || 'plot'}`}
                               </p>
                             </div>
                             <div className="flex flex-col items-end space-y-3">

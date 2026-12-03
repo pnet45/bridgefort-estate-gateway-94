@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Download, MapPin, ShoppingCart, Building2, Calendar, Phone, Mail, MapIcon,
@@ -245,6 +246,10 @@ const EstateDetails: React.FC = () => {
   const propertyPDF = getPropertyPDF(property.title);
   const propertyDescription = property.description || '';
 
+  const seoLocation = property.location?.trim();
+  const seoTitle = `${property.title}${seoLocation ? ` in ${seoLocation}` : ''} | Bridgefort Homes`;
+  const seoDescription = (property.description?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || `Explore ${property.title}${seoLocation ? ` in ${seoLocation}` : ' in Nigeria'}. View property details, current availability, pricing and subscription options from Bridgefort Homes Development Ltd.`).slice(0, 160);
+  const canonicalUrl = `https://www.bridgeforthomes.com/properties/estates/${property.id}`;
   const openFullscreenMedia = (url: string, index: number) => {
     setFullscreenMedia(url);
     setFullscreenIndex(index);
@@ -270,20 +275,23 @@ const EstateDetails: React.FC = () => {
 
   const handleAddToCart = () => {
     if (!user) {
-      toast({ title: 'Login Required', description: 'Please login to add properties to cart.', variant: 'destructive' });
+      toast({ title: 'Login Required', description: 'Please sign in to add properties to your cart.', variant: 'destructive' });
+      navigate(`/auth?next=${encodeURIComponent(`/properties/estates/${property.id}`)}`);
       return;
     }
     if (!profileCompleted) {
       toast({ title: 'Profile Incomplete', description: 'Please complete your profile before purchasing properties.', variant: 'destructive' });
+      navigate('/profile');
       return;
     }
     const plot: Plot = {
-      id: `${property.id}-plot-1`,
+      id: `${property.id}-estate-subscription`,
       propertyId: property.id,
       propertyName: property.title,
       location: property.location,
       pricePerPlot: parseFloat(property.price.replace(/[^0-9.]/g, '')) || 500000,
-      plotNumber: 1,
+      // The estate subscription does not reserve or assign a numbered plot.
+      plotNumber: 0,
       imageUrl: property.imageUrl,
       size: 500,
       propertyType: property.propertyType,
@@ -294,6 +302,15 @@ const EstateDetails: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
+      <Helmet>
+        <title>{seoTitle}</title>
+        <meta name="description" content={seoDescription} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:title" content={seoTitle} />
+        <meta property="og:description" content={seoDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:type" content="website" />
+      </Helmet>
       <Navbar />
 
       <div className="flex-1 pt-[88px] lg:pt-[104px]">
