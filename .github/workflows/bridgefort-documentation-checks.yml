@@ -239,6 +239,8 @@ jobs:
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
           assert.match(auth, /normalizedSponsorCode = isRegisteringAsPBO \? '' : sponsorCode\.trim\(\)\.toUpperCase\(\)/i, 'new BMC registrations must never write legacy BH-Realtors sponsor attribution');
+          assert.match(auth, /if \(profileRow\?\.is_pbo\) destination = '\/bmc-partner-hub'/i, 'existing BH-Realtors partners must enter the unified BMC hub');
+          assert.doesNotMatch(auth, /navigate\(partnerProfile\?\.is_pbo \? '\/bh-realtors'/i, 'legacy partner authentication must not route back into the retired workspace');
           assert.match(auth, /if \(normalizedSponsorCode\) \{\s*profileUpdate\.referred_by_code = normalizedSponsorCode/i, 'existing legacy client referral records must remain supported');
           assert.match(auth, /lookup_bhrealtor_referral/i, 'existing BH-Realtors referral codes must remain verifiable during transition');
           assert.match(auth, /bmc_referral_code: bmcReferralCode/i, 'new BMC applicants must use the canonical BMC referral field');
