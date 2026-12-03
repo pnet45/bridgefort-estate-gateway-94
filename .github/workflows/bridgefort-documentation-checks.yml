@@ -168,6 +168,11 @@ jobs:
           assert.match(migration, /get_my_bmc_division_commissions/i);
           assert.match(migration, /admin_mark_bmc_commission_paid/i);
           assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|referred_by_id/i, 'BMC division commissions must not touch BH-Realtors MLM upliners or wallets');
+          assert.match(assertions, /Homes commission must remain held until central BMC KYC is verified/i, 'Homes commission must remain on hold until identity KYC passes');
+          assert.match(assertions, /Homes installments did not create exactly one commission entry each/i, 'Homes must have one commission row per approved installment');
+          assert.match(assertions, /Homes\/apartment installment did not earn exactly 5 percent of the actual payment/i, 'Homes and apartments must use the 5 percent rate');
+          assert.match(assertions, /First approved Homes installment did not earn exactly 15 percent of the actual payment/i, 'Homes land commission must use the actual installment amount at 15 percent');
+          assert.match(assertions, /Homes installment commissions do not total 15 percent of actual customer payments/i);
           assert.match(assertions, /Agrovest instalments did not create exactly one commission entry each/i);
           assert.match(assertions, /Agrovest instalment commission totals do not equal ten percent/i);
           assert.match(assertions, /Travels commission was not calculated as 10%/i);
@@ -190,6 +195,8 @@ jobs:
           const commissionEngine = readFileSync('supabase/migrations/20261121171609_bmc_division_commission_engine.sql', 'utf8');
           const auth = readFileSync('src/pages/Auth.tsx', 'utf8');
           const profileForm = readFileSync('src/components/profile/NewProfileForm.tsx', 'utf8');
+          const signupOrderAttribution = readFileSync('supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql', 'utf8');
+          const profileDetailsMigration = readFileSync('supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql', 'utf8');
           const adminKyc = readFileSync('src/components/admin/AdminBMCKYC.tsx', 'utf8');
           const email = readFileSync('supabase/functions/send-bmc-kyc-approval-email/index.ts', 'utf8');
 
@@ -208,11 +215,47 @@ jobs:
           assert.match(referrals, /award_bmc_homes_order_commission/i);
           assert.match(referrals, /release_bmc_commissions_after_kyc_verification/i);
           assert.match(referrals, /status in \('held','earned','paid','reversed'\)/i);
+          assert.match(signupOrderAttribution, /trusted_attribution\.source_type in \('signup','profile'\)/i, 'later purchases must inherit trusted signup and profile referral attribution');
+          assert.match(signupOrderAttribution, /trusted_attribution\.referred_user_id = new\.user_id/i, 'trusted attribution must match the purchasing customer');
+          assert.match(signupOrderAttribution, /target_code\.division = target_division/i, 'signup referral must resolve to the purchased business division');
+          assert.match(signupOrderAttribution, /source_type, source_record_id/i, 'order attribution must be recorded once per order');
+          assert.match(signupOrderAttribution, /record_bmc_travel_booking_referral/i, 'signup attribution must also carry into later Travels bookings');
+          assert.match(signupOrderAttribution, /referral\.user_id = new\.customer_id[\s\S]*You cannot use your own BMC Travels referral code/i, 'Travels self-referrals must be rejected before sponsor-link validation');
+          assert.match(signupOrderAttribution, /target_code\.division = 'travels'/i, 'Travels signup fallback must resolve a Travels-specific referral code');
+          assert.match(signupOrderAttribution, /trusted\.source_type in \('signup','profile'\)/i, 'conflicting checkout codes must not replace trusted profile/signup attribution');
+          assert.match(signupOrderAttribution, /order by case c\.division when 'homes' then 0 when 'travels' then 1 else 2 end/i, 'signup referrals must be resolved from any active business division');
+          assert.equal((signupOrderAttribution.match(/new\.bmc_referral_code_id := referral\.id/g) || []).length, 2, 'resolved referral codes must be persisted on orders and Travels bookings');
+          assert.match(signupOrderAttribution, /application\.user_id = c\.user_id/i, 'signup codes must belong to the matched BMC application');
+          assert.match(signupOrderAttribution, /application\.division = c\.division/i, 'signup codes must match the BMC application\'s division');
+          assert.match(signupOrderAttribution, /create trigger bmc_record_signup_referral_attribution\s+after insert on auth\.users\s+for each row execute function public\.record_bmc_homes_signup_referral/i, 'signup metadata must be captured automatically when a new customer account is created');
+          assert.match(signupOrderAttribution, /conflicting BMC referral history/i, 'ambiguous historical referrals must fail closed');
+          assert.match(signupOrderAttribution, /if new\.user_id is null then\s+new\.bmc_referral_code_id := null/i, 'anonymous orders must not receive BMC referral attribution');
+          assert.match(signupOrderAttribution, /if new\.customer_id is null then\s+new\.bmc_referral_code_id := null/i, 'guest travel bookings must not receive BMC referral attribution');
+          assert.match(signupOrderAttribution, /if referral\.user_id = new\.user_id then/i, 'customers must not earn commission from their own BMC code on orders');
+          assert.match(signupOrderAttribution, /if referral\.user_id = new\.customer_id then/i, 'customers must not earn commission from their own BMC code on Travels bookings');
+          assert.match(signupOrderAttribution, /if new\.customer_id is not null and referral\.user_id <> new\.customer_id then/i, 'guest travel bookings must not create null referral records');
+          assert.match(signupOrderAttribution, /create trigger bmc_record_division_order_referral\s+before insert on public\.orders/i, 'order referral IDs must be set before the order is inserted');
+          assert.match(signupOrderAttribution, /create trigger bmc_record_travel_booking_referral\s+before insert on public\.travel_bookings/i, 'Travel referral IDs must be set before the booking is inserted');
+          assert.doesNotMatch(signupOrderAttribution, /trusted_attribution\.division = 'homes'/i, 'signup/profile fallback must not require Homes approval for Travels or Agrovest attribution');
+          assert.match(signupOrderAttribution, /Link the BMC referral in your profile or register using the BMC referral link before checkout/i, 'order referral codes must match a previously linked profile or signup referrer');
+          assert.match(signupOrderAttribution, /Link the BMC referral in your profile or register using the BMC referral link before booking/i, 'Travels referral codes must match a previously linked profile or signup referrer');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
-          assert.match(auth, /normalizedSponsorCode = \(isRegisteringAsPBO && !sponsorCodeLocked\) \? ''/i);
-          assert.match(auth, /bmc_referral_code: bmcReferralCode/i);
-          assert.match(profileForm, /step\.key !== 'identity'.*step\.key !== 'aml'.*step\.key !== 'referrer'/i);
+          assert.match(auth, /normalizedSponsorCode = isRegisteringAsPBO \? '' : sponsorCode\.trim\(\)\.toUpperCase\(\)/i, 'new BMC registrations must never write legacy BH-Realtors sponsor attribution');
+          assert.match(auth, /if \(profileRow\?\.is_pbo\) destination = '\/bmc-partner-hub'/i, 'existing BH-Realtors partners must enter the unified BMC hub');
+          assert.doesNotMatch(auth, /navigate\(partnerProfile\?\.is_pbo \? '\/bh-realtors'/i, 'legacy partner authentication must not route back into the retired workspace');
+          assert.match(auth, /if \(normalizedSponsorCode\) \{\s*profileUpdate\.referred_by_code = normalizedSponsorCode/i, 'existing legacy client referral records must remain supported');
+          assert.match(auth, /lookup_bhrealtor_referral/i, 'existing BH-Realtors referral codes must remain verifiable during transition');
+          assert.match(auth, /bmc_referral_code: bmcReferralCode/i, 'new BMC applicants must use the canonical BMC referral field');
+          assert.match(referrals, /perform public\.ensure_bmc_identity_referral_code\(new\.id\)/i, 'new BMC registrations must receive the canonical BMC identity code');
+          assert.match(referrals, /create trigger on_auth_user_created_create_bmc_divisions/i, 'new BMC identity provisioning must run on partner registration');
+          assert.match(signupOrderAttribution, /application_status not in \('suspended','rejected','withdrawn'\)/i, 'active BMC referrals must be accepted without requiring division approval');
+          assert.match(profileForm, /step\.key !== 'identity'.*step\.key !== 'referrer'/i);
+          assert.match(profileForm, /key: 'aml'/i, 'BMC profiles must retain the AML/CFT declaration step');
+          assert.match(profileForm, /key: 'bmc-referral'/i, 'the general profile must keep BMC referral details separate from BH-Realtor referrals');
+          assert.match(profileForm, /attach_my_bmc_referral_code/i, 'profile BMC referral codes must use the canonical server-validated attribution path');
+          assert.match(profileForm, /spousePhone.*jointPurchaserName/i, 'profile must support spouse and joint-purchase details');
+          assert.match(profileDetailsMigration, /is_joint_purchase/i, 'joint purchase details must have persistent profile columns');
           assert.match(adminKyc, /send-bmc-kyc-approval-email/i);
           assert.match(email, /sendTrackedEmail/i);
           assert.match(email, /bmc-partner-hub/i);
@@ -243,6 +286,31 @@ jobs:
           assert.match(checkout, /Link the BMC referral in your profile or register using the BMC referral link before checkout/i, 'checkout-only codes must not establish a downline');
           assert.match(travel, /Link the BMC referral in your profile or register using the BMC referral link before booking/i, 'booking-only codes must not establish a downline');
           console.log('BMC client profile attribution and cross-division reuse safeguards passed.');
+          NODE
+
+      - name: Verify BMC Homes installment commission safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const migration = readFileSync('supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql', 'utf8');
+          assert.match(migration, /drop trigger if exists bmc_award_homes_order_commission/i, 'duplicate Homes commission trigger must be removed');
+          assert.match(migration, /create trigger bmc_award_homes_order_commission\s+after update of status on public\.payment_requests\s+for each row execute function public\.award_bmc_homes_commission_from_approved_payment_request/i, 'each approved payment request must create one Homes installment commission');
+          assert.match(migration, /drop function if exists public\.award_bmc_homes_order_commission\s*\(\s*\)/i, 'invalid legacy Homes payment function must be removed');
+          assert.match(migration, /drop trigger if exists bmc_award_homes_commission_from_paid_order on public\.orders/i, 'intermediate full-order commission trigger must be removed to prevent duplicate payouts');
+          assert.match(migration, /drop function if exists public\.award_bmc_homes_commission_from_paid_order\s*\(\s*\)/i, 'intermediate full-order commission function must be removed');
+          assert.match(migration, /old\.status <> 'pending'[\s\S]*new\.status not in \('approved','completed','paid'\)/i, 'only newly approved customer payments may earn commission');
+          assert.match(migration, /new\.amount/i, 'commission must be based on the actual approved installment amount');
+          assert.doesNotMatch(migration, /payment_base := least\(greatest\(coalesce\(new\.total_amount/i, 'commission must not use the full order value as the installment payment');
+          assert.match(migration, /payment_base := greatest\(coalesce\(new\.amount,0\),0\)/i, 'commission must use the full actual approved installment amount');
+          assert.match(migration, /weighted_rate_total \/ eligible_gross_total/i, 'mixed Land/Home carts must use the correct weighted effective rate');
+          assert.match(migration, /rate := 15\.00/i, 'Land commission rate must remain 15 percent');
+          assert.match(migration, /rate := 5\.00/i, 'Home and apartment commission rate must remain 5 percent');
+          assert.match(migration, /'homes_sale', new\.id, eligible_payment/i, 'one commission record must be created per paid order/installment');
+          assert.match(migration, /bh_property_sales/i, 'the full property sale record must still be preserved');
+          assert.doesNotMatch(migration, /homes_payment/i, 'the unsupported duplicate commission source type must not return');
+          console.log('BMC Homes per-installment commission safeguards passed.');
           NODE
 
       - name: Lint
