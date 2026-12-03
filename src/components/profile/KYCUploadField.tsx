@@ -14,6 +14,10 @@ interface KYCUploadFieldProps {
   existingUrl?: string;
   existingName?: string;
   existingType?: string;
+  deferUpload?: boolean;
+  selectedFile?: File;
+  onSelected?: (file: File, fileName: string, mimeType: string) => void;
+  onRemoveSelected?: () => void;
 }
 
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
@@ -38,6 +42,7 @@ function getKycObjectPath(value: string | undefined, bucket: string): string {
 
 const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
   label, bucket, userId, docKey, onUploaded, existingUrl, existingName, existingType,
+  deferUpload = false, selectedFile, onSelected, onRemoveSelected,
 }) => {
   const inputId = useId();
   const uploadInProgressRef = useRef(false);
@@ -59,6 +64,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
     let active = true;
     setSelectedFileName(existingName || '');
     setUploadedMimeType(existingType || '');
+    if (selectedFile) return () => { active = false; };
     const objectPath = getKycObjectPath(existingUrl, bucket);
     if (!objectPath) {
       if (!uploadInProgressRef.current) { setUploadedUrl(''); setUploadCompleted(false); }
@@ -77,7 +83,18 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
       }
     });
     return () => { active = false; };
-  }, [existingUrl, existingName, existingType, bucket, label]);
+  }, [existingUrl, existingName, existingType, bucket, label, selectedFile]);
+
+  useEffect(() => {
+    if (!selectedFile) return;
+    const localUrl = URL.createObjectURL(selectedFile);
+    setSelectedFileName(selectedFile.name || label);
+    setUploadedMimeType(selectedFile.type || MIME_BY_EXTENSION[selectedFile.name.split('.').pop()?.toLowerCase() || ''] || '');
+    setPreviewUrl(localUrl);
+    setUploadedUrl('');
+    setUploadCompleted(false);
+    return () => URL.revokeObjectURL(localUrl);
+  }, [selectedFile, label]);
 
   const detectFileMime = async (file: File): Promise<string> => {
     const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
@@ -119,6 +136,11 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
       }
 
       setUploadedMimeType(mimeType);
+      if (deferUpload) {
+        onSelected?.(file, file.name || label, mimeType);
+        setUploadError('');
+        return;
+      }
       setUploading(true);
       const uniqueId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
         ? crypto.randomUUID()
@@ -183,7 +205,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
           <div className="min-w-0 flex-1">
             <p className="break-all text-xs font-medium">{selectedFileName || label}</p>
             <p id={`${inputId}-status`} role="status" aria-live="polite" className="mt-1 text-xs text-muted-foreground">
-              {uploading ? `Uploading… ${progress}%` : uploadCompleted ? 'Uploaded securely' : 'Selected — ready to upload'}
+              {uploading ? `Uploading… ${progress}%` : uploadCompleted ? 'Uploaded securely' : deferUpload ? 'Saved for upload when you submit' : 'Selected — ready to upload'}
             </p>
             {uploading && (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-background" role="progressbar" aria-label={`Uploading ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -193,7 +215,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
           </div>
           {uploading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : uploadCompleted ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
           {!uploading && selectedFileName && !uploadCompleted && (
-            <button type="button" onClick={() => { setSelectedFileName(''); setPreviewUrl(''); setUploadedUrl(''); setProgress(0); setUploadError(''); }} className="rounded p-1 text-muted-foreground hover:bg-background" aria-label={`Remove ${label} selection`}>
+            <button type="button" onClick={() => { setSelectedFileName(''); setPreviewUrl(''); setUploadedUrl(''); setProgress(0); setUploadError(''); onRemoveSelected?.(); }} className="rounded p-1 text-muted-foreground hover:bg-background" aria-label={`Remove ${label} selection`}>
               <X className="h-4 w-4" />
             </button>
           )}
