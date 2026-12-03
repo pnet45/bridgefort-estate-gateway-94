@@ -190,6 +190,7 @@ jobs:
           const commissionEngine = readFileSync('supabase/migrations/20261121171609_bmc_division_commission_engine.sql', 'utf8');
           const auth = readFileSync('src/pages/Auth.tsx', 'utf8');
           const profileForm = readFileSync('src/components/profile/NewProfileForm.tsx', 'utf8');
+          const signupOrderAttribution = readFileSync('supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql', 'utf8');
           const profileDetailsMigration = readFileSync('supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql', 'utf8');
           const adminKyc = readFileSync('src/components/admin/AdminBMCKYC.tsx', 'utf8');
           const email = readFileSync('supabase/functions/send-bmc-kyc-approval-email/index.ts', 'utf8');
@@ -209,6 +210,18 @@ jobs:
           assert.match(referrals, /award_bmc_homes_order_commission/i);
           assert.match(referrals, /release_bmc_commissions_after_kyc_verification/i);
           assert.match(referrals, /status in \('held','earned','paid','reversed'\)/i);
+          assert.match(signupOrderAttribution, /trusted_attribution\.source_type in \('signup','profile'\)/i, 'later purchases must inherit trusted signup and profile referral attribution');
+          assert.match(signupOrderAttribution, /trusted_attribution\.referred_user_id = new\.user_id/i, 'trusted attribution must match the purchasing customer');
+          assert.match(signupOrderAttribution, /target_code\.division = target_division/i, 'signup referral must resolve to the purchased business division');
+          assert.match(signupOrderAttribution, /source_type, source_record_id/i, 'order attribution must be recorded once per order');
+          assert.match(signupOrderAttribution, /record_bmc_travel_booking_referral/i, 'signup attribution must also carry into later Travels bookings');
+          assert.match(signupOrderAttribution, /target_code\.division = 'travels'/i, 'Travels signup fallback must resolve a Travels-specific referral code');
+          assert.match(signupOrderAttribution, /trusted\.source_type in \('signup','profile'\)/i, 'conflicting checkout codes must not replace trusted profile/signup attribution');
+          assert.match(signupOrderAttribution, /order by case c\.division when 'homes' then 0 when 'travels' then 1 else 2 end/i, 'signup referrals must be resolved from any active business division');
+          assert.equal((signupOrderAttribution.match(/new\.bmc_referral_code_id := referral\.id/g) || []).length, 2, 'resolved referral codes must be persisted on orders and Travels bookings');
+          assert.match(signupOrderAttribution, /application\.user_id = c\.user_id/i, 'signup codes must belong to the matched BMC application');
+          assert.match(signupOrderAttribution, /conflicting BMC referral history/i, 'ambiguous historical referrals must fail closed');
+          assert.doesNotMatch(signupOrderAttribution, /trusted_attribution\.division = 'homes'/i, 'signup/profile fallback must not require Homes approval for Travels or Agrovest attribution');
           assert.match(commissionEngine, /admin_mark_bmc_commission_paid/i);
 
           assert.match(auth, /normalizedSponsorCode = \(isRegisteringAsPBO && !sponsorCodeLocked\) \? ''/i);
@@ -223,6 +236,30 @@ jobs:
           assert.match(email, /sendTrackedEmail/i);
           assert.match(email, /bmc-partner-hub/i);
           console.log('Unified BMC identity, referral and payout safeguards passed.');
+          NODE
+
+      - name: Verify BMC client profile attribution and cross-division reuse
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const migration = readFileSync('supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql', 'utf8');
+          const profile = readFileSync('src/pages/Profile.tsx', 'utf8');
+          const checkout = readFileSync('supabase/functions/create-checkout-order/index.ts', 'utf8');
+          const travel = readFileSync('supabase/functions/submit-travel-booking/index.ts', 'utf8');
+
+          assert.match(migration, /source_type in \('signup','profile','travel_booking','order'\)/i);
+          assert.match(migration, /create or replace function public\.attach_my_bmc_referral_code/i);
+          assert.match(migration, /create or replace function public\.get_my_bmc_client_referral/i);
+          assert.match(migration, /existing_referrer <> referral\.user_id/i, 'a client must not replace an existing direct referrer');
+          assert.match(migration, /referral\.user_id = actor/i, 'self-referrals must be rejected');
+          assert.match(migration, /on conflict \(source_type, source_record_id\) do nothing/i, 'profile attribution must be idempotent');
+          assert.match(checkout, /canonical direct referrer/i);
+          assert.match(checkout, /does not match the BMC already linked to your profile/i);
+          assert.match(travel, /saved BMC referral cannot be verified for Travels/i);
+          assert.match(travel, /does not match the BMC already linked to your profile/i);
+          console.log('BMC client profile attribution and cross-division reuse safeguards passed.');
           NODE
 
       - name: Lint
