@@ -40,6 +40,21 @@ serve(async (req) => {
     const customerEmail = String(customer.email ?? "");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) return json({ error: "Invalid email" }, 400);
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+
+    // Enforce profile completion and account restrictions server-side. Browser
+    // validation is only a convenience and can be bypassed by direct function calls.
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("profile_completed, account_locked")
+      .eq("id", userId)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    if (!profile || profile.profile_completed !== true) {
+      return json({ error: "Please complete your profile before placing an order." }, 403);
+    }
+    if (profile.account_locked === true) {
+      return json({ error: "Your account is currently restricted. Please contact support." }, 403);
+    }
     const pricedItems: Array<Record<string, unknown>> = [];
     let principal = 0;
     let isDocumentationPurchase = false;
@@ -85,7 +100,22 @@ serve(async (req) => {
         const { data: estate } = await admin.from("estate").select("name, actual_price, promo_price, prelaunch_price, is_sold_out").eq("id", propertyId).maybeSingle();
         if (estate) {
           if (estate.is_sold_out) return json({ error: `${estate.name} is sold out` }, 400);
-          unitPrice = Number(estate.actual_price ?? estate.promo_price ?? estate.prelaunch_price ?? 0);
+          // Keep server-authoritative checkout pricing aligned with the public
+          // property cards and detail pages: active promo, then pre-launch,
+          // then the standard actual price. The browser never supplies a price.
+          // Mirror the public property-card price rules exactly. A pre-launch
+          // price is advertised only when both prelaunch_price and actual_price
+          // exist; otherwise the public UI falls back to actual_price or
+          // "Price on Request". Never charge a price the customer was not shown.
+          if (estate.promo_price) {
+            unitPrice = Number(estate.promo_price);
+          } else if (estate.prelaunch_price && estate.actual_price) {
+            unitPrice = Number(estate.prelaunch_price);
+          } else if (estate.actual_price) {
+            unitPrice = Number(estate.actual_price);
+          } else {
+            unitPrice = 0;
+          }
           label = String(estate.name ?? "Estate plot");
         } else {
           // Listings use price_amount as the single authoritative sale price.
@@ -101,7 +131,7 @@ serve(async (req) => {
 
       if (!unitPrice || unitPrice <= 0) return json({ error: "Price unavailable for an item in your cart" }, 400);
       principal += unitPrice * quantity;
-      pricedItems.push({ plot_id: itemId, item_id: itemId, property_id: propertyId, property_type: propertyType, property_name: label, plot_number: raw?.plot_number ?? null, quantity, price: unitPrice, price_source: "server_authoritative", investment_unit: propertyType === 'Agrovest' ? (AGROVEST_PRICING[String(itemId).replace(/^agrovest-/, '').toLowerCase()]?.unit ?? 'unit') : undefined });
+      pricedItems.push({ plot_id: itemId, item_id: itemId, property_id: propertyId, property_type: propertyType, property_name: label, quantity, price: unitPrice, price_source: "server_authoritative", investment_unit: propertyType === 'Agrovest' ? (AGROVEST_PRICING[String(itemId).replace(/^agrovest-/, '').toLowerCase()]?.unit ?? 'unit') : undefined });
     }
 
     let bmcReferralCodeId: string | null = null;
