@@ -22,7 +22,7 @@ interface CheckoutFormProps {
 
 const CheckoutForm: React.FC<CheckoutFormProps> = ({ onBack }) => {
   const { cart, getTotalAmount, clearCart } = useEcommerce();
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { execute: executeRecaptcha } = useRecaptchaV3();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -62,30 +62,16 @@ const CheckoutForm: React.FC<CheckoutFormProps> = ({ onBack }) => {
   }, [authLoading, user, navigate]);
 
   React.useEffect(() => {
-    if (!user?.id) return;
-    let active = true;
-
-    const loadSavedCustomerDetails = async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('first_name, last_name, phone_number, address, current_residence')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (!active || error || !data) return;
-      setCustomerInfo((previous) => ({
-        ...previous,
-        firstName: previous.firstName || data.first_name || '',
-        lastName: previous.lastName || data.last_name || '',
-        email: user.email || previous.email,
-        phone: previous.phone || data.phone_number || '',
-        address: previous.address || data.address || data.current_residence || '',
-      }));
-    };
-
-    void loadSavedCustomerDetails();
-    return () => { active = false; };
-  }, [user?.id, user?.email]);
+    if (!profile) return;
+    setCustomerInfo((previous) => ({
+      ...previous,
+      firstName: previous.firstName || profile.first_name || '',
+      lastName: previous.lastName || profile.last_name || '',
+      email: user?.email || previous.email,
+      phone: previous.phone || profile.phone_number || '',
+      address: previous.address || profile.address || '',
+    }));
+  }, [profile, user?.email]);
 
   const validateStep1 = () => {
     return customerInfo.firstName && customerInfo.lastName && 
