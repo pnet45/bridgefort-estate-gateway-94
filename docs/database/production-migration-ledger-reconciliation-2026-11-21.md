@@ -109,3 +109,45 @@ The audit confirmed:
 6. Recheck Supabase Preview after source recovery. Do not use no-op placeholder files, delete migration-ledger rows, run old migrations again, or apply a blanket `migration repair` merely to silence the warning.
 
 **No production migrations were executed, no production ledger rows were changed, and no client/CRM/referral data was modified during this reconciliation work.**
+
+
+---
+
+## Supplemental read-only refresh — 2026-12-03
+
+The original sections above preserve the 2026-11-21 audit snapshot. A fresh read-only comparison was completed on 2026-12-03 against the live Supabase migration ledger and the current `main` migration directory.
+
+### Current production ledger and source-control alignment
+
+- Live production ledger: **326** migration records.
+- Current `main` migration directory: **313** SQL files before this reconciliation is merged.
+- This PR's reconciliation branch contains **317** active SQL files, including the recovered historical sources, the archived unmatched local artifacts, and two forward-only repairs.
+- Combining this PR with current `main` is expected to produce **322** active migration files. The four BMC migrations added after the original 2026-11-21 audit are retained from current `main`; the commission-engine filename `20261121171609_bmc_division_commission_engine.sql` already matches production.
+- Three further applied BMC migrations had local filenames that did not match their production versions. They are being aligned without SQL edits in [PR #152](https://github.com/pnet45/bridgefort-estate-gateway-94/pull/152):
+  - `20261125180000_central_bmc_identity_kyc.sql` → `20261125105916_central_bmc_identity_kyc.sql`
+  - `20261125190000_unified_bmc_referral_and_commission_holds.sql` → `20261125105922_unified_bmc_referral_and_commission_holds.sql`
+  - `20261125200000_bmc_homes_direct_commissions.sql` → `20261125105928_bmc_homes_direct_commissions.sql`
+- Each PR #152 target file was checked byte-for-byte against its previous local file. The live ledger contains the three target versions, and read-only catalog checks confirmed the related BMC tables, RLS, functions and triggers exist.
+- PR #133 is closed as redundant because its exact commission-engine filename and workflow references are already present on current `main`, and production records version `20261121171609`.
+
+### Expected inventory after #130 and #152 are merged
+
+The remaining **7 production ledger versions without exact local SQL** are still:
+
+- `20261007164836` — `leo_knowledge_base_rag`
+- `20261007164939` — `leo_knowledge_source_unique`
+- `20261007164959` — `leo_knowledge_source_constraint`
+- `20261007165248` — `leo_public_chat_and_kb_roles`
+- `20261007165714` — `leo_kb_search_or_terms`
+- `20261027041852` — `production_repair_hr_admin_it_workspace_20261027`
+- `20261027041927` — `tighten_hr_workspace_table_grants_20261027`
+
+Three local migrations are intentionally pending and are **not** represented in the production ledger:
+
+- `20261121150000_guard_admin_tab_permission_changes_forward.sql`
+- `20261121150100_enable_auth_carousel_realtime_forward.sql`
+- `20261123123000_bmc_campaign_house_commission_rates.sql`
+
+These pending migrations must receive their own review and explicit release authorization before any migration push. The BMC referral/profile migrations currently under review in PRs #142, #150 and #151 are not part of the production ledger inventory because they have not been merged or applied.
+
+**This refresh was read-only. No production migrations were executed, no production ledger rows were changed, and no production deployment was performed.**
