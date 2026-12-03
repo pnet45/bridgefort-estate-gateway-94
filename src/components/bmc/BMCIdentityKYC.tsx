@@ -98,8 +98,9 @@ export default function BMCIdentityKYC() {
   useEffect(() => { void load(); }, [load]);
 
   const setField = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
-  const selectFile = (key: string) => (file: File) => {
-    setSelectedFiles(current => ({ ...current, [key]: file }));
+  const selectFile = (key: string) => (file: File, fileName: string, mimeType: string) => {
+    const normalizedFile = file.type === mimeType ? file : new File([file], fileName, { type: mimeType, lastModified: file.lastModified });
+    setSelectedFiles(current => ({ ...current, [key]: normalizedFile }));
   };
   const removeSelectedFile = (key: string) => () => {
     setSelectedFiles(current => {
@@ -206,8 +207,8 @@ export default function BMCIdentityKYC() {
               ))}
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <KYCUploadField label="Passport photograph" bucket="kyc-documents" userId={user?.id || ''} docKey="passport_photo" existingUrl={documents.passport_photo?.path} existingName={documents.passport_photo?.name} existingType={documents.passport_photo?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.passport_photo} onSelected={file => selectFile('passport_photo')(file)} onRemoveSelected={removeSelectedFile('passport_photo')} />
-              <KYCUploadField label="Government-issued identity document" bucket="kyc-documents" userId={user?.id || ''} docKey="identity_document" existingUrl={documents.identity_document?.path} existingName={documents.identity_document?.name} existingType={documents.identity_document?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.identity_document} onSelected={file => selectFile('identity_document')(file)} onRemoveSelected={removeSelectedFile('identity_document')} />
+              <KYCUploadField label="Passport photograph" bucket="kyc-documents" userId={user?.id || ''} docKey="passport_photo" existingUrl={documents.passport_photo?.path} existingName={documents.passport_photo?.name} existingType={documents.passport_photo?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.passport_photo} onSelected={(file, name, type) => selectFile('passport_photo')(file, name, type)} onRemoveSelected={removeSelectedFile('passport_photo')} />
+              <KYCUploadField label="Government-issued identity document" bucket="kyc-documents" userId={user?.id || ''} docKey="identity_document" existingUrl={documents.identity_document?.path} existingName={documents.identity_document?.name} existingType={documents.identity_document?.type} onUploaded={() => undefined} deferUpload selectedFile={selectedFiles.identity_document} onSelected={(file, name, type) => selectFile('identity_document')(file, name, type)} onRemoveSelected={removeSelectedFile('identity_document')} />
             </div>
             {uploadProgress && (
               <div className="space-y-2 rounded-md border p-3" role="status" aria-live="polite">
