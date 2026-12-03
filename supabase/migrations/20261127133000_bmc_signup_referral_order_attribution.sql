@@ -253,7 +253,7 @@ begin
     on application.id = c.application_id
   where c.referral_code = submitted_code
     and c.is_active is true
-    and application.application_status not in ('suspended','rejected','withdrawn')
+    and application.application_status = 'approved'
   order by case c.division when 'homes' then 0 when 'travels' then 1 else 2 end,
            c.created_at
   limit 1
