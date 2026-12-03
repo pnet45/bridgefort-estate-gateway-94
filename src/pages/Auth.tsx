@@ -353,7 +353,7 @@ const Auth = ({
       // }
 
       setRememberMe(true);
-      const normalizedSponsorCode = (isRegisteringAsPBO && !sponsorCodeLocked) ? '' : sponsorCode.trim().toUpperCase();
+      const normalizedSponsorCode = isRegisteringAsPBO ? '' : sponsorCode.trim().toUpperCase();
       // Persist the captured code in auth metadata as a recovery path when
       // email confirmation means signup has no authenticated session yet.
       const signupMetadata = {
