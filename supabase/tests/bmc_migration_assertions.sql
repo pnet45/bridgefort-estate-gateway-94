@@ -104,6 +104,11 @@ begin
     raise exception 'Homes signup referral attribution was not recorded';
   end if;
 
+  -- Start the central BMC KYC as pending to verify commission hold and release.
+  insert into public.bmc_identity_kyc(user_id,status)
+  values (partner_id,'PENDING')
+  on conflict (user_id) do update set status='PENDING', reviewed_at=null, updated_at=now();
+
   -- Homes commission is earned on each individually approved payment request.
   -- A partial first payment must not wait for the full order to become paid.
   insert into public.orders
@@ -134,6 +139,21 @@ begin
   returning id into homes_request_2;
 
   update public.payment_requests set status='approved' where id=homes_request_1;
+  if not exists (
+    select 1 from public.bmc_division_commissions
+    where division='homes' and source_type='homes_sale'
+      and source_record_id=homes_request_1
+      and gross_customer_payment=400
+      and commission_amount=60
+      and status='held'
+  ) then
+    raise exception 'Homes commission must remain held until central BMC KYC is verified';
+  end if;
+
+  update public.bmc_identity_kyc
+  set status='VERIFIED', reviewed_at=now(), updated_at=now()
+  where user_id=partner_id;
+
   if not exists (
     select 1 from public.bmc_division_commissions
     where division='homes' and source_type='homes_sale'
