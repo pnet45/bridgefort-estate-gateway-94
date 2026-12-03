@@ -356,11 +356,17 @@ begin
     if sqlerrm not like '%Agrovest referral codes can only be used for Agrovest-only orders%' then raise; end if;
   end;
 
-  -- Self-referrals must not be attributed.
-  insert into public.travel_bookings
-    (name,email,phone,departure_date,return_date,travelers,package,status,customer_id,bmc_referral_code_id)
-  values
-    ('Partner Self','self@example.test','08000000001',current_date+10,current_date+15,1,'Explorer','received',partner_id,travels_code_id);
+  -- Self-referrals must be explicitly rejected and never attributed.
+  begin
+    insert into public.travel_bookings
+      (name,email,phone,departure_date,return_date,travelers,package,status,customer_id,bmc_referral_code_id)
+    values
+      ('Partner Self','self@example.test','08000000001',current_date+10,current_date+15,1,'Explorer','received',partner_id,travels_code_id);
+    raise exception 'Self-referral booking unexpectedly accepted';
+  exception when others then
+    if sqlerrm = 'Self-referral booking unexpectedly accepted' then raise; end if;
+    if sqlerrm not like '%You cannot use your own BMC Travels referral code%' then raise; end if;
+  end;
   select count(*) into attribution_count from public.bmc_division_referral_attributions
   where source_type='travel_booking' and referred_user_id=partner_id;
   if attribution_count <> 0 then raise exception 'Self-referral was incorrectly attributed'; end if;
