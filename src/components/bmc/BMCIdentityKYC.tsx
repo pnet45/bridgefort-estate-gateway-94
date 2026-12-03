@@ -97,10 +97,20 @@ export default function BMCIdentityKYC() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const setField = (key: string, value: string) => setForm(current => ({ ...current, [key]: value }));
+  const setField = (key: string, value: string) => {
+    const nextForm = { ...form, [key]: value };
+    setForm(nextForm);
+    if (user && draftReady) {
+      void saveBmcKycDraft(user.id, { form: nextForm, documents, files: selectedFiles, savedAt: Date.now() }).catch(() => setDraftError('Draft autosave is unavailable in this browser. Keep this page open until submission finishes.'));
+    }
+  };
   const selectFile = (key: string) => (file: File, fileName: string, mimeType: string) => {
     const normalizedFile = file.type === mimeType ? file : new File([file], fileName, { type: mimeType, lastModified: file.lastModified });
-    setSelectedFiles(current => ({ ...current, [key]: normalizedFile }));
+    const nextFiles = { ...selectedFiles, [key]: normalizedFile };
+    setSelectedFiles(nextFiles);
+    if (user) {
+      void saveBmcKycDraft(user.id, { form, documents, files: nextFiles, savedAt: Date.now() }).catch(() => setDraftError('Your selected file could not be saved for recovery. Keep this page open until submission finishes.'));
+    }
   };
   const removeSelectedFile = (key: string) => () => {
     setSelectedFiles(current => {
