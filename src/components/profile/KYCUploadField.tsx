@@ -192,7 +192,7 @@ const KYCUploadField: React.FC<KYCUploadFieldProps> = ({
             )}
           </div>
           {uploading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : uploadCompleted ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : null}
-          {!uploading && selectedFileName && !uploadedUrl && (
+          {!uploading && selectedFileName && !uploadCompleted && (
             <button type="button" onClick={() => { setSelectedFileName(''); setPreviewUrl(''); setUploadedUrl(''); setProgress(0); setUploadError(''); }} className="rounded p-1 text-muted-foreground hover:bg-background" aria-label={`Remove ${label} selection`}>
               <X className="h-4 w-4" />
             </button>
