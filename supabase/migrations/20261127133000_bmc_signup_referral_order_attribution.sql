@@ -13,6 +13,12 @@ declare
   has_agrovest boolean := false;
   has_non_agrovest boolean := false;
 begin
+  -- A BMC referral is only attributable to an authenticated customer account.
+  if new.user_id is null then
+    new.bmc_referral_code_id := null;
+    return new;
+  end if;
+
   if new.user_id is not null and (
     select count(distinct a.referrer_user_id)
     from public.bmc_division_referral_attributions a
@@ -158,6 +164,12 @@ as $function$
 declare
   referral public.bmc_division_referral_codes;
 begin
+  -- Guest bookings have no authenticated profile to anchor a direct referral.
+  if new.customer_id is null then
+    new.bmc_referral_code_id := null;
+    return new;
+  end if;
+
   if new.customer_id is not null and (
     select count(distinct a.referrer_user_id)
     from public.bmc_division_referral_attributions a
