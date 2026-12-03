@@ -219,6 +219,7 @@ jobs:
           assert.match(signupOrderAttribution, /target_code\.division = target_division/i, 'signup referral must resolve to the purchased business division');
           assert.match(signupOrderAttribution, /source_type, source_record_id/i, 'order attribution must be recorded once per order');
           assert.match(signupOrderAttribution, /record_bmc_travel_booking_referral/i, 'signup attribution must also carry into later Travels bookings');
+          assert.match(signupOrderAttribution, /referral\.user_id = new\.customer_id[\s\S]*You cannot use your own BMC Travels referral code/i, 'Travels self-referrals must be rejected before sponsor-link validation');
           assert.match(signupOrderAttribution, /target_code\.division = 'travels'/i, 'Travels signup fallback must resolve a Travels-specific referral code');
           assert.match(signupOrderAttribution, /trusted\.source_type in \('signup','profile'\)/i, 'conflicting checkout codes must not replace trusted profile/signup attribution');
           assert.match(signupOrderAttribution, /order by case c\.division when 'homes' then 0 when 'travels' then 1 else 2 end/i, 'signup referrals must be resolved from any active business division');
