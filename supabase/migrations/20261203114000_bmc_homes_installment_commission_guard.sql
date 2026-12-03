@@ -147,5 +147,11 @@ $function$;
 
 revoke all on function public.award_bmc_homes_commission_from_paid_order() from public, anon, authenticated;
 
+-- Reattach exactly one trigger after replacing the legacy commission function.
+drop trigger if exists bmc_award_homes_order_commission on public.orders;
+create trigger bmc_award_homes_order_commission
+  after update of payment_status on public.orders
+  for each row execute function public.award_bmc_homes_commission_from_paid_order();
+
 comment on function public.award_bmc_homes_commission_from_paid_order() is
   'Awards one BMC Homes commission per paid order/installment, using the actual amount paid and the weighted 15% land / 5% home rate for eligible property items.';
