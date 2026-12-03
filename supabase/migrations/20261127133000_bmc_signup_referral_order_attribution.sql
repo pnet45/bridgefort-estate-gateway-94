@@ -13,6 +13,14 @@ declare
   has_agrovest boolean := false;
   has_non_agrovest boolean := false;
 begin
+  if new.user_id is not null and (
+    select count(distinct a.referrer_user_id)
+    from public.bmc_division_referral_attributions a
+    where a.referred_user_id = new.user_id
+  ) > 1 then
+    raise exception 'This customer has conflicting BMC referral history and needs support review';
+  end if;
+
   if new.bmc_referral_code_id is not null then
     select c.* into referral
     from public.bmc_division_referral_codes c
@@ -150,6 +158,14 @@ as $function$
 declare
   referral public.bmc_division_referral_codes;
 begin
+  if new.customer_id is not null and (
+    select count(distinct a.referrer_user_id)
+    from public.bmc_division_referral_attributions a
+    where a.referred_user_id = new.customer_id
+  ) > 1 then
+    raise exception 'This customer has conflicting BMC referral history and needs support review';
+  end if;
+
   if new.bmc_referral_code_id is not null then
     select c.* into referral
     from public.bmc_division_referral_codes c
