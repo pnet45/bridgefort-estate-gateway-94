@@ -5,6 +5,14 @@ create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 create schema extensions;
+create schema storage;
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null,
+  name text not null
+);
+grant usage on schema storage to authenticated;
+grant select on storage.objects to authenticated;
 create extension if not exists pgcrypto with schema extensions;
 
 create table auth.users (
