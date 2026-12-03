@@ -229,16 +229,11 @@ serve(async (req) => {
     }
 
     if (!bmcReferralCodeId && bmcReferralCode) {
-      const { data: referral, error: referralError } = await supabase
-        .from("bmc_division_referral_codes")
-        .select("id, application_id")
-        .eq("referral_code", bmcReferralCode)
-        .eq("division", "travels")
-        .eq("is_active", true)
-        .maybeSingle();
-      if (referralError) throw referralError;
-      if (!referral) return json({ error: "This Bridgefort Travels referral link is invalid or inactive." }, 400);
-      bmcReferralCodeId = referral.id;
+      return json({
+        error: customerId
+          ? "Link the BMC referral in your profile or register using the BMC referral link before booking."
+          : "Sign in and link the BMC referral in your profile, or register using the BMC referral link, before booking.",
+      }, 409);
     }
 
 
