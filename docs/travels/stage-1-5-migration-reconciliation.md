@@ -80,6 +80,8 @@ The production migration ledger records this migration as `20261108215242_travel
 
 The previously used local filename `20261108221500_travel_enquiry_security_and_permissions.sql` was a filename mismatch, not a new forward corrective migration. The SQL body was verified byte-for-byte identical to the production-ledger-aligned source file. This migration is already recorded in production and must not be replayed. The earlier statement that `20261108221500` was a new forward correction is superseded.
 
+The migration's intended security and permission changes, already represented in production, were:
+
 1. Create the private rate-limit table and service-role-only rate-limit function.
 2. Remove all direct `PUBLIC`/`anon` table privileges from `travel_bookings`.
 3. Remove the permissive public INSERT policy and replace it with manager/global-admin staff policies.
