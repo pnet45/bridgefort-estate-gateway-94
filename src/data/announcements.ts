@@ -78,7 +78,7 @@ export const announcementItems: AnnouncementItem[] = [
 
       <p>"At Bridgefort Homes Development Ltd, we believe that every satisfied customer becomes a bridge to another opportunity to serve. This week is not just about celebration — it's a reaffirmation of our promise to make real estate investment seamless, trustworthy, and rewarding for every client. We celebrate our customers for their confidence in our brand, and we celebrate our team for their daily dedication to excellence," he said.</p>
 
-      <p>Also commenting, Mrs. Raphela Essi, the Head of Legal and Client Relations, emphasized the significance of the celebration:</p>
+      <p>Also commenting, Ms Naomi Shaibu Esq, the Head of Legal and Client Retention, emphasized the significance of the celebration, and appreciate our clients for having trust and believing in us:</p>
 
       <p>"Our clients are at the heart of everything we do. From consultation to allocation, we ensure transparency, professionalism, and care in all our dealings. The Customer Service Week gives us an opportunity to appreciate those who make it possible — our customers and our dedicated service team."</p>
 
