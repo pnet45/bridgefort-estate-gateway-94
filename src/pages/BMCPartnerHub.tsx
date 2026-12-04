@@ -345,7 +345,9 @@ export default function BMCPartnerHub() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <BMCNetworkTree />
+
+        <section id="bmc-commissions" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-estate-blue/10 p-3 text-estate-blue"><Coins className="h-5 w-5" /></span>
             <div>
@@ -441,6 +443,4 @@ export default function BMCPartnerHub() {
       <Footer />
     </div>
   );
-}<BMCNetworkTree />
-
-        
+}
