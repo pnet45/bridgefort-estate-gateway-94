@@ -40,6 +40,8 @@ type Application = {
   agreement_version: string | null;
   agreement_accepted_at: string | null;
   privacy_notice_acknowledged: boolean | null;
+  email: string | null;
+  phone_number: string | null;
 };
 
 const divisionNames = {
