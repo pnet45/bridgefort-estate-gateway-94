@@ -69,7 +69,13 @@ const Auth = ({
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const refCode = params.get('ref')?.trim().toUpperCase();
-    const divisionReferralCode = params.get('bmc_ref')?.trim().toUpperCase();
+    let savedDivisionReferralCode = '';
+    try {
+      savedDivisionReferralCode = window.sessionStorage.getItem('bridgefort:bmc-referral-code')?.trim().toUpperCase() || '';
+    } catch {
+      // Signup remains available when browser storage is restricted.
+    }
+    const divisionReferralCode = params.get('bmc_ref')?.trim().toUpperCase() || savedDivisionReferralCode;
 
     if (divisionReferralCode) {
       setBmcReferralCode(divisionReferralCode);
@@ -231,12 +237,9 @@ const Auth = ({
           navigate(nextParam);
         } else if (pageTitle) {
           if (redirectAfterSignIn === '/bh-realtors') {
-            const { data: partnerProfile } = await supabase
-              .from('profiles')
-              .select('is_pbo')
-              .eq('id', signedInUser?.id || '')
-              .maybeSingle();
-            navigate(partnerProfile?.is_pbo ? '/bh-realtors' : '/bmc-partner-hub');
+            // Legacy partner sign-in remains supported, but the unified BMC hub
+            // is now the single workspace for both migrated and new partners.
+            navigate('/bmc-partner-hub');
           } else {
             navigate(redirectAfterSignIn);
           }
@@ -250,7 +253,7 @@ const Auth = ({
                 .select('is_pbo')
                 .eq('id', signedInUser.id)
                 .single();
-              if (profileRow?.is_pbo) destination = '/bh-realtors';
+              if (profileRow?.is_pbo) destination = '/bmc-partner-hub';
             }
           } catch (lookupError) {
             console.warn('Could not determine account type after sign-in:', lookupError);
@@ -353,7 +356,7 @@ const Auth = ({
       // }
 
       setRememberMe(true);
-      const normalizedSponsorCode = (isRegisteringAsPBO && !sponsorCodeLocked) ? '' : sponsorCode.trim().toUpperCase();
+      const normalizedSponsorCode = isRegisteringAsPBO ? '' : sponsorCode.trim().toUpperCase();
       // Persist the captured code in auth metadata as a recovery path when
       // email confirmation means signup has no authenticated session yet.
       const signupMetadata = {
