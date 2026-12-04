@@ -44,6 +44,11 @@ declare
   homes_request_2 uuid;
   homes_house_order uuid;
   homes_house_request uuid;
+  network_child_id uuid := '55555555-5555-4555-8555-555555555555';
+  network_grandchild_id uuid := '66666666-6666-4666-8666-666666666666';
+  network_child_application_id uuid;
+  network_child_code_id uuid;
+  network_count integer;
 begin
   if (select count(*) from public.bmc_agreement_acceptances where user_id = partner_id) <> 1 then
     raise exception 'BMC agreement/privacy acceptance was not captured exactly once at signup';
@@ -434,6 +439,60 @@ begin
 
   if (select count(*) from public.bmc_partner_division_audit where application_id in (homes_app,travels_app,agro_app)) < 6 then
     raise exception 'BMC division audit history did not record submission and review events';
+  end if;
+
+  -- BMC network tree returns direct and indirect BMC partners only.
+  insert into auth.users (id, email, raw_user_meta_data) values
+    (network_child_id, 'network-child@example.test', jsonb_build_object('first_name','Network','last_name','Child')),
+    (network_grandchild_id, 'network-grandchild@example.test', jsonb_build_object('first_name','Network','last_name','Grandchild'));
+
+  insert into public.bmc_partner_divisions (user_id, division, application_status)
+  values
+    (network_child_id, 'homes', 'pending_review'),
+    (network_grandchild_id, 'homes', 'pending_review');
+
+  select id into network_child_application_id
+  from public.bmc_partner_divisions
+  where user_id = network_child_id and division = 'homes';
+
+  insert into public.bmc_division_referral_codes (application_id, user_id, division, referral_code)
+  values (network_child_application_id, network_child_id, 'homes', 'TEST-NETWORK-CHILD')
+  returning id into network_child_code_id;
+
+  insert into public.bmc_division_referral_attributions
+    (referral_code_id, division, referrer_user_id, referred_user_id, source_type, source_record_id)
+  values
+    (homes_code_id, 'homes', partner_id, network_child_id, 'signup', '77777777-7777-4777-8777-777777777777'),
+    (network_child_code_id, 'homes', network_child_id, network_grandchild_id, 'signup', '88888888-8888-4888-8888-888888888888');
+
+  perform set_config('request.jwt.claim.sub', partner_id::text, true);
+  select count(*) into network_count from public.get_my_bmc_network();
+  if network_count <> 2 then
+    raise exception 'BMC network tree did not return both direct and indirect BMC partners';
+  end if;
+  if not exists (
+    select 1 from public.get_my_bmc_network()
+    where bmc_user_id = network_child_id and network_level = 1
+  ) or not exists (
+    select 1 from public.get_my_bmc_network()
+    where bmc_user_id = network_grandchild_id and network_level = 2
+  ) then
+    raise exception 'BMC network tree returned incorrect downline levels';
+  end if;
+  if exists (
+    select 1 from public.get_my_bmc_network()
+    where bmc_user_id = referred_id
+  ) then
+    raise exception 'Ordinary customer referral was incorrectly exposed as a BMC downline';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', admin_id::text, true);
+  select count(*) into network_count from public.get_my_bmc_network();
+  if network_count <> 0 then
+    raise exception 'BMC network tree exposed another partner network to an unrelated account';
+  end if;
+  if has_function_privilege('anon', 'public.get_my_bmc_network()', 'EXECUTE') then
+    raise exception 'Anonymous users can execute the BMC network tree RPC';
   end if;
 end;
 $$;
