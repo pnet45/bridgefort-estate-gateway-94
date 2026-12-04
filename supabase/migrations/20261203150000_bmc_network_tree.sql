@@ -86,3 +86,62 @@ $bmc_network$;
 
 revoke all on function public.get_my_bmc_network() from public, anon;
 grant execute on function public.get_my_bmc_network() to authenticated;
+
+
+-- Expand the restricted admin directory payload with verified account contact fields.
+drop function if exists public.admin_list_bmc_division_applications();
+create function public.admin_list_bmc_division_applications()
+returns table (
+  application_id uuid,
+  user_id uuid,
+  division text,
+  application_status text,
+  requested_at timestamptz,
+  reviewed_at timestamptz,
+  review_note text,
+  first_name text,
+  last_name text,
+  referral_code text,
+  agreement_version text,
+  agreement_accepted_at timestamptz,
+  privacy_notice_acknowledged boolean,
+  email text,
+  phone_number text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $bmc_admin_directory$
+begin
+  if auth.uid() is null
+     or not (
+       public.user_has_permission(auth.uid(), 'admin:view_approvals'::text)
+       or public.user_has_permission(auth.uid(), 'admin:manage_bmc_partners'::text)
+       or public.user_has_permission(auth.uid(), 'admin:all'::text)
+     ) then
+    raise exception 'BMC approval permission required';
+  end if;
+
+  return query
+  select
+    d.id, d.user_id, d.division, d.application_status, d.requested_at,
+    d.reviewed_at, d.review_note, p.first_name, p.last_name, p.pbo_referral_code,
+    acceptance.agreement_version, acceptance.accepted_at,
+    acceptance.privacy_notice_acknowledged,
+    u.email::text, p.phone_number::text
+  from public.bmc_partner_divisions d
+  left join public.profiles p on p.id = d.user_id
+  left join auth.users u on u.id = d.user_id
+  left join lateral (
+    select a.agreement_version, a.accepted_at, a.privacy_notice_acknowledged
+    from public.bmc_agreement_acceptances a
+    where a.user_id = d.user_id
+    order by a.accepted_at desc
+    limit 1
+  ) acceptance on true
+  order by d.requested_at desc;
+end;
+$bmc_admin_directory$;
+
+revoke all on function public.admin_list_bmc_division_applications() from public, anon;
+grant execute on function public.admin_list_bmc_division_applications() to authenticated;
