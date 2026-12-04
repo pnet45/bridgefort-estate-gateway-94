@@ -274,6 +274,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
           <p className="mt-1 text-sm text-muted-foreground">New applications will appear here after the BMC migration is enabled.</p>
         </div>
       ) : (
+        <>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div><h3 className="text-lg font-semibold text-foreground">BMC partner directory</h3><p className="text-sm text-muted-foreground">One row per BMC. Select a partner to expand their division applications and review controls.</p></div>
@@ -388,6 +389,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
             </Card>
           ))}
         </div>}
+        </>
       )}
     </div>
   );
