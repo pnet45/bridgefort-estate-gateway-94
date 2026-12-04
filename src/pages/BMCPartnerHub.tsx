@@ -201,7 +201,6 @@ export default function BMCPartnerHub() {
           </aside>
           <div className="min-w-0 flex-1 space-y-8">
         <section id="bmc-overview" className="relative isolate overflow-hidden rounded-3xl border border-[#d5a62d]/50 bg-[#200d2b] text-white shadow-lg">
-          <div className="absolute inset-0 -z-10 opacity-25"><img src="/images/bmc/bmc-campaign-banner.webp" alt="" className="h-full w-full object-cover" /></div>
           <div className="grid items-center gap-5 p-5 sm:p-7 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
             <div>
               <p className="text-xs font-bold uppercase tracking-[.24em] text-[#f1d47d]">Bridgefort Multi-Business Consultant Network</p>
