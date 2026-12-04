@@ -289,7 +289,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
                   const statuses = Array.from(new Set(apps.map(item => item.application_status)));
                   const isOpen = expandedPartnerId === userId;
                   return <tr key={userId} className="border-t border-border hover:bg-muted/30">
-                    <td className="p-3"><div className="flex items-center gap-2"><UserRound className="h-4 w-4 text-[#b98719]" /><span className="font-semibold text-foreground">{name}</span></div></td>
+                    <td className="p-3"><div className="flex items-center gap-2"><UserRound className="h-4 w-4 shrink-0 text-[#b98719]" /><div className="min-w-0"><p className="font-semibold text-foreground">{name}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{first.email || "Email not supplied"}</p></div></div></td>
                     <td className="p-3 font-mono text-xs text-muted-foreground">{userId.slice(0, 8).toUpperCase()}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-1">{Array.from(new Set(apps.map(item => item.division))).map(division => <Badge key={division} variant="outline" className="capitalize">{division}</Badge>)}</div></td>
                     <td className="p-3"><div className="flex flex-wrap gap-1">{statuses.map(status => <Badge key={status} variant="outline">{statusNames[status]}</Badge>)}</div></td>
