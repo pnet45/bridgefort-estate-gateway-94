@@ -314,6 +314,8 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
                     <Badge variant="outline">{statusNames[application.application_status]}</Badge>
                   </div>
                   <p className="text-sm text-foreground">{[application.first_name, application.last_name].filter(Boolean).join(' ') || 'Name not available'}</p>
+                  {application.email && <p className="text-sm text-muted-foreground">Email: {application.email}</p>}
+                  {application.phone_number && <p className="text-sm text-muted-foreground">Phone: {application.phone_number}</p>}
                   <p className="text-xs text-muted-foreground">Partner account: {application.user_id.slice(0, 8)}…{application.referral_code ? ` · Legacy BH-Realtors code: ${application.referral_code}` : ''} · Submitted {new Date(application.requested_at).toLocaleDateString()}</p>
                   <p className="text-xs text-muted-foreground">
                     {application.agreement_version && application.agreement_accepted_at
