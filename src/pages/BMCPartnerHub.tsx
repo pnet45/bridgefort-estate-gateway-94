@@ -5,11 +5,12 @@ import { supabase } from '@/integrations/supabase/client';
 import Navbar from '@/components/Navbar';
 import BMCIdentityKYC from '@/components/bmc/BMCIdentityKYC';
 import BHRealtors from '@/pages/BHRealtors';
+import BMCNetworkTree from '@/components/bmc/BMCNetworkTree';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, ExternalLink, Coins } from 'lucide-react';
+import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, ExternalLink, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText } from 'lucide-react';
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
@@ -61,6 +62,8 @@ export default function BMCPartnerHub() {
   const [acknowledgedBmcPrivacy, setAcknowledgedBmcPrivacy] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [submittingApplications, setSubmittingApplications] = useState(false);
+  const [menuCollapsed, setMenuCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const loadApplications = useCallback(async () => {
     if (!user) return;
@@ -164,7 +167,57 @@ export default function BMCPartnerHub() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container-custom space-y-8 pb-16 pt-28">
+      <main className="container-custom pb-16 pt-24 sm:pt-28">
+        <div className="mb-4 flex items-center justify-between lg:hidden">
+          <p className="text-sm font-semibold text-foreground">BMC Workspace</p>
+          <Button variant="outline" size="sm" onClick={() => setMobileMenuOpen(value => !value)} aria-expanded={mobileMenuOpen}>
+            {mobileMenuOpen ? <X className="mr-2 h-4 w-4" /> : <Menu className="mr-2 h-4 w-4" />}
+            {mobileMenuOpen ? 'Close menu' : 'Menu'}
+          </Button>
+        </div>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <aside className={"w-full shrink-0 rounded-2xl border border-border bg-card p-3 shadow-sm lg:sticky lg:top-24 " + (mobileMenuOpen ? 'block' : 'hidden') + " lg:block " + (menuCollapsed ? 'lg:w-[4.5rem]' : 'lg:w-60')}>
+            <div className="mb-3 hidden items-center justify-between lg:flex">
+              {!menuCollapsed && <span className="px-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">Workspace</span>}
+              <Button variant="ghost" size="icon" onClick={() => setMenuCollapsed(value => !value)} aria-label={menuCollapsed ? 'Expand BMC menu' : 'Collapse BMC menu'}>
+                {menuCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </Button>
+            </div>
+            <nav aria-label="BMC workspace navigation" className="grid gap-1">
+              {[
+                { href: '#bmc-overview', label: 'Overview', icon: Building2 },
+                { href: '#bmc-applications', label: 'My divisions', icon: FileText },
+                { href: '#bmc-referrals', label: 'Referral links', icon: Users },
+                { href: '#bmc-network', label: 'My network', icon: Network },
+                { href: '#bmc-commissions', label: 'Commissions', icon: Coins },
+                { href: '#legacy-bh-membership', label: 'Legacy BH-Realtors', icon: Clock },
+              ].map(({ href, label, icon: Icon }) => (
+                <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} title={menuCollapsed ? label : undefined} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                  <Icon className="h-4 w-4 shrink-0 text-[#b98719]" />
+                  <span className={menuCollapsed ? 'lg:hidden' : ''}>{label}</span>
+                </a>
+              ))}
+            </nav>
+          </aside>
+          <div className="min-w-0 flex-1 space-y-8">
+        <section id="bmc-overview" className="relative isolate overflow-hidden rounded-3xl border border-[#d5a62d]/50 bg-[#200d2b] text-white shadow-lg">
+          <div className="absolute inset-0 -z-10 opacity-25"><img src="/images/bmc/bmc-campaign-banner.webp" alt="" className="h-full w-full object-cover" /></div>
+          <div className="grid items-center gap-5 p-5 sm:p-7 lg:grid-cols-[1.1fr_.9fr] lg:p-9">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[.24em] text-[#f1d47d]">Bridgefort Multi-Business Consultant Network</p>
+              <h1 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">Welcome to your BMC Partner Hub</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-white/85">Manage your Bridgefort Homes, Travels and Agrovest participation from one place. Track referrals, grow your BMC network and follow your commission progress.</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <a href="#bmc-network" className="inline-flex min-h-10 items-center rounded-lg bg-[#e0b43f] px-4 text-sm font-bold text-[#2b1232] hover:bg-[#f0cb65]">View my network</a>
+                <a href="#bmc-referrals" className="inline-flex min-h-10 items-center rounded-lg border border-white/40 px-4 text-sm font-semibold text-white hover:bg-white/10">Share referral link</a>
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-white/20 bg-white/5 shadow-xl">
+              <img src="/images/bmc/bmc-campaign-banner.webp" alt="Bridgefort BMC partner network campaign" className="aspect-[16/9] w-full object-cover" loading="eager" />
+              <div className="px-4 py-3"><p className="text-sm font-bold text-[#f1d47d]">One network. Multiple opportunities.</p><p className="mt-1 text-xs text-white/75">People. Products. Prosperity.</p></div>
+            </div>
+          </div>
+        </section>
         <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -193,7 +246,7 @@ export default function BMCPartnerHub() {
 
         {(Boolean(profile?.is_pbo) || applications.length > 0) && <BMCIdentityKYC />}
 
-        <section className="space-y-4">
+        <section id="bmc-applications" className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-foreground">Your division applications</h2>
@@ -250,7 +303,7 @@ export default function BMCPartnerHub() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+        <section id="bmc-referrals" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
           <h2 className="text-xl font-semibold text-foreground">Your unified BMC referral code</h2>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">One BMC code works across Bridgefort Homes, Bridgefort Travels and Agrovest. Referrals are recorded even while a division is awaiting approval; commissions remain on hold until that division is approved and the qualifying customer payment clears.</p>
           <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -382,8 +435,12 @@ export default function BMCPartnerHub() {
           <Link to="/bmc-partner-agreement"><Button variant="outline">BMC Partner Agreement</Button></Link>
           <Link to="/bmc-privacy-notice"><Button variant="outline">BMC Privacy Notice</Button></Link>
         </section>
+          </div>
+        </div>
       </main>
       <Footer />
     </div>
   );
-}
+}<BMCNetworkTree />
+
+        
