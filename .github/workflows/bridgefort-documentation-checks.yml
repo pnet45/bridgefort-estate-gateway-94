@@ -190,8 +190,8 @@ jobs:
           import { readFileSync } from 'node:fs';
           import assert from 'node:assert/strict';
 
-          const kyc = readFileSync('supabase/migrations/20261125180000_central_bmc_identity_kyc.sql', 'utf8');
-          const referrals = readFileSync('supabase/migrations/20261125190000_unified_bmc_referral_and_commission_holds.sql', 'utf8');
+          const kyc = readFileSync('supabase/migrations/20261125105916_central_bmc_identity_kyc.sql', 'utf8');
+          const referrals = readFileSync('supabase/migrations/20261125105922_unified_bmc_referral_and_commission_holds.sql', 'utf8');
           const commissionEngine = readFileSync('supabase/migrations/20261121171609_bmc_division_commission_engine.sql', 'utf8');
           const auth = readFileSync('src/pages/Auth.tsx', 'utf8');
           const profileForm = readFileSync('src/components/profile/NewProfileForm.tsx', 'utf8');
