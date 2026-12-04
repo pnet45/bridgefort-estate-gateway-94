@@ -221,8 +221,8 @@ export default function BMCPartnerHub() {
         <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-estate-blue">Bridgefort Multi-Business Consultants</p>
-              <h1 className="mt-2 text-3xl font-bold text-foreground sm:text-4xl">BMC Partner Hub</h1>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-estate-blue">Bridgefort Multi-Business Consultant</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">Your account overview</h2>
               <Link to="/bmc" className="mt-2 inline-flex items-center text-sm font-semibold text-estate-blue hover:underline">View public BMC campaign page <ArrowRight className="ml-1 h-4 w-4" /></Link>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">One Bridgefort partner identity across multiple business divisions. Each division has its own application review and approval status.</p>
             </div>
