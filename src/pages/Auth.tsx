@@ -672,13 +672,13 @@ const Auth = ({
                 </div>
                 <p className="text-xs text-gray-500 mt-1">
                   {isRegisteringAsPBO
-                    ? 'BMC partners use one central referral code across Bridgefort Homes, Travels and Agrovest. Existing BH-Realtors codes remain valid for legacy referrals.'
-                    : 'If a Bridgefort Homes BMC partner referred you, use their Homes referral link so attribution is captured separately from BH-Realtors membership.'}
+                    ? 'BMC partners use one central referral code across Bridgefort Homes, Travels and Agrovest. Existing BH-Realtors codes still remain valid for referrals.'
+                    : 'If a Bridgefort Homes BMC partner referred you, use their referral code so attribution is captured separately from BH-Realtors membership.'}
                 </p>
 
                 {!isRegisteringAsPBO && <div>
                   <Label htmlFor="sponsorCode" className="flex items-center gap-1.5">
-                    Legacy BH-Realtors Referral Code (Optional)
+                    BH-Realtors Referral Code (Optional)
                     {sponsorCodeLocked && <Lock className="h-3 w-3 text-slate-400" />}
                   </Label>
                   <Input
@@ -693,7 +693,7 @@ const Auth = ({
                   <p className="text-xs text-gray-500 mt-1">
                     {sponsorCodeLocked
                       ? "This legacy code came from your referral link and can't be changed here."
-                      : 'Existing BH-Realtors referral codes remain valid for legacy attribution. New partner registrations use BMC referral codes.'}
+                      : 'Existing BH-Realtors referral codes remain valid for attribution. New partner registrations use BMC referral codes.'}
                   </p>
                   {referralMessage && <p className="text-xs text-emerald-600 mt-1">{referralMessage}</p>}
                   {referralEmailSent !== null && (
