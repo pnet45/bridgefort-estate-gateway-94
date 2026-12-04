@@ -36,7 +36,7 @@ export default function BMC() {
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:px-8 lg:py-16">
             <div className="relative z-10">
               <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#d5a62d]/60 bg-[#fff8e5] px-4 py-2 text-xs font-bold uppercase tracking-[.2em] text-[#4b075c] dark:bg-[#3a2042] dark:text-[#f6d77e]">
-                <span className="h-2 w-2 rounded-full bg-[#d5a62d]" /> Bridgefort Multi-Business Consultants
+                <span className="h-2 w-2 rounded-full bg-[#d5a62d]" /> Bridgefort Multi-Business Consultant
               </div>
               <p className="text-sm font-semibold uppercase tracking-[.28em] text-[#b98719]">One network. Multiple opportunities.</p>
               <h1 className="mt-3 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight text-[#39064a] dark:text-white sm:text-5xl lg:text-6xl">
@@ -60,7 +60,7 @@ export default function BMC() {
               <div className="absolute -inset-3 rounded-[2rem] border-2 border-[#d5a62d]"></div>
               <img
                 src="/images/bmc/bmc-campaign-banner.webp"
-                alt="Bridgefort Multi-Business Consultants campaign banner"
+                alt="Bridgefort Multi-Business Consultant campaign banner"
                 className="relative aspect-[4/3] w-full rounded-[1.6rem] border border-[#d5a62d]/70 bg-[#f8f4eb] object-contain shadow-2xl"
                 loading="eager"
               />
@@ -137,7 +137,7 @@ export default function BMC() {
           <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 md:grid-cols-[1fr_auto] md:items-center lg:px-8">
             <div>
               <p className="text-sm font-bold uppercase tracking-[.25em] text-[#f1d47d]">Your journey to financial opportunity starts here</p>
-              <h2 className="mt-3 text-3xl font-black sm:text-4xl">Join the Bridgefort Multi-Business Consultants network.</h2>
+              <h2 className="mt-3 text-3xl font-black sm:text-4xl">Join the Bridgefort Multi-Business Consultant network.</h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">Register your interest, review the BMC Partner Agreement and select the divisions you wish to represent.</p>
             </div>
             <Button asChild className="h-12 rounded-full bg-[#e0b43f] px-8 font-black text-[#2b1232] hover:bg-[#f0cb65]">
