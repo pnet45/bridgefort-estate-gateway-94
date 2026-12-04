@@ -17,7 +17,8 @@ on:
       - 'supabase/migrations/20261125200000_bmc_homes_direct_commissions.sql'
       - 'supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql'
       - 'supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql'
-      - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
+            supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
+            supabase/migrations/20261203150000_bmc_network_tree.sql
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
       - 'supabase/tests/bmc_campaign_house_commission_assertions.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
