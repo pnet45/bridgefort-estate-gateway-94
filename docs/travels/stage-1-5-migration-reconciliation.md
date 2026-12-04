@@ -74,13 +74,11 @@ The current production database was inspected directly:
 
 ## Migration version reconciliation
 
-The earlier review-branch filename `20261030010000_travel_enquiry_security_and_permissions.sql` is absent from the live ledger, while later migrations are already applied. It must not be replayed under that historical version.
+The production migration ledger records this migration as `20261108215242_travel_enquiry_security_and_permissions`. The current `main` source file is aligned to that exact version:
 
-The reviewed corrective migration has therefore been re-versioned as:
+`20261108215242_travel_enquiry_security_and_permissions.sql`
 
-`20261108221500_travel_enquiry_security_and_permissions.sql`
-
-This is a new forward corrective migration, not a replay or rewrite of a historical ledger entry. It will:
+The previously used local filename `20261108221500_travel_enquiry_security_and_permissions.sql` was a filename mismatch, not a new forward corrective migration. The SQL body was verified byte-for-byte identical to the production-ledger-aligned source file. This migration is already recorded in production and must not be replayed. The earlier statement that `20261108221500` was a new forward correction is superseded.
 
 1. Create the private rate-limit table and service-role-only rate-limit function.
 2. Remove all direct `PUBLIC`/`anon` table privileges from `travel_bookings`.
@@ -92,8 +90,8 @@ The existing CRM trigger and its customer/booking data are preserved. No custome
 
 ## Release gate
 
-- Apply the new migration only after the revised PR passes GitHub Quality Gate, Deno security tests, documentation checks and Vercel preview.
-- Verify anonymous CRUD privileges are false after application, the permissive public INSERT policy is absent, the rate-limit function is executable only by `service_role`, and the manager permission is present.
-- Deploy the two reviewed Travel Edge Functions with the merged source and verify the public enquiry path end-to-end.
+- Do not apply or replay `20261108215242_travel_enquiry_security_and_permissions.sql`; it is already recorded in the production ledger.
+- Continue to verify anonymous CRUD privileges, the public INSERT policy, service-role-only rate-limit function execution, and the manager permission through read-only checks.
+- Review any remaining Travel Edge Function deployment separately against current production code and release status.
 - Do not run `supabase db push`, insert/delete migration ledger rows, or replay unmatched historical SQL.
 - Keep the separate `supabase_admin` default-ACL migration unapplied unless the executor has the required role authority and the change is independently reviewed.
