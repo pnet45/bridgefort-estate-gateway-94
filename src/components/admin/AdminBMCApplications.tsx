@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
-import { RefreshCw, Loader2, CheckCircle2, XCircle, RotateCcw, ShieldAlert, History, Coins } from 'lucide-react';
+import { RefreshCw, Loader2, CheckCircle2, XCircle, RotateCcw, ShieldAlert, History, Coins, Search, ChevronDown, ChevronRight, UserRound } from 'lucide-react';
 
 type AuditEvent = { audit_id: string; event_type: string; previous_status: string | null; new_status: string; actor_user_id: string | null; review_note: string | null; created_at: string; };
 
@@ -70,6 +70,8 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
   const [commissionLoading, setCommissionLoading] = useState(false);
   const [payoutReferences, setPayoutReferences] = useState<Record<string, string>>({});
   const [reversalReasons, setReversalReasons] = useState<Record<string, string>>({});
+  const [expandedPartnerId, setExpandedPartnerId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -182,6 +184,16 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
     await load();
   };
 
+  const groupedPartners = rows.reduce<Record<string, Application[]>>((groups, row) => {
+    (groups[row.user_id] ||= []).push(row);
+    return groups;
+  }, {});
+  const partnerEntries = Object.entries(groupedPartners).filter(([userId, apps]) => {
+    const query = searchTerm.trim().toLowerCase();
+    const name = apps.map(item => [item.first_name, item.last_name].filter(Boolean).join(' ')).join(' ').toLowerCase();
+    const code = apps.map(item => item.referral_code || '').join(' ').toLowerCase();
+    return !query || userId.toLowerCase().includes(query) || name.includes(query) || code.includes(query);
+  });
   const pending = rows.filter((row) => row.application_status === 'pending_review').length;
   const approved = rows.filter((row) => row.application_status === 'approved').length;
 
@@ -198,7 +210,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Total division records</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold text-foreground">{rows.length}</p></CardContent></Card>
+        <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">BMC partner accounts</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold text-foreground">{Object.keys(groupedPartners).length}</p></CardContent></Card>
         <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Awaiting review</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold text-amber-600">{pending}</p></CardContent></Card>
         <Card><CardHeader className="pb-2"><CardTitle className="text-sm font-medium text-muted-foreground">Approved divisions</CardTitle></CardHeader><CardContent><p className="text-3xl font-bold text-emerald-600">{approved}</p></CardContent></Card>
       </div>
@@ -260,8 +272,37 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
           <p className="mt-1 text-sm text-muted-foreground">New applications will appear here after the BMC migration is enabled.</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {rows.map((application) => (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><h3 className="text-lg font-semibold text-foreground">BMC partner directory</h3><p className="text-sm text-muted-foreground">One row per BMC. Select a partner to expand their division applications and review controls.</p></div>
+            <div className="relative w-full sm:max-w-xs"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Search BMC partners" className="pl-9" aria-label="Search BMC partners" /></div>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full min-w-[680px] text-sm">
+              <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">BMC partner</th><th className="p-3">Account ID</th><th className="p-3">Divisions</th><th className="p-3">Status</th><th className="p-3">Submitted</th><th className="p-3 text-right">Details</th></tr></thead>
+              <tbody>
+                {partnerEntries.map(([userId, apps]) => {
+                  const first = apps[0];
+                  const name = [first.first_name, first.last_name].filter(Boolean).join(' ') || 'Name not available';
+                  const statuses = Array.from(new Set(apps.map(item => item.application_status)));
+                  const isOpen = expandedPartnerId === userId;
+                  return <tr key={userId} className="border-t border-border hover:bg-muted/30">
+                    <td className="p-3"><div className="flex items-center gap-2"><UserRound className="h-4 w-4 text-[#b98719]" /><span className="font-semibold text-foreground">{name}</span></div></td>
+                    <td className="p-3 font-mono text-xs text-muted-foreground">{userId.slice(0, 8).toUpperCase()}</td>
+                    <td className="p-3"><div className="flex flex-wrap gap-1">{Array.from(new Set(apps.map(item => item.division))).map(division => <Badge key={division} variant="outline" className="capitalize">{division}</Badge>)}</div></td>
+                    <td className="p-3"><div className="flex flex-wrap gap-1">{statuses.map(status => <Badge key={status} variant="outline">{statusNames[status]}</Badge>)}</div></td>
+                    <td className="p-3 text-xs text-muted-foreground">{new Date(apps.map(item => item.requested_at).sort()[0]).toLocaleDateString()}</td>
+                    <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => setExpandedPartnerId(isOpen ? null : userId)}>{isOpen ? 'Hide' : 'View'} {isOpen ? <ChevronDown className="ml-1 h-4 w-4" /> : <ChevronRight className="ml-1 h-4 w-4" />}</Button></td>
+                  </tr>;
+                })}
+              </tbody>
+            </table>
+            {partnerEntries.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No BMC partners match your search.</p>}
+          </div>
+        </div>
+        {expandedPartnerId && <div className="flex items-center justify-between gap-3"><h3 className="font-semibold text-foreground">Expanded BMC application details</h3><Button size="sm" variant="ghost" onClick={() => setExpandedPartnerId(null)}>Close details</Button></div>}
+        {expandedPartnerId && <div className="space-y-3">
+          {rows.filter(application => application.user_id === expandedPartnerId).map((application) => (
             <Card key={application.id}>
               <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0 space-y-2">
@@ -344,7 +385,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
               </CardContent>
             </Card>
           ))}
-        </div>
+        </div>}
       )}
     </div>
   );
