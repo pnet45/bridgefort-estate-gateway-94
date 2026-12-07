@@ -279,7 +279,9 @@ $bhlegacy$;
 -- BEFORE BMC migrations run. The post-migration assertions verify these stay intact.
 insert into auth.users(id,email,raw_user_meta_data) values
   ('99999999-9999-4999-8999-999999999991','legacy-bh-sponsor@example.test','{}'::jsonb),
-  ('99999999-9999-4999-8999-999999999992','legacy-bh-buyer@example.test','{}'::jsonb);
+  ('99999999-9999-4999-8999-999999999992','legacy-bh-buyer@example.test','{}'::jsonb),
+  ('99999999-9999-4999-8999-999999999996','legacy-bh-land-buyer@example.test',jsonb_build_object('first_name','Legacy','last_name','Land Buyer')),
+  ('99999999-9999-4999-8999-999999999997','legacy-bh-house-buyer@example.test',jsonb_build_object('first_name','Legacy','last_name','House Buyer'));
 
 update public.profiles
 set first_name='Legacy', last_name='Sponsor', is_pbo=true,
@@ -294,6 +296,14 @@ set first_name='Legacy', last_name='Buyer', is_pbo=true,
     wallet_balance=500, total_commissions=1200,
     current_package='associate', current_rank='associate', is_active=true
 where id='99999999-9999-4999-8999-999999999992';
+
+-- Two pre-existing legacy BH buyers for future land/house commission regression tests.
+update public.profiles
+set referred_by_id='99999999-9999-4999-8999-999999999991'
+where id in (
+  '99999999-9999-4999-8999-999999999996',
+  '99999999-9999-4999-8999-999999999997'
+);
 
 insert into public.orders
   (id,user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items)
