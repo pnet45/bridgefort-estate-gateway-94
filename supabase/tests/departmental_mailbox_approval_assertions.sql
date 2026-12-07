@@ -16,6 +16,10 @@ begin
     raise exception 'Administrative role or broad permission must not bypass individual mailbox assignment';
   end if;
 
+  if access_definition not ilike '%service_role%' then
+    raise exception 'Trusted service-role OAuth callback must be able to validate the requesting user''s direct assignment';
+  end if;
+
   if access_definition not ilike '%admin_mailboxes%'
      or access_definition not ilike '%status = ''active''%'
      or access_definition not ilike '%role_default_mailboxes%' then
