@@ -123,10 +123,10 @@ export default function AdminEmailAccountability() {
     return [...ids].map(id => ({
       id,
       name: displayName(profileById.get(id)),
-      handled: enquiries.filter(item => item.responded_by === id).length,
+      handled: recentEnquiries.filter(item => item.responded_by === id).length,
       sent: outbound.filter(item => item.sender_id === id && item.status === 'sent').length,
     })).sort((a, b) => (b.handled + b.sent) - (a.handled + a.sent));
-  }, [enquiries, outbound, profileById]);
+  }, [recentEnquiries, outbound, profileById]);
 
   return (
     <div className="min-w-0 flex-1 overflow-auto bg-slate-50 p-4 md:p-6">
@@ -163,7 +163,7 @@ export default function AdminEmailAccountability() {
         </div>
 
         {stats.overdue24h > 0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <strong>{stats.overdue24h} enquiry{stats.overdue24h === 1 ? '' : 'ies'}</strong> have remained unanswered for at least 24 hours. This is an age indicator, not a formally approved service-level deadline.
+          <strong>{stats.overdue24h} enquir{stats.overdue24h === 1 ? 'y' : 'ies'}</strong> have remained unanswered for at least 24 hours. This is an age indicator, not a formally approved service-level deadline.
         </div>}
 
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,.8fr)]">
