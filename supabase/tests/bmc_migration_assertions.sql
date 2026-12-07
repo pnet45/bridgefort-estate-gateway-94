@@ -530,7 +530,7 @@ values
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $
+do $purchase_party_test$
 declare
   visible_rows integer;
 begin
@@ -546,13 +546,13 @@ begin
     raise exception 'Customer cannot read their own spouse/joint-purchaser details';
   end if;
 end;
-$;
+$purchase_party_test$;
 reset role;
 
 -- Verify authenticated users cannot bypass the approval RPC with direct updates.
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $
+do $approval_test$
 begin
   begin
     update public.bmc_partner_divisions
