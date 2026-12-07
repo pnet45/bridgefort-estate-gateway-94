@@ -15,8 +15,8 @@ security definer
 set search_path = public
 as $$
   select case
-    when auth.uid() is null then false
-    when _user_id <> auth.uid()
+    when auth.uid() is null and coalesce(auth.role(), '') <> 'service_role' then false
+    when auth.uid() is not null and _user_id <> auth.uid()
       and not public.is_global_admin(auth.uid())
       and not public.user_has_permission(auth.uid(), 'admin:manage_permissions')
     then false
