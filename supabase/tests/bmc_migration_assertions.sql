@@ -563,7 +563,7 @@ begin
     null;
   end;
 end;
-$$;
+$approval_test$;
 reset role;
 
 select 'BMC migrations and referral/approval safeguards passed' as result;
