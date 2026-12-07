@@ -363,7 +363,7 @@ const NewProfileForm = () => {
       if (!isBmcPartner && form.referrerCode && !referralId) { setSaving(false); return; }
       const { error } = await supabase.from('profiles').upsert({ ...payload, id: userId, ...(isBmcPartner ? {} : { referred_by_id: referralId, referred_by_code: form.referrerCode ? String(form.referrerCode).trim().toUpperCase() : null }) }, { onConflict: 'id' });
       if (error) throw error;
-      const { error: purchasePartySaveError } = await supabase.from('profile_purchase_parties').upsert({
+      const { error: purchasePartySaveError } = await (supabase as any).from('profile_purchase_parties').upsert({
         user_id: userId,
         spouse_name: form.spouseName || null,
         spouse_phone: form.spousePhone || null,
