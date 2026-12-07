@@ -3,7 +3,7 @@
 
 -- BMC signup, attribution, KYC and network changes must not rewrite legacy BH-Realtors
 -- identity, sponsor links, property-sale history, commission balances or paid records.
-do $
+do $legacy$
 begin
   if not exists (
     select 1 from public.profiles
@@ -49,6 +49,6 @@ begin
     raise exception 'BMC migrations changed or removed a paid legacy BH-Realtors commission';
   end if;
 end;
-$;
+$legacy$;
 
 select 'Legacy BH-Realtors identity, property sale and paid commission preserved' as result;
