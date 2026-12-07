@@ -8,6 +8,8 @@ declare
   assignment_definition text;
   mailbox_list_definition text;
   trigger_exists boolean;
+  update_policy_qual text;
+  update_policy_check text;
 begin
   select pg_get_functiondef('public.user_mailbox_access(uuid,text,text)'::regprocedure)
     into access_definition;
@@ -62,6 +64,20 @@ begin
 
   if not trigger_exists then
     raise exception 'Departmental mailbox assignment guard trigger is missing';
+  end if;
+
+  select qual, with_check
+    into update_policy_qual, update_policy_check
+  from pg_policies
+  where schemaname = 'public'
+    and tablename = 'admin_mailboxes'
+    and policyname = 'admin_mailboxes_update_authorized';
+
+  if update_policy_qual is null
+     or update_policy_check is null
+     or update_policy_qual ilike '%auth.uid() = user_id%'
+     or update_policy_check ilike '%auth.uid() = user_id%' then
+    raise exception 'Users must not be able to modify their own mailbox approvals';
   end if;
 end;
 $$;
