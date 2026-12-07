@@ -197,6 +197,9 @@ jobs:
           const profileForm = readFileSync('src/components/profile/NewProfileForm.tsx', 'utf8');
           const signupOrderAttribution = readFileSync('supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql', 'utf8');
           const profileDetailsMigration = readFileSync('supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql', 'utf8');
+          const relationshipPrivacyMigration = readFileSync('supabase/migrations/20261207170000_profile_relationship_details_private.sql', 'utf8');
+          const profileFooter = readFileSync('src/components/Footer.tsx', 'utf8');
+          const contactPage = readFileSync('src/pages/Contact.tsx', 'utf8');
           const adminKyc = readFileSync('src/components/admin/AdminBMCKYC.tsx', 'utf8');
           const email = readFileSync('supabase/functions/send-bmc-kyc-approval-email/index.ts', 'utf8');
 
@@ -255,7 +258,16 @@ jobs:
           assert.match(profileForm, /key: 'bmc-referral'/i, 'the general profile must keep BMC referral details separate from BH-Realtor referrals');
           assert.match(profileForm, /attach_my_bmc_referral_code/i, 'profile BMC referral codes must use the canonical server-validated attribution path');
           assert.match(profileForm, /spousePhone.*jointPurchaserName/i, 'profile must support spouse and joint-purchase details');
-          assert.match(profileDetailsMigration, /is_joint_purchase/i, 'joint purchase details must have persistent profile columns');
+          assert.match(profileDetailsMigration, /is_joint_purchase/i, 'legacy relationship fields must be migrated from existing profiles');
+          assert.match(relationshipPrivacyMigration, /create table if not exists public\\.profile_relationship_details/i);
+          assert.match(relationshipPrivacyMigration, /enable row level security/i);
+          assert.match(relationshipPrivacyMigration, /user_id = \\(select auth\\.uid\\(\\)\\)/i, 'relationship details must be owner-scoped');
+          assert.match(relationshipPrivacyMigration, /drop column if exists spouse_phone/i, 'sensitive fields must no longer remain on the broadly queried profiles table');
+          assert.match(profileForm, /from\\('profile_relationship_details'\\)/i, 'profile form must read and save private relationship details separately');
+          assert.match(profileFooter, /14 Brecon Avenue, Summit Bus Stop, Asaba/i);
+          assert.match(profileFooter, /Peter Odili Road, Port Harcourt City/i);
+          assert.match(contactPage, /14 Brecon Avenue, Summit Bus Stop, Asaba/i);
+          assert.match(contactPage, /Peter Odili Road, Port Harcourt City/i);
           assert.match(adminKyc, /send-bmc-kyc-approval-email/i);
           assert.match(email, /sendTrackedEmail/i);
           assert.match(email, /bmc-partner-hub/i);
