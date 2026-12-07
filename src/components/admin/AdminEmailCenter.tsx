@@ -25,7 +25,7 @@ type EmailAccount = 'resend' | 'gmail';
 const ACTIVE_MAILBOX_KEY = 'admin_email_active_mailbox';
 
 export default function AdminEmailCenter() {
-  const { user, hasMailboxAccess, hasPermission } = useAuth();
+  const { user, hasMailboxAccess } = useAuth();
   const { sentEmails, inboxMessages, contacts, loading, sending, sendEmail, replyToMessage, deleteEmailLog, deleteMessage, refreshAll } = useEmail();
   const [activeFolder, setActiveFolder] = useState<EmailFolder>('inbox');
   const [searchTerm, setSearchTerm] = useState('');
