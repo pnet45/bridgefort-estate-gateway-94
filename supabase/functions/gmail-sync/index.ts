@@ -167,7 +167,7 @@ Deno.serve(async (req) => {
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
         break;
       case "untrash-message":
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
         break;
       case "send-message": {
         if (!body.to || !body.subject || !body.html) throw new Error("to, subject, html required");
