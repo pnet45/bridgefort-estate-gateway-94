@@ -159,7 +159,7 @@ const NewProfileForm = () => {
         }
         const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
         if (error) throw error;
-        const { data: relationshipData, error: relationshipError } = await supabase.from('profile_relationship_details').select('*').eq('user_id', userId).maybeSingle();
+        const { data: relationshipData, error: relationshipError } = await (supabase as any).from('profile_relationship_details').select('*').eq('user_id', userId).maybeSingle();
         if (relationshipError) throw relationshipError;
         if (data) {
           const signupReferralCode = String(stableUser?.user_metadata?.referred_by_code || '').trim().toUpperCase();
@@ -352,7 +352,8 @@ const NewProfileForm = () => {
   }, [userId, referralCodeLocked, form.referrerCode, existingReferralId, referralLookup]);
 
   const saveRelationshipDetails = async () => {
-    const { error } = await supabase.from('profile_relationship_details').upsert({
+    if (!userId) return;
+    const { error } = await (supabase as any).from('profile_relationship_details').upsert({
       user_id: userId,
       spouse_name: form.spouseName || null,
       spouse_phone: form.spousePhone || null,
