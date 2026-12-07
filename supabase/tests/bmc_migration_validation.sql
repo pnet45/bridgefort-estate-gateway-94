@@ -58,6 +58,7 @@ create table public.profiles (
   total_personal_volume numeric default 0,
   is_active boolean default false,
   date_of_birth date,
+  spouse_name text,
   gender text,
   nationality text,
   phone_number text,
