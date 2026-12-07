@@ -11,16 +11,20 @@ begin
   select pg_get_functiondef('public.user_mailbox_access(uuid,text,text)'::regprocedure)
     into access_definition;
 
-  if access_definition ilike '%admin_role_mailbox_access%'
-     or access_definition ilike '%role_default_mailboxes%'
-     or access_definition ilike '%has_role%admin_dir%'
+  if access_definition ilike '%has_role%admin_dir%'
      or access_definition ilike '%admin:all%' then
-    raise exception 'Department role/policy membership must not grant mailbox access';
+    raise exception 'Administrative role or broad permission must not bypass individual mailbox assignment';
   end if;
 
   if access_definition not ilike '%admin_mailboxes%'
-     or access_definition not ilike '%status = ''active''%' then
-    raise exception 'Mailbox access must require an active individual assignment';
+     or access_definition not ilike '%status = ''active''%'
+     or access_definition not ilike '%role_default_mailboxes%' then
+    raise exception 'Mailbox access must require an active direct assignment within the department matrix';
+  end if;
+
+  if access_definition not ilike '%not exists (%'
+     or access_definition not ilike '%or exists (%' then
+    raise exception 'Department matrix must be checked as a limit on direct assignments, not as an access grant';
   end if;
 
   select pg_get_functiondef(
