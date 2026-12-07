@@ -204,3 +204,33 @@ The two forward-only repairs present only in the older draft PR #130 (`202611211
 ### Release safety
 
 This PR is source-control reconciliation only. Do not run `supabase db push`, replay historical migrations, use `migration repair`, alter production ledger rows, or deploy production as part of this work. The seven unrecovered production versions remain an explicit blocker for declaring the full migration history reconciled.
+
+---
+
+## Authoritative source recovery refresh — 2026-12-07
+
+The seven remaining historical migration sources were recovered directly from the production Supabase migration ledger's `supabase_migrations.schema_migrations.statements` array. This is the original SQL stored with each applied migration, not SQL reconstructed from the current schema.
+
+Each restored file was fetched back from this branch and compared byte-for-byte with the corresponding production `statements[1]` value. All seven comparisons matched exactly.
+
+| Production version | Restored source file | Original SQL size |
+|---|---|---:|
+| `20261007164836` | `20261007164836_leo_knowledge_base_rag.sql` | 3,096 characters |
+| `20261007164939` | `20261007164939_leo_knowledge_source_unique.sql` | 140 characters |
+| `20261007164959` | `20261007164959_leo_knowledge_source_constraint.sql` | 109 characters |
+| `20261007165248` | `20261007165248_leo_public_chat_and_kb_roles.sql` | 2,657 characters |
+| `20261007165714` | `20261007165714_leo_kb_search_or_terms.sql` | 1,475 characters |
+| `20261027041852` | `20261027041852_production_repair_hr_admin_it_workspace_20261027.sql` | 9,941 characters |
+| `20261027041927` | `20261027041927_tighten_hr_workspace_table_grants_20261027.sql` | 449 characters |
+
+### Reconciled source inventory
+
+- Production migration ledger: **326** records.
+- Active local migration files after restoring the seven sources: **332**.
+- Production ledger versions without an exact local source file: **0**.
+- Local-only active migrations pending separate review: **6**.
+- The six pending migrations remain unchanged and are not approved for production application by this source-recovery PR.
+
+The seven files are historical source restoration only. Their SQL bodies were copied exactly from the production migration ledger. No migration was replayed; no production schema, data, migration ledger, settings, or deployment was changed.
+
+The pending `20261123123000_bmc_campaign_house_commission_rates.sql` remains a separate business-impact review because it replaces the legacy BH-Realtors property-sale commission function and changes future commission calculations. Restoring the seven historical sources does not approve that change or alter existing BH-Realtors referral, sale, commission, wallet, or withdrawal history.
