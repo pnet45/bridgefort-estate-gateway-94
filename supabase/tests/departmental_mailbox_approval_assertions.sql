@@ -6,6 +6,7 @@ do $$
 declare
   access_definition text;
   assignment_definition text;
+  mailbox_list_definition text;
   trigger_exists boolean;
 begin
   select pg_get_functiondef('public.user_mailbox_access(uuid,text,text)'::regprocedure)
@@ -29,6 +30,14 @@ begin
   if access_definition not ilike '%not exists (%'
      or access_definition not ilike '%or exists (%' then
     raise exception 'Department matrix must be checked as a limit on direct assignments, not as an access grant';
+  end if;
+
+  select pg_get_functiondef('public.get_available_mailboxes(uuid)'::regprocedure)
+    into mailbox_list_definition;
+
+  if mailbox_list_definition ilike '%admin:all%'
+     or mailbox_list_definition not ilike '%user_mailbox_access%' then
+    raise exception 'Mailbox picker must filter through individual mailbox access, not broad admin:all permission';
   end if;
 
   select pg_get_functiondef(
