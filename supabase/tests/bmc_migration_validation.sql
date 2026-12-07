@@ -59,6 +59,7 @@ create table public.profiles (
   is_active boolean default false,
   date_of_birth date,
   gender text,
+  spouse_name text,
   nationality text,
   phone_number text,
   current_residence text,
