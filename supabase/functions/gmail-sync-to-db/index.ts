@@ -95,7 +95,7 @@ serve(async (req) => {
 
         for (const { id } of ids) {
           try {
-            const full = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail);
+            const full = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId);
             const parsed = parseMessage(full);
             const labels = parsed.labelIds || [];
             const folder = source.name === "ARCHIVE" ? "archive" : gmailLabelsToFolder(labels);
