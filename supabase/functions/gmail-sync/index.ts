@@ -152,19 +152,19 @@ Deno.serve(async (req) => {
       }
       case "get-message":
         if (!body.messageId) throw new Error("messageId required");
-        data = parseMessage(await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}?format=full`, {}, googleAccountEmail));
+        data = parseMessage(await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}?format=full`, {}, googleAccountEmail, googleMailboxId));
         break;
       case "get-attachment": {
         if (!body.messageId || !body.attachmentId) throw new Error("messageId and attachmentId required");
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/attachments/${body.attachmentId}`, {}, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/attachments/${body.attachmentId}`, {}, googleAccountEmail, googleMailboxId);
         break;
       }
       case "modify-message":
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/modify`,
-          { method: "POST", body: JSON.stringify({ addLabelIds: body.addLabelIds || [], removeLabelIds: body.removeLabelIds || [] }) }, googleAccountEmail);
+          { method: "POST", body: JSON.stringify({ addLabelIds: body.addLabelIds || [], removeLabelIds: body.removeLabelIds || [] }) }, googleAccountEmail, googleMailboxId);
         break;
       case "trash-message":
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
         break;
       case "untrash-message":
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail);
@@ -215,7 +215,7 @@ Deno.serve(async (req) => {
 
         try {
           data = await gmailFetch(svc, mailboxEmail, "/users/me/messages/send",
-            { method: "POST", body: JSON.stringify({ raw }) }, googleAccountEmail);
+            { method: "POST", body: JSON.stringify({ raw }) }, googleAccountEmail, googleMailboxId);
 
           if (!data?.id) throw new Error("Gmail accepted the request without returning a message ID");
 
