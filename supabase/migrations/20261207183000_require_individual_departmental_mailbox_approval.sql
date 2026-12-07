@@ -215,3 +215,64 @@ with check (
   public.is_global_admin(auth.uid())
   or public.user_has_permission(auth.uid(), 'admin:manage_mailboxes')
 );
+
+-- Keep the mailbox picker consistent with the same individual-assignment rule.
+-- admin:all is not a substitute for an approved per-user mailbox assignment.
+create or replace function public.get_available_mailboxes(_user_id uuid)
+returns table (
+  mailbox_email text,
+  mailbox_provider text,
+  is_connected boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+  select
+    m.mailbox_email,
+    m.mailbox_provider,
+    case
+      when lower(m.mailbox_provider) <> 'gmail' then true
+      else exists (
+        select 1
+        from public.gmail_oauth_tokens t
+        where t.mailbox_id = m.mailbox_id
+          and t.is_active = true
+          and exists (
+            select 1
+            from public.admin_mailboxes a
+            cross join lateral regexp_split_to_table(
+              coalesce(a.provider_account_id, ''),
+              '[,;[:space:]]+'
+            ) assigned(account)
+            where a.id = m.mailbox_id
+              and a.status = 'active'
+              and lower(a.mailbox_provider) = 'gmail'
+              and lower(trim(assigned.account)) = lower(t.google_account_email)
+          )
+      )
+    end as is_connected
+  from (
+    select distinct
+      am.id as mailbox_id,
+      am.mailbox_email,
+      am.mailbox_provider
+    from public.admin_mailboxes am
+    where am.status = 'active'
+      and (
+        public.is_global_admin(_user_id)
+        or (
+          am.user_id = _user_id
+          and public.user_mailbox_access(_user_id, am.mailbox_email, am.mailbox_provider)
+        )
+      )
+  ) m
+  where _user_id = auth.uid()
+     or public.is_global_admin(auth.uid())
+     or public.user_has_permission(auth.uid(), 'admin:manage_permissions')
+  order by m.mailbox_email, m.mailbox_provider;
+$function$;
+
+revoke all on function public.get_available_mailboxes(uuid) from public, anon;
+grant execute on function public.get_available_mailboxes(uuid) to authenticated, service_role;
