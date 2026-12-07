@@ -63,6 +63,8 @@ function buildMimeMessage({
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  let svc: any = null;
+  let gmailDeliveryEventId: string | null = null;
   try {
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) throw Object.assign(new Error("Unauthorized"), { status: 401 });
@@ -75,7 +77,7 @@ Deno.serve(async (req) => {
     const { data: ud, error: ue } = await userClient.auth.getUser(token);
     if (ue || !ud?.user) throw Object.assign(new Error("Unauthorized"), { status: 401 });
 
-    const svc = createClient(url, service);
+    svc = createClient(url, service);
     const body = await req.json();
     const action = String(body?.action || "");
     const allowed = new Set(["list-labels","list-messages","get-message","get-attachment","modify-message","trash-message","untrash-message","send-message"]);
@@ -116,7 +118,6 @@ Deno.serve(async (req) => {
     }
 
     let data: any;
-    let gmailDeliveryEventId: string | null = null;
     switch (action) {
       case "list-labels":
         data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail)).labels || [];
@@ -256,7 +257,7 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" }
     });
   } catch (e: any) {
-    if (gmailDeliveryEventId) {
+    if (gmailDeliveryEventId && svc) {
       const msg = e?.message || String(e);
       await svc.from("email_delivery_events").update({
         status: "failed",
