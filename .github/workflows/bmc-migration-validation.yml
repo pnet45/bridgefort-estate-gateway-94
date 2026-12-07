@@ -21,6 +21,7 @@ on:
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
       - 'supabase/tests/bmc_profile_privacy_assertions.sql'
+      - 'supabase/tests/bmc_legacy_bh_compatibility_assertions.sql'
       - '.github/workflows/bmc-migration-validation.yml'
 
 permissions:
@@ -85,6 +86,9 @@ jobs:
 
       - name: Verify approval, consent, audit and referral behaviour
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_migration_assertions.sql
+
+      - name: Verify legacy BH-Realtors data remains unchanged
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_legacy_bh_compatibility_assertions.sql
 
       - name: Verify household data privacy boundary
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_profile_privacy_assertions.sql
