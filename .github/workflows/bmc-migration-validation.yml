@@ -74,8 +74,8 @@ jobs:
             supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql \
             supabase/migrations/20261125105916_central_bmc_identity_kyc.sql \
             supabase/migrations/20261125105922_unified_bmc_referral_and_commission_holds.sql \
-            supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql \
             supabase/migrations/20261125105928_bmc_homes_direct_commissions.sql \
+            supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql \
             supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql \
             supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql \
             supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
