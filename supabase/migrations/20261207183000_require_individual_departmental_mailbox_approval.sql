@@ -3,6 +3,18 @@
 --
 -- Preserve the global-admin break-glass path. Do not grant mailbox access merely
 -- because a user holds admin_dir, admin:all, or a departmental role.
+-- Finance is a core Accounts mailbox. Keep the role matrix aligned with
+-- the existing individually approved finance@ assignment.
+insert into public.role_default_mailboxes (role_name, mailbox_email, mailbox_provider)
+select 'admin_acct', 'finance@bridgeforthomes.com', 'gmail'
+where not exists (
+  select 1
+  from public.role_default_mailboxes
+  where role_name = 'admin_acct'
+    and lower(mailbox_email) = lower('finance@bridgeforthomes.com')
+    and lower(mailbox_provider) = 'gmail'
+);
+
 create or replace function public.user_mailbox_access(
   _user_id uuid,
   _mailbox_email text,
