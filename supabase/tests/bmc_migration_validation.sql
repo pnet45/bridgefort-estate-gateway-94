@@ -271,9 +271,9 @@ create unique index mlm_commissions_property_sale_test_uidx
 
 create or replace function public.bhrealtor_package_rank(_package text)
 returns integer language sql immutable
-as $
+as $bhlegacy$
   select case _package when 'associate' then 1 when 'gold' then 2 when 'classic_gold' then 3 else 0 end
-$;
+$bhlegacy$;
 
 -- Seed an existing BH-Realtors identity, referral relationship, sale and commission
 -- BEFORE BMC migrations run. The post-migration assertions verify these stay intact.
