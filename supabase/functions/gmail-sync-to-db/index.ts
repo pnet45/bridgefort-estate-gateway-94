@@ -39,6 +39,7 @@ serve(async (req) => {
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
     let googleAccountEmail: string | undefined;
+    let googleMailboxId: string | undefined;
     if (!isTrustedMachineCaller) {
       const authed = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
       const { data: userData, error: userError } = await authed.auth.getUser(token);
@@ -74,8 +75,10 @@ serve(async (req) => {
         .in("mailbox_id", assignmentIds)
         .order("updated_at", { ascending: false });
       if (tokenError) throw tokenError;
-      googleAccountEmail = (activeTokens || []).find((row: any) => allowedAccounts.includes(String(row.google_account_email || "").toLowerCase()))?.google_account_email;
-      if (!googleAccountEmail) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const selectedToken = (activeTokens || []).find((row: any) => allowedAccounts.includes(String(row.google_account_email || "").toLowerCase()));
+      googleAccountEmail = selectedToken?.google_account_email;
+      googleMailboxId = selectedToken?.mailbox_id;
+      if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -87,7 +90,7 @@ serve(async (req) => {
 
     for (const source of SYNC_SOURCES) {
       try {
-        const list = await gmailFetch(svc, mailboxEmail, source.path(maxPerLabel), {}, googleAccountEmail);
+        const list = await gmailFetch(svc, mailboxEmail, source.path(maxPerLabel), {}, googleAccountEmail, googleMailboxId);
         const ids: { id: string }[] = list.messages || [];
 
         for (const { id } of ids) {
