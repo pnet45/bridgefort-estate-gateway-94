@@ -153,6 +153,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const normalizedEmail = mailboxEmail.trim().toLowerCase();
     if (!normalizedEmail) return false;
     if (!hasPermission(permissions, 'mailbox:read') && !hasPermission(permissions, 'mailbox:write') && !hasPermission(permissions, 'admin:all')) return false;
+    const { data: assignment, error: assignmentError } = await supabase
+      .from('admin_mailboxes')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('mailbox_provider', provider)
+      .eq('status', 'active')
+      .ilike('mailbox_email', normalizedEmail)
+      .maybeSingle();
+    if (assignmentError || !assignment) return false;
     const { data, error } = await supabase.rpc('user_mailbox_access', {
       _user_id: user.id,
       _mailbox_email: normalizedEmail,
