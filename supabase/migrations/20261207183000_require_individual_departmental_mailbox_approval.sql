@@ -198,3 +198,20 @@ for each row
 execute function public.enforce_departmental_mailbox_assignment_limit();
 
 revoke all on function public.enforce_departmental_mailbox_assignment_limit() from public, anon, authenticated;
+
+-- A user may read their own assignment, but may not self-approve or modify it.
+-- Only mailbox managers and the global administrator can change assignments.
+drop policy if exists admin_mailboxes_update_authorized on public.admin_mailboxes;
+
+create policy admin_mailboxes_update_authorized
+on public.admin_mailboxes
+for update
+to authenticated
+using (
+  public.is_global_admin(auth.uid())
+  or public.user_has_permission(auth.uid(), 'admin:manage_mailboxes')
+)
+with check (
+  public.is_global_admin(auth.uid())
+  or public.user_has_permission(auth.uid(), 'admin:manage_mailboxes')
+);
