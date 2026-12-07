@@ -10,9 +10,11 @@ export async function getValidAccessToken(
   svc: any,
   mailboxEmail: string,
   googleAccountEmail?: string,
+  mailboxId?: string,
 ) {
   let q = svc.from('gmail_oauth_tokens').select('*').eq('email', mailboxEmail).eq('is_active', true);
   if (googleAccountEmail) q = q.ilike('google_account_email', googleAccountEmail);
+  if (mailboxId) q = q.eq('mailbox_id', mailboxId);
   const { data: rows, error } = await q.order('updated_at', { ascending: false }).limit(1);
   if (error) throw new Error(`Failed to read Gmail token: ${error.message}`);
   const tokenRow = rows?.[0];
@@ -40,8 +42,9 @@ export async function gmailFetch(
   path: string,
   init: RequestInit = {},
   googleAccountEmail?: string,
+  mailboxId?: string,
 ) {
-  const accessToken = await getValidAccessToken(svc, mailboxEmail, googleAccountEmail);
+  const accessToken = await getValidAccessToken(svc, mailboxEmail, googleAccountEmail, mailboxId);
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${accessToken}`);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
