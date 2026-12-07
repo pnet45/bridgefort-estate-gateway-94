@@ -112,16 +112,17 @@ Deno.serve(async (req) => {
 
     const assignmentIds = new Set((mb || []).map((x: any) => x.id));
     const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
-    const googleAccountEmail = requested || String(usable[0]?.google_account_email || "").toLowerCase();
-    if (!googleAccountEmail || !allowedGoogle.includes(googleAccountEmail) ||
-        !usable.some((t: any) => String(t.google_account_email || "").toLowerCase() === googleAccountEmail)) {
+    const selectedToken = usable.find((t: any) => !requested || String(t.google_account_email || "").toLowerCase() === requested);
+    const googleAccountEmail = requested || String(selectedToken?.google_account_email || "").toLowerCase();
+    const googleMailboxId = selectedToken?.mailbox_id;
+    if (!googleAccountEmail || !googleMailboxId || !allowedGoogle.includes(googleAccountEmail)) {
       throw Object.assign(new Error("No active authorized Google account is connected to this mailbox"), { status: 403 });
     }
 
     let data: any;
     switch (action) {
       case "list-labels":
-        data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail)).labels || [];
+        data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail, googleMailboxId)).labels || [];
         break;
       case "list-messages": {
         const max = Math.min(Number(body.maxResults) || 25, 100);
@@ -130,11 +131,11 @@ Deno.serve(async (req) => {
         else if (body.labelIds) p.append("labelIds", String(body.labelIds));
         if (body.q) p.set("q", String(body.q));
         if (body.pageToken) p.set("pageToken", String(body.pageToken));
-        const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail);
+        const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail, googleMailboxId);
         const messages = await Promise.all((list.messages || []).map(async (m: any) => {
           const meta = await gmailFetch(svc, mailboxEmail,
             `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date`,
-            {}, googleAccountEmail);
+            {}, googleAccountEmail, googleMailboxId);
           const h: Record<string,string> = {};
           (meta.payload?.headers || []).forEach((x:any) => h[x.name.toLowerCase()] = x.value);
           return {
