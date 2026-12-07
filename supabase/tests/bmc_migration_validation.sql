@@ -271,6 +271,57 @@ create unique index mlm_commissions_property_sale_test_uidx
 
 create or replace function public.bhrealtor_package_rank(_package text)
 returns integer language sql immutable
-as $$
+as $bhlegacy$
   select case _package when 'associate' then 1 when 'gold' then 2 when 'classic_gold' then 3 else 0 end
-$$;
+$bhlegacy$;
+
+-- Seed an existing BH-Realtors identity, referral relationship, sale and commission
+-- BEFORE BMC migrations run. The post-migration assertions verify these stay intact.
+insert into auth.users(id,email,raw_user_meta_data) values
+  ('99999999-9999-4999-8999-999999999991','legacy-bh-sponsor@example.test','{}'::jsonb),
+  ('99999999-9999-4999-8999-999999999992','legacy-bh-buyer@example.test','{}'::jsonb),
+  ('99999999-9999-4999-8999-999999999996','legacy-bh-land-buyer@example.test',jsonb_build_object('first_name','Legacy','last_name','Land Buyer')),
+  ('99999999-9999-4999-8999-999999999997','legacy-bh-house-buyer@example.test',jsonb_build_object('first_name','Legacy','last_name','House Buyer'));
+
+update public.profiles
+set first_name='Legacy', last_name='Sponsor', is_pbo=true,
+    pbo_referral_code='BH-LEGACY-SPONSOR', wallet_balance=2500,
+    total_commissions=7500, current_package='gold', current_rank='gold', is_active=true
+where id='99999999-9999-4999-8999-999999999991';
+
+update public.profiles
+set first_name='Legacy', last_name='Buyer', is_pbo=true,
+    pbo_referral_code='BH-LEGACY-BUYER',
+    referred_by_id='99999999-9999-4999-8999-999999999991',
+    wallet_balance=500, total_commissions=1200,
+    current_package='associate', current_rank='associate', is_active=true
+where id='99999999-9999-4999-8999-999999999992';
+
+-- Two pre-existing legacy BH buyers for future land/house commission regression tests.
+update public.profiles
+set referred_by_id='99999999-9999-4999-8999-999999999991'
+where id in (
+  '99999999-9999-4999-8999-999999999996',
+  '99999999-9999-4999-8999-999999999997'
+);
+
+insert into public.orders
+  (id,user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items)
+values
+  ('99999999-9999-4999-8999-999999999993','99999999-9999-4999-8999-999999999992',
+   'legacy-bh-buyer@example.test','Legacy BH Buyer',250000,'LEGACY-BH-ORDER-001','paid',
+   jsonb_build_array(jsonb_build_object('property_type','Land','property_id','LEGACY-ESTATE','plot_id','LEGACY-PLOT-01','price',250000)));
+
+insert into public.bh_property_sales
+  (id,buyer_id,order_id,property_id,plot_id,property_price)
+values
+  ('99999999-9999-4999-8999-999999999994','99999999-9999-4999-8999-999999999992',
+   '99999999-9999-4999-8999-999999999993','LEGACY-ESTATE','LEGACY-PLOT-01',250000);
+
+insert into public.mlm_commissions
+  (id,source_order_id,source_property_sale_id,commission_source,beneficiary_id,
+   sponsor_level,commission_rate,commission_amount,status,description)
+values
+  ('99999999-9999-4999-8999-999999999995','99999999-9999-4999-8999-999999999993',
+   '99999999-9999-4999-8999-999999999994','property_sale',
+   '99999999-9999-4999-8999-999999999991',1,10,25000,'paid','Legacy BH commission fixture');

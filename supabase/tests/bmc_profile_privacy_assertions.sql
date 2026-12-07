@@ -45,4 +45,33 @@ begin
   end if;
 end;
 $$;
+-- Only an explicitly authorised admin may read household details.
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
+select set_config('test.permission', 'admin:manage_documentation', false);
+do $admin_read_test$
+begin
+  if (select count(*) from public.profile_household_details) <> 0 then
+    raise exception 'An admin without user-profile permission can read household details';
+  end if;
+end;
+$admin_read_test$;
+
+select set_config('test.permission', 'admin:view_users', false);
+do $admin_update_test$
+declare
+  affected_rows integer;
+begin
+  if (select count(*) from public.profile_household_details) <> 1 then
+    raise exception 'An authorised user-profile admin cannot read household details';
+  end if;
+
+  update public.profile_household_details
+  set spouse_name = 'Unauthorised Admin Change'
+  where user_id = '11111111-1111-4111-8111-111111111111';
+  get diagnostics affected_rows = row_count;
+  if affected_rows <> 0 then
+    raise exception 'An admin changed another user household details without owner authority';
+  end if;
+end;
+$admin_update_test$;
 reset role;
