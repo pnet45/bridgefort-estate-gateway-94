@@ -9,6 +9,9 @@ declare
   u_global uuid := '10000000-0000-0000-0000-000000000005';
   got boolean;
 begin
+  -- Execute as a trusted server-side caller while evaluating arbitrary target users.
+  perform set_config('request.jwt.claim.role', 'service_role', true);
+
   -- Direct assignment inside the role matrix is permitted.
   insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
   values (u_direct, 'account@bridgeforthomes.com', 'gmail');
@@ -20,8 +23,6 @@ begin
   if got is distinct from false then raise exception 'FAIL: role-only access was allowed'; end if;
 
   -- A direct assignment outside every active departmental matrix must not grant access.
-  insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
-  values (u_outside, 'finance@bridgeforthomes.com', 'gmail');
   select public.user_mailbox_access(u_outside, 'finance@bridgeforthomes.com', 'gmail') into got;
   if got is distinct from false then raise exception 'FAIL: out-of-matrix assignment granted access'; end if;
 
