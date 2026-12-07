@@ -1,5 +1,6 @@
 -- Behavioural assertions for BMC migrations. Intended for a disposable Postgres DB only.
 -- The fixture creates legacy profiles through auth.users and seeds sale/paid commission before migrations.
+-- Legacy compatibility checks execute in a separate CI step after these BMC assertions.
 \set ON_ERROR_STOP on
 
 insert into auth.users (id, email, raw_user_meta_data) values
