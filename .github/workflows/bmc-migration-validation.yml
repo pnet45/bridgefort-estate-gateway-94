@@ -18,10 +18,12 @@ on:
       - 'supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql'
       - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
+      - 'supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
       - 'supabase/tests/bmc_profile_privacy_assertions.sql'
       - 'supabase/tests/bmc_legacy_bh_compatibility_assertions.sql'
+      - 'supabase/tests/bmc_legacy_commission_schedule_assertions.sql'
       - '.github/workflows/bmc-migration-validation.yml'
 
 permissions:
@@ -92,3 +94,9 @@ jobs:
 
       - name: Verify household data privacy boundary
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_profile_privacy_assertions.sql
+
+      - name: Apply separate legacy BH commission schedule candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql
+
+      - name: Verify legacy BH commission schedule candidate
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_legacy_commission_schedule_assertions.sql
