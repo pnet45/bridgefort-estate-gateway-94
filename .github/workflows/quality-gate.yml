@@ -64,3 +64,12 @@ jobs:
 
       - name: Type-check BMC KYC approval email function
         run: deno check supabase/functions/send-bmc-kyc-approval-email/index.ts
+
+      - name: Type-check mailbox access and Gmail OAuth functions
+        run: |
+          deno check supabase/functions/gmail-sync/index.ts
+          deno check supabase/functions/gmail-sync-to-db/index.ts
+          deno check supabase/functions/gmail-oauth-start/index.ts
+          deno check supabase/functions/gmail-oauth-callback/index.ts
+          deno check supabase/functions/gmail-oauth-disconnect/index.ts
+          deno check supabase/functions/gmail-list-connections/index.ts
