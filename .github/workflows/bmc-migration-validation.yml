@@ -18,9 +18,9 @@ on:
       - 'supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql'
       - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
-      - 'supabase/tests/bmc_campaign_house_commission_assertions.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
+      - 'supabase/tests/bmc_profile_privacy_assertions.sql'
       - '.github/workflows/bmc-migration-validation.yml'
 
 permissions:
