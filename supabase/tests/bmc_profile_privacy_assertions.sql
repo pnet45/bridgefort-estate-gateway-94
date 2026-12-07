@@ -48,16 +48,16 @@ $$;
 -- Only an explicitly authorised admin may read household details.
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', false);
 select set_config('test.permission', 'admin:manage_documentation', false);
-do $
+do $admin_read_test$
 begin
   if (select count(*) from public.profile_household_details) <> 0 then
     raise exception 'An admin without user-profile permission can read household details';
   end if;
 end;
-$;
+$admin_read_test$;
 
 select set_config('test.permission', 'admin:view_users', false);
-do $
+do $admin_update_test$
 declare
   affected_rows integer;
 begin
@@ -73,5 +73,5 @@ begin
     raise exception 'An admin changed another user household details without owner authority';
   end if;
 end;
-$;
+$admin_update_test$;
 reset role;
