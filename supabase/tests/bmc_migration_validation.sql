@@ -281,14 +281,19 @@ insert into auth.users(id,email,raw_user_meta_data) values
   ('99999999-9999-4999-8999-999999999991','legacy-bh-sponsor@example.test','{}'::jsonb),
   ('99999999-9999-4999-8999-999999999992','legacy-bh-buyer@example.test','{}'::jsonb);
 
-insert into public.profiles
-  (id,first_name,last_name,is_pbo,pbo_referral_code,referred_by_id,
-   wallet_balance,total_commissions,current_package,current_rank,is_active)
-values
-  ('99999999-9999-4999-8999-999999999991','Legacy','Sponsor',true,'BH-LEGACY-SPONSOR',null,
-   2500,7500,'gold','gold',true),
-  ('99999999-9999-4999-8999-999999999992','Legacy','Buyer',true,'BH-LEGACY-BUYER',
-   '99999999-9999-4999-8999-999999999991',500,1200,'associate','associate',true);
+update public.profiles
+set first_name='Legacy', last_name='Sponsor', is_pbo=true,
+    pbo_referral_code='BH-LEGACY-SPONSOR', wallet_balance=2500,
+    total_commissions=7500, current_package='gold', current_rank='gold', is_active=true
+where id='99999999-9999-4999-8999-999999999991';
+
+update public.profiles
+set first_name='Legacy', last_name='Buyer', is_pbo=true,
+    pbo_referral_code='BH-LEGACY-BUYER',
+    referred_by_id='99999999-9999-4999-8999-999999999991',
+    wallet_balance=500, total_commissions=1200,
+    current_package='associate', current_rank='associate', is_active=true
+where id='99999999-9999-4999-8999-999999999992';
 
 insert into public.orders
   (id,user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items)
