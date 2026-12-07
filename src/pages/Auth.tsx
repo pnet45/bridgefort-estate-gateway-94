@@ -709,6 +709,13 @@ const Auth = ({
                 </div>}
 
                 {isRegisteringAsPBO && (
+                  <section aria-label="Bridgefort office locations" className="rounded-lg border border-estate-blue/20 bg-estate-blue/5 p-3 space-y-2">
+                    <h3 className="text-sm font-semibold text-foreground">Bridgefort Offices</h3>
+                    <p className="text-xs text-muted-foreground">Asaba — 14 Brecon Avenue, Summit Bus Stop, Asaba</p>
+                    <p className="text-xs text-muted-foreground">Port Harcourt — Peter Odili Road, Port Harcourt City</p>
+                  </section>
+                )}
+                {isRegisteringAsPBO && (
                   <fieldset className="rounded-lg border border-border p-3 space-y-3">
                     <legend className="px-1 text-sm font-semibold text-foreground">Choose your business divisions</legend>
                     <p className="text-xs text-muted-foreground">Select one or more areas you wish to apply for. Each division has its own verification and approval process; selecting a division does not activate partner status.</p>

@@ -255,7 +255,10 @@ jobs:
           assert.match(profileForm, /key: 'bmc-referral'/i, 'the general profile must keep BMC referral details separate from BH-Realtor referrals');
           assert.match(profileForm, /attach_my_bmc_referral_code/i, 'profile BMC referral codes must use the canonical server-validated attribution path');
           assert.match(profileForm, /spousePhone.*jointPurchaserName/i, 'profile must support spouse and joint-purchase details');
-          assert.match(profileDetailsMigration, /is_joint_purchase/i, 'joint purchase details must have persistent profile columns');
+          assert.match(profileDetailsMigration, /create table if not exists public\.profile_household_details/i, 'spouse and joint-purchaser data must be isolated from public profiles');
+          assert.match(profileDetailsMigration, /enable row level security/i, 'household details must be protected by RLS');
+          assert.match(profileDetailsMigration, /user_id = \(select auth\.uid\(\)\)/i, 'household details must be scoped to the authenticated owner');
+          assert.match(profileForm, /profile_household_details/i, 'profile form must use the restricted household details table');
           assert.match(adminKyc, /send-bmc-kyc-approval-email/i);
           assert.match(email, /sendTrackedEmail/i);
           assert.match(email, /bmc-partner-hub/i);

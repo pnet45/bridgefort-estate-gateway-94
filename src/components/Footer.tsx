@@ -70,11 +70,11 @@ const Footer = () => {
               </li>
               <li className="flex items-start">
                 <MapPin size={20} className="mr-2 mt-1 flex-shrink-0 text-estate-blue" />
-                <span className="text-gray-300">Port Harcourt Office | 173 Sanni Abacha Road, 500101, Port Harcourt, Rivers State</span>
+                <span className="text-gray-300">Port Harcourt Office | Peter Odili Road, Port Harcourt City</span>
               </li>
               <li className="flex items-start">
                 <MapPin size={20} className="mr-2 mt-1 flex-shrink-0 text-estate-blue" />
-                <span className="text-gray-300">Asaba Office | 3 Isoko Drive, Off NTA Road, Asaba, Delta State</span>
+                <span className="text-gray-300">Asaba Office | 14 Brecon Avenue, Summit Bus Stop, Asaba</span>
               </li>
               <li className="flex items-center">
                 <Phone size={20} className="mr-2 flex-shrink-0 text-estate-blue" />
