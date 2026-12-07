@@ -213,13 +213,8 @@ as $function$
       am.mailbox_provider
     from public.admin_mailboxes am
     where am.status = 'active'
-      and (
-        public.is_global_admin(_user_id)
-        or (
-          am.user_id = _user_id
-          and public.user_mailbox_access(_user_id, am.mailbox_email, am.mailbox_provider)
-        )
-      )
+      and am.user_id = _user_id
+      and public.user_mailbox_access(_user_id, am.mailbox_email, am.mailbox_provider)
   ) m
   where _user_id = auth.uid()
      or public.is_global_admin(auth.uid())
