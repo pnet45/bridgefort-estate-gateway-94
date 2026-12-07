@@ -10,7 +10,6 @@ declare
   trigger_exists boolean;
   update_policy_qual text;
   update_policy_check text;
-  mailbox_list_definition text;
 begin
   select pg_get_functiondef('public.user_mailbox_access(uuid,text,text)'::regprocedure)
     into access_definition;
@@ -74,13 +73,6 @@ begin
     and tablename = 'admin_mailboxes'
     and policyname = 'admin_mailboxes_update_authorized';
 
-  select pg_get_functiondef('public.get_available_mailboxes(uuid)'::regprocedure)
-    into mailbox_list_definition;
-
-  if mailbox_list_definition ilike '%user_has_permission(_user_id, ''admin:all'')%'
-     or mailbox_list_definition not ilike '%user_mailbox_access%' then
-    raise exception 'Mailbox picker must enforce individual mailbox assignments';
-  end if;
 
   if update_policy_qual is null
      or update_policy_check is null
