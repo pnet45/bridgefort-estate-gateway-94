@@ -90,7 +90,8 @@ Deno.serve(async (req) => {
     if (ae || !access) throw Object.assign(new Error("Forbidden: mailbox access denied"), { status: 403 });
 
     const { data: mb, error: me } = await svc.from("admin_mailboxes")
-      .select("provider_account_id")
+      .select("id, provider_account_id")
+      .eq("user_id", ud.user.id)
       .eq("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
       .eq("status", "active");
@@ -99,13 +100,15 @@ Deno.serve(async (req) => {
     const allowedGoogle = [...new Set((mb || []).flatMap((x: any) => assigned(x.provider_account_id)))];
     const requested = String(body?.googleAccountEmail || "").trim().toLowerCase();
     const { data: tokens, error: te } = await svc.from("gmail_oauth_tokens")
-      .select("google_account_email,is_active,updated_at")
+      .select("mailbox_id,google_account_email,is_active,updated_at")
       .eq("email", mailboxEmail)
+      .in("mailbox_id", (mb || []).map((x: any) => x.id))
       .eq("is_active", true)
       .order("updated_at", { ascending: false });
     if (te) throw te;
 
-    const usable = (tokens || []).filter((t: any) => allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
+    const assignmentIds = new Set((mb || []).map((x: any) => x.id));
+    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
     const googleAccountEmail = requested || String(usable[0]?.google_account_email || "").toLowerCase();
     if (!googleAccountEmail || !allowedGoogle.includes(googleAccountEmail) ||
         !usable.some((t: any) => String(t.google_account_email || "").toLowerCase() === googleAccountEmail)) {
