@@ -1,4 +1,5 @@
 -- Behavioural assertions for BMC migrations. Intended for a disposable Postgres DB only.
+-- The fixture seeds a legacy BH-Realtors profile, property sale and paid commission before migrations.
 \set ON_ERROR_STOP on
 
 insert into auth.users (id, email, raw_user_meta_data) values
