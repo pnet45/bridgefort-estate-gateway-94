@@ -98,6 +98,7 @@ Deno.serve(async (req) => {
       .eq("mailbox_provider", "gmail")
       .eq("status", "active");
     if (me) throw me;
+    if (!mb?.length) throw Object.assign(new Error("No active individual mailbox assignment found"), { status: 403 });
 
     const allowedGoogle = [...new Set((mb || []).flatMap((x: any) => assigned(x.provider_account_id)))];
     const requested = String(body?.googleAccountEmail || "").trim().toLowerCase();
