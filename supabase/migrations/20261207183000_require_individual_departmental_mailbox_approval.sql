@@ -78,7 +78,7 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $function$
   select
     m.mailbox_email,
     m.mailbox_provider,
@@ -115,7 +115,7 @@ as $
       or public.user_has_permission(auth.uid(), 'admin:manage_permissions')
     )
   order by m.mailbox_email, m.mailbox_provider;
-$;
+$function$;
 
 -- Enforce the departmental maximum when creating or materially changing an
 -- active individual assignment. Existing out-of-matrix rows are deliberately
