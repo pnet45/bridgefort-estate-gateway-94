@@ -65,7 +65,7 @@ serve(async (req) => {
         .eq("status", "active");
       if (assignmentError) throw assignmentError;
       const assignmentIds = (assignments || []).map((row: any) => row.id);
-      const allowedAccounts = [...new Set((assignments || []).flatMap((row: any) => String(row.provider_account_id || "").split(/[,;\\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean)))];
+      const allowedAccounts = [...new Set((assignments || []).flatMap((row: any) => String(row.provider_account_id || "").split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean)))];
       if (!assignmentIds.length || !allowedAccounts.length) return new Response(JSON.stringify({ error: "No active individual mailbox assignment or Google identity is configured" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
