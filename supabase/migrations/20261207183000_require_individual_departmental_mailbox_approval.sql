@@ -28,6 +28,40 @@ as $$
         and lower(am.mailbox_email) = lower(_mailbox_email)
         and lower(am.mailbox_provider) = lower(coalesce(_provider, 'gmail'))
         and am.status = 'active'
+        and (
+          not exists (
+            select 1
+            from public.admin_roles ar
+            where ar.user_id = _user_id
+              and (ar.expires_at is null or ar.expires_at > now())
+              and ar.role_name in (
+                'admin_acct',
+                'admin_adm',
+                'admin_cs',
+                'admin_it',
+                'admin_legal',
+                'admin_sales'
+              )
+          )
+          or exists (
+            select 1
+            from public.admin_roles ar
+            join public.role_default_mailboxes rdm
+              on rdm.role_name = ar.role_name
+            where ar.user_id = _user_id
+              and (ar.expires_at is null or ar.expires_at > now())
+              and ar.role_name in (
+                'admin_acct',
+                'admin_adm',
+                'admin_cs',
+                'admin_it',
+                'admin_legal',
+                'admin_sales'
+              )
+              and lower(rdm.mailbox_email) = lower(am.mailbox_email)
+              and lower(rdm.mailbox_provider) = lower(am.mailbox_provider)
+          )
+        )
     )
   end;
 $$;
@@ -37,8 +71,9 @@ grant execute on function public.user_mailbox_access(uuid, text, text) to authen
 
 -- Enforce the departmental maximum when creating or materially changing an
 -- active individual assignment. Existing out-of-matrix rows are deliberately
--- preserved for review; unrelated edits (e.g. Google identity maintenance)
--- do not rewrite or delete those historical assignments.
+-- preserved for review; they remain inaccessible to departmental users until
+-- an authorised administrator corrects the assignment or the policy matrix.
+-- Unrelated edits (e.g. Google identity maintenance) do not rewrite rows.
 create or replace function public.enforce_departmental_mailbox_assignment_limit()
 returns trigger
 language plpgsql
@@ -72,8 +107,6 @@ begin
       )
   ) into has_department_role;
 
-  -- The department matrix is a maximum, not an automatic grant. A matching
-  -- direct assignment is still required by user_mailbox_access above.
   if not has_department_role then
     return new;
   end if;
