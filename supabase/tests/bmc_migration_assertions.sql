@@ -50,6 +50,31 @@ declare
   network_child_code_id uuid;
   network_count integer;
 begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='profiles'
+      and column_name in ('spouse_name','spouse_phone','spouse_email','spouse_address',
+                          'is_joint_purchase','joint_purchaser_name','joint_purchaser_phone',
+                          'joint_purchaser_email','joint_purchaser_relationship')
+  ) then
+    raise exception 'Spouse/joint-purchaser details remain exposed as profile columns';
+  end if;
+  if not exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='profile_purchase_parties' and c.relrowsecurity
+  ) then
+    raise exception 'Private purchase-party table does not have row-level security enabled';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename='profile_purchase_parties'
+      and policyname='profile_purchase_parties_select_own'
+      and qual like '%auth.uid()%'
+  ) then
+    raise exception 'Private purchase-party table is missing owner-only read policy';
+  end if;
+
   if (select count(*) from public.bmc_agreement_acceptances where user_id = partner_id) <> 1 then
     raise exception 'BMC agreement/privacy acceptance was not captured exactly once at signup';
   end if;
@@ -497,10 +522,37 @@ begin
 end;
 $$;
 
+-- Verify spouse/joint-purchaser details are visible only to their owner.
+insert into public.profile_purchase_parties(user_id, spouse_name, spouse_phone)
+values
+  ('11111111-1111-4111-8111-111111111111','Partner Spouse','08000000001'),
+  ('22222222-2222-4222-8222-222222222222','Admin Spouse','08000000002');
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $
+declare
+  visible_rows integer;
+begin
+  select count(*) into visible_rows from public.profile_purchase_parties;
+  if visible_rows <> 1 then
+    raise exception 'Authenticated customer can read another account spouse/joint-purchaser details';
+  end if;
+  if not exists (
+    select 1 from public.profile_purchase_parties
+    where user_id='11111111-1111-4111-8111-111111111111'
+      and spouse_phone='08000000001'
+  ) then
+    raise exception 'Customer cannot read their own spouse/joint-purchaser details';
+  end if;
+end;
+$;
+reset role;
+
 -- Verify authenticated users cannot bypass the approval RPC with direct updates.
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $$
+do $
 begin
   begin
     update public.bmc_partner_divisions
