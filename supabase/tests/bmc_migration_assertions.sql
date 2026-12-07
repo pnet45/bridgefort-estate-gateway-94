@@ -523,7 +523,7 @@ on conflict (user_id) do nothing;
 
 set role authenticated;
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-do $
+do $relationship_privacy$
 declare visible_rows integer;
 begin
   select count(*) into visible_rows from public.profile_relationship_details;
@@ -534,7 +534,7 @@ begin
     raise exception 'Anonymous role can select private relationship details';
   end if;
 end;
-$;
+$relationship_privacy$;
 reset role;
 
 select 'BMC migrations and referral/approval safeguards passed' as result;
