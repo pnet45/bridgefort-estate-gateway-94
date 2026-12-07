@@ -1,0 +1,1 @@
+create unique index if not exists leo_kb_documents_source_url_uq on public.leo_knowledge_documents(source_url) where source_url is not null;

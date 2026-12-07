@@ -1,0 +1,1 @@
+alter table public.leo_knowledge_documents add constraint leo_kb_documents_source_url_key unique(source_url);

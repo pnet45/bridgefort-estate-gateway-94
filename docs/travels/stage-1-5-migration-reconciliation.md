@@ -97,3 +97,14 @@ The existing CRM trigger and its customer/booking data are preserved. No custome
 - Review any remaining Travel Edge Function deployment separately against current production code and release status.
 - Do not run `supabase db push`, insert/delete migration ledger rows, or replay unmatched historical SQL.
 - Keep the separate `supabase_admin` default-ACL migration unapplied unless the executor has the required role authority and the change is independently reviewed.
+
+
+---
+
+## Superseding migration-source status — 2026-12-07
+
+The seven production migration versions listed above as missing local sources have since been recovered exactly from the production Supabase migration ledger's stored `statements` array and restored in the active migration directory. Each restored SQL file was verified byte-for-byte against its recorded production statement.
+
+The current authoritative inventory and source provenance are maintained in [the production migration ledger reconciliation report](../database/production-migration-ledger-reconciliation-2026-11-21.md). As of this refresh, all 326 production ledger records have matching local migration source files; six separate forward BMC migrations remain pending review and are not approved for automatic application.
+
+No historical migration was replayed and no production database or deployment was changed during source recovery.
