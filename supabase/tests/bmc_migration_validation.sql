@@ -271,6 +271,42 @@ create unique index mlm_commissions_property_sale_test_uidx
 
 create or replace function public.bhrealtor_package_rank(_package text)
 returns integer language sql immutable
-as $$
+as $
   select case _package when 'associate' then 1 when 'gold' then 2 when 'classic_gold' then 3 else 0 end
-$$;
+$;
+
+-- Seed an existing BH-Realtors identity, referral relationship, sale and commission
+-- BEFORE BMC migrations run. The post-migration assertions verify these stay intact.
+insert into auth.users(id,email,raw_user_meta_data) values
+  ('99999999-9999-4999-8999-999999999991','legacy-bh-sponsor@example.test','{}'::jsonb),
+  ('99999999-9999-4999-8999-999999999992','legacy-bh-buyer@example.test','{}'::jsonb);
+
+insert into public.profiles
+  (id,first_name,last_name,is_pbo,pbo_referral_code,referred_by_id,
+   wallet_balance,total_commissions,current_package,current_rank,is_active)
+values
+  ('99999999-9999-4999-8999-999999999991','Legacy','Sponsor',true,'BH-LEGACY-SPONSOR',null,
+   2500,7500,'gold','gold',true),
+  ('99999999-9999-4999-8999-999999999992','Legacy','Buyer',true,'BH-LEGACY-BUYER',
+   '99999999-9999-4999-8999-999999999991',500,1200,'associate','associate',true);
+
+insert into public.orders
+  (id,user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items)
+values
+  ('99999999-9999-4999-8999-999999999993','99999999-9999-4999-8999-999999999992',
+   'legacy-bh-buyer@example.test','Legacy BH Buyer',250000,'LEGACY-BH-ORDER-001','paid',
+   jsonb_build_array(jsonb_build_object('property_type','Land','property_id','LEGACY-ESTATE','plot_id','LEGACY-PLOT-01','price',250000)));
+
+insert into public.bh_property_sales
+  (id,buyer_id,order_id,property_id,plot_id,property_price)
+values
+  ('99999999-9999-4999-8999-999999999994','99999999-9999-4999-8999-999999999992',
+   '99999999-9999-4999-8999-999999999993','LEGACY-ESTATE','LEGACY-PLOT-01',250000);
+
+insert into public.mlm_commissions
+  (id,source_order_id,source_property_sale_id,commission_source,beneficiary_id,
+   sponsor_level,commission_rate,commission_amount,status,description)
+values
+  ('99999999-9999-4999-8999-999999999995','99999999-9999-4999-8999-999999999993',
+   '99999999-9999-4999-8999-999999999994','property_sale',
+   '99999999-9999-4999-8999-999999999991',1,10,25000,'paid','Legacy BH commission fixture');
