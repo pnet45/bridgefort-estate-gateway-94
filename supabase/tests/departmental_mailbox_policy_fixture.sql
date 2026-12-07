@@ -67,3 +67,7 @@ insert into public.admin_roles(user_id, role_name) values
 
 insert into public.global_admin_test_users(user_id)
 values ('10000000-0000-0000-0000-000000000005');
+
+-- Simulate an existing legacy assignment that predates the new trigger.
+insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+values ('10000000-0000-0000-0000-000000000003','finance@bridgeforthomes.com','gmail');
