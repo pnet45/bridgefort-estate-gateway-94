@@ -38,8 +38,9 @@ begin
     into mailbox_list_definition;
 
   if mailbox_list_definition ilike '%admin:all%'
-     or mailbox_list_definition not ilike '%user_mailbox_access%' then
-    raise exception 'Mailbox picker must filter through individual mailbox access, not broad admin:all permission';
+     or mailbox_list_definition not ilike '%user_mailbox_access%'
+     or mailbox_list_definition not ilike '%am.user_id = _user_id%' then
+    raise exception 'Mailbox picker must show only the target user''s active, individually approved assignments';
   end if;
 
   select pg_get_functiondef(
