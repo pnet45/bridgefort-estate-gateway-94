@@ -78,7 +78,7 @@ jobs:
             supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql \
             supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
             supabase/migrations/20261203150000_bmc_network_tree.sql \
-            supabase/migrations/20261207170000_profile_relationship_details_private.sql \
+            supabase/migrations/20261207170000_profile_relationship_details_private.sql
           do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
