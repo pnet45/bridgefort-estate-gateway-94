@@ -75,6 +75,7 @@ const NewProfileForm = () => {
   const stableUser = user ?? (authLoading ? lastAuthenticatedUserRef.current : null);
   const userId = stableUser?.id ?? null;
   const [isBmcPartner, setIsBmcPartner] = useState(Boolean(profile?.is_pbo));
+  const [relationshipDetailsTableAvailable, setRelationshipDetailsTableAvailable] = useState(true);
   // New BMC accounts are not BH-Realtors (is_pbo) accounts. Detect their
   // central partner identity from the division registry instead.
   useEffect(() => {
@@ -160,7 +161,14 @@ const NewProfileForm = () => {
         const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
         if (error) throw error;
         const { data: relationshipData, error: relationshipError } = await (supabase as any).from('profile_relationship_details').select('*').eq('user_id', userId).maybeSingle();
-        if (relationshipError) throw relationshipError;
+        if (relationshipError) {
+          const missingRelationshipTable = ['PGRST205', '42P01'].includes(String(relationshipError.code || ''));
+          if (!missingRelationshipTable) throw relationshipError;
+          setRelationshipDetailsTableAvailable(false);
+        } else {
+          setRelationshipDetailsTableAvailable(true);
+        }
+        const relationshipDetails = relationshipData || data;
         if (data) {
           const signupReferralCode = String(stableUser?.user_metadata?.referred_by_code || '').trim().toUpperCase();
           const savedReferralCode = String(data.referred_by_code || signupReferralCode || '').trim().toUpperCase();
@@ -176,7 +184,7 @@ const NewProfileForm = () => {
           if (draft) return;
           const banking = (data.banking_details || '').split(' - ');
           setForm(prev => ({ ...prev,
-            firstName: data.first_name || '', lastName: data.last_name || '', dateOfBirth: data.date_of_birth || '', gender: data.gender || '', maritalStatus: data.marital_status || '', spouseName: relationshipData?.spouse_name || '', spousePhone: relationshipData?.spouse_phone || '', spouseEmail: relationshipData?.spouse_email || '', spouseAddress: relationshipData?.spouse_address || '', isJointPurchase: !!relationshipData?.is_joint_purchase, jointPurchaserName: relationshipData?.joint_purchaser_name || '', jointPurchaserPhone: relationshipData?.joint_purchaser_phone || '', jointPurchaserEmail: relationshipData?.joint_purchaser_email || '', jointPurchaserRelationship: relationshipData?.joint_purchaser_relationship || '', bmcReferralCode: data.bmc_referred_by_code || metadataBmcReferralCode || '', nationality: data.nationality || '', languagesSpoken: data.languages_spoken || [], phoneNumber: data.phone_number || '', stateOfOrigin: data.state_of_origin || '', localGovernment: data.local_government || '', address: data.address || '', currentResidence: data.current_residence || '',
+            firstName: data.first_name || '', lastName: data.last_name || '', dateOfBirth: data.date_of_birth || '', gender: data.gender || '', maritalStatus: data.marital_status || '', spouseName: relationshipDetails?.spouse_name || '', spousePhone: relationshipDetails?.spouse_phone || '', spouseEmail: relationshipDetails?.spouse_email || '', spouseAddress: relationshipDetails?.spouse_address || '', isJointPurchase: !!relationshipDetails?.is_joint_purchase, jointPurchaserName: relationshipDetails?.joint_purchaser_name || '', jointPurchaserPhone: relationshipDetails?.joint_purchaser_phone || '', jointPurchaserEmail: relationshipDetails?.joint_purchaser_email || '', jointPurchaserRelationship: relationshipDetails?.joint_purchaser_relationship || '', bmcReferralCode: data.bmc_referred_by_code || metadataBmcReferralCode || '', nationality: data.nationality || '', languagesSpoken: data.languages_spoken || [], phoneNumber: data.phone_number || '', stateOfOrigin: data.state_of_origin || '', localGovernment: data.local_government || '', address: data.address || '', currentResidence: data.current_residence || '',
             occupation: data.occupation || '', employerName: data.employer_name || '', employerAddress: data.employer_address || '', employmentStatus: data.employment_status || '', employerCountry: data.employer_country || '', employmentRole: data.employment_role || '', natureOfBusiness: data.nature_of_business || '', isOrganization: !!data.is_organization, companyName: data.company_name || '', companyAddress: data.company_address || '', companyRegistrationNumber: data.company_registration_number || '', incorporationCountry: data.incorporation_country || '', incorporationDate: data.incorporation_date || '', natureOfCorporateBusiness: data.nature_of_corporate_business || '', salesStatus: data.sales_status || '',
             nextOfKinName: data.next_of_kin_name || '', nextOfKinRelationship: data.next_of_kin_relationship || '', nextOfKinAddress: data.next_of_kin_address || '', nextOfKinPhone: data.next_of_kin_phone || '', nextOfKinEmail: data.next_of_kin_email || '', sourceOfIncome: data.source_of_income || '', bankName: banking[0] || '', accountNumber: banking[1] || '', accountName: banking.slice(2).join(' - ') || '', isForeigner: !!data.is_foreigner, residencePermit: data.residence_permit || '', visaStatus: data.visa_status || '', isPoliticallyExposed: !!data.is_politically_exposed, politicalExposureDetails: data.political_exposure_details || '', hasFinancialCrimesHistory: !!data.has_financial_crimes_history, financialCrimesDetails: data.financial_crimes_details || '', referrerCode: data.referred_by_code || '', referrerName: data.referrer_name || '', referrerPhone: data.referrer_phone || '', referrerEmail: data.referrer_email || '', idType: data.id_type || '', idNumber: data.id_number || '', idCountryOfIssue: data.id_country_of_issue || '', idDateOfIssue: data.id_date_of_issue || '', idExpiry: data.id_expiry || '', idIssuingAuthority: data.id_issuing_authority || '', annualIncome: data.monthly_income ? (data.monthly_income <= 500000 ? 'Below ₦1M' : data.monthly_income <= 5000000 ? '₦1M - ₦5M' : data.monthly_income <= 20000000 ? '₦6M - ₦20M' : 'Above ₦20M') : '',
           }));
@@ -353,8 +361,7 @@ const NewProfileForm = () => {
 
   const saveRelationshipDetails = async () => {
     if (!userId) return;
-    const { error } = await (supabase as any).from('profile_relationship_details').upsert({
-      user_id: userId,
+    const relationshipValues = {
       spouse_name: form.spouseName || null,
       spouse_phone: form.spousePhone || null,
       spouse_email: form.spouseEmail || null,
@@ -364,6 +371,15 @@ const NewProfileForm = () => {
       joint_purchaser_phone: form.isJointPurchase ? (form.jointPurchaserPhone || null) : null,
       joint_purchaser_email: form.isJointPurchase ? (form.jointPurchaserEmail || null) : null,
       joint_purchaser_relationship: form.isJointPurchase ? (form.jointPurchaserRelationship || null) : null,
+    };
+    if (!relationshipDetailsTableAvailable) {
+      const { error } = await supabase.from('profiles').upsert({ id: userId, ...relationshipValues }, { onConflict: 'id' });
+      if (error) throw error;
+      return;
+    }
+    const { error } = await (supabase as any).from('profile_relationship_details').upsert({
+      user_id: userId,
+      ...relationshipValues,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'user_id' });
     if (error) throw error;
