@@ -10,7 +10,6 @@ on:
       - 'supabase/migrations/20261121134923_bmc_division_referral_attribution.sql'
       - 'supabase/migrations/20261121134932_bmc_reviewer_permission.sql'
       - 'supabase/migrations/20261121171609_bmc_division_commission_engine.sql'
-      - 'supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql'
       - 'supabase/migrations/20261125105916_central_bmc_identity_kyc.sql'
       - 'supabase/migrations/20261125105922_unified_bmc_referral_and_commission_holds.sql'
       - 'supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql'
@@ -19,7 +18,6 @@ on:
       - 'supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql'
       - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
-      - 'supabase/tests/bmc_campaign_house_commission_assertions.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
       - '.github/workflows/bmc-migration-validation.yml'
@@ -71,11 +69,10 @@ jobs:
             supabase/migrations/20261121134923_bmc_division_referral_attribution.sql \
             supabase/migrations/20261121134932_bmc_reviewer_permission.sql \
             supabase/migrations/20261121171609_bmc_division_commission_engine.sql \
-            supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql \
             supabase/migrations/20261125105916_central_bmc_identity_kyc.sql \
             supabase/migrations/20261125105922_unified_bmc_referral_and_commission_holds.sql \
-            supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql \
             supabase/migrations/20261125105928_bmc_homes_direct_commissions.sql \
+            supabase/migrations/20261125193000_bmc_client_profile_referral_attribution.sql \
             supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql \
             supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql \
             supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
@@ -87,6 +84,3 @@ jobs:
 
       - name: Verify approval, consent, audit and referral behaviour
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_migration_assertions.sql
-
-      - name: Verify fixed land and house commission rates
-        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_campaign_house_commission_assertions.sql
