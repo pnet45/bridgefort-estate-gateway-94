@@ -1,5 +1,3 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 export const GMAIL_API_URL = 'https://gmail.googleapis.com/gmail/v1';
 
 export function requireEnv(name: string) {
@@ -9,7 +7,7 @@ export function requireEnv(name: string) {
 }
 
 export async function getValidAccessToken(
-  svc: ReturnType<typeof createClient>,
+  svc: any,
   mailboxEmail: string,
   googleAccountEmail?: string,
 ) {
@@ -37,7 +35,7 @@ export async function getValidAccessToken(
 }
 
 export async function gmailFetch(
-  svc: ReturnType<typeof createClient>,
+  svc: any,
   mailboxEmail: string,
   path: string,
   init: RequestInit = {},
