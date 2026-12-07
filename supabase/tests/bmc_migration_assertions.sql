@@ -514,4 +514,27 @@ end;
 $$;
 reset role;
 
+-- Relationship and joint-purchaser data is private to its owning account.
+insert into public.profile_relationship_details (user_id, spouse_name, spouse_phone)
+values
+  ('11111111-1111-4111-8111-111111111111', 'Partner Spouse', '08000000001'),
+  ('22222222-2222-4222-8222-222222222222', 'Admin Spouse', '08000000002')
+on conflict (user_id) do nothing;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+do $
+declare visible_rows integer;
+begin
+  select count(*) into visible_rows from public.profile_relationship_details;
+  if visible_rows <> 1 then
+    raise exception 'Relationship details RLS did not restrict the partner to their own row';
+  end if;
+  if has_table_privilege('anon', 'public.profile_relationship_details', 'SELECT') then
+    raise exception 'Anonymous role can select private relationship details';
+  end if;
+end;
+$;
+reset role;
+
 select 'BMC migrations and referral/approval safeguards passed' as result;
