@@ -1,15 +1,15 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, type LucideIcon } from 'lucide-react';
+import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, ShieldCheck, type LucideIcon } from 'lucide-react';
 
-export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring';
+export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring'|'accountability';
 
 interface GmailSidebarProps {
   activeFolder: EmailFolder;
   onFolderChange: (folder: EmailFolder) => void;
   onCompose: () => void;
-  counts: {
+  canViewAccountability?: boolean;\n  counts: {
     inbox: number;
     unread: number;
     starred: number;
@@ -36,7 +36,7 @@ const TC: Record<string, string> = {
   contacts: 'text-estate-blue',
   templates: 'text-estate-purple',
   bulk: 'text-estate-gold',
-  automations: 'text-[#5b2a86]'
+  automations: 'text-[#5b2a86]',\n  accountability: 'text-emerald-700'
 };
 
 export default function GmailSidebar({
@@ -60,7 +60,7 @@ export default function GmailSidebar({
     ['templates', 'Templates', LayoutTemplate, 0],
     ['bulk', 'Bulk Email', Megaphone, 0],
     ['automations', 'Client Automations', Workflow, 0],
-    ['monitoring', 'Delivery Monitoring', Activity, 0]
+    ['monitoring', 'Delivery Monitoring', Activity, 0],\n    ['accountability', 'Accountability', ShieldCheck, 0]
   ] as const;
 
   type NavItem = readonly [EmailFolder, string, LucideIcon, number, number?];
@@ -96,7 +96,7 @@ export default function GmailSidebar({
         {folders.map((f) => row(f))}
       </div>
       <div className="border-t border-slate-200 pt-2 mt-2">
-        {tools.map((t) => row(t, true))}
+        {tools.filter(t => t[0] !== 'accountability' || canViewAccountability).map((t) => row(t, true))}
       </div>
     </div>
   );
