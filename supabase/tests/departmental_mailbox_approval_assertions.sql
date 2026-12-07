@@ -1,0 +1,50 @@
+-- Structural regression assertions for individually approved mailbox access.
+-- Run after applying migrations in a disposable PostgreSQL database.
+\set ON_ERROR_STOP on
+
+do $$
+declare
+  access_definition text;
+  assignment_definition text;
+  trigger_exists boolean;
+begin
+  select pg_get_functiondef('public.user_mailbox_access(uuid,text,text)'::regprocedure)
+    into access_definition;
+
+  if access_definition ilike '%admin_role_mailbox_access%'
+     or access_definition ilike '%role_default_mailboxes%'
+     or access_definition ilike '%has_role%admin_dir%'
+     or access_definition ilike '%admin:all%' then
+    raise exception 'Department role/policy membership must not grant mailbox access';
+  end if;
+
+  if access_definition not ilike '%admin_mailboxes%'
+     or access_definition not ilike '%status = ''active''%' then
+    raise exception 'Mailbox access must require an active individual assignment';
+  end if;
+
+  select pg_get_functiondef(
+    'public.enforce_departmental_mailbox_assignment_limit()'::regprocedure
+  ) into assignment_definition;
+
+  if assignment_definition not ilike '%role_default_mailboxes%'
+     or assignment_definition not ilike '%outside the approved departmental mailbox matrix%' then
+    raise exception 'Active departmental assignments must be limited by the department matrix';
+  end if;
+
+  select exists (
+    select 1
+    from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'admin_mailboxes'
+      and t.tgname = 'enforce_departmental_mailbox_assignment_limit'
+      and not t.tgisinternal
+  ) into trigger_exists;
+
+  if not trigger_exists then
+    raise exception 'Departmental mailbox assignment guard trigger is missing';
+  end if;
+end;
+$$;
