@@ -66,7 +66,7 @@ begin
   from public.admin_activity_log_settings s
   where s.id = true;
   if not coalesce(enabled_now, true) then
-    return case when tg_op = 'DELETE' then old else new end;
+    if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
   if tg_op <> 'INSERT' then before_row := to_jsonb(old); end if;
@@ -97,7 +97,7 @@ begin
     jsonb_build_object('table', tg_table_name, 'operation', operation_name, 'changed_fields', changed_fields)
   );
 
-  return case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $$;
 revoke all on function private.capture_admin_table_activity() from public, anon, authenticated;
