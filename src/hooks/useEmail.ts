@@ -121,12 +121,12 @@ export function useEmail() {
   );
 
   const deleteEmailLog = useCallback(async (id: string) => {
-    try { await emailService.deleteEmailLog(id); const trashedAt = new Date().toISOString(); setSentEmails(prev => prev.map(email => email.id === id ? { ...email, folder: 'trash', trashed_at: trashedAt } : email)); return { success: true };
+    try { await emailService.deleteEmailLog(id); const trashedAt = new Date().toISOString(); setSentEmails(prev => prev.map(email => email.id === id ? { ...email, folder: 'trash', trashed_at: trashedAt } : email)); return { success: true }; }
     catch (error: any) { return { success: false, error: error.message }; }
   }, []);
 
   const deleteMessage = useCallback(async (id: string) => {
-    try { await emailService.deleteContactMessage(id); const trashedAt = new Date().toISOString(); setInboxMessages(prev => prev.map(msg => msg.id === id ? { ...msg, folder: 'trash', trashed_at: trashedAt } : msg)); return { success: true };
+    try { await emailService.deleteContactMessage(id); const trashedAt = new Date().toISOString(); setInboxMessages(prev => prev.map(msg => msg.id === id ? { ...msg, folder: 'trash', trashed_at: trashedAt } : msg)); return { success: true }; }
     catch (error: any) { return { success: false, error: error.message }; }
   }, []);
 
