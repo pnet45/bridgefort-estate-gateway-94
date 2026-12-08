@@ -42,6 +42,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261207183000_require_individual_departmental_mailbox_approval.sql
+      - name: Apply special-role mailbox ceilings to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261208100000_enforce_special_role_mailbox_ceilings.sql
       - name: Run behavioural and structural assertions
         env:
           PGPASSWORD: postgres
