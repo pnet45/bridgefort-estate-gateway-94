@@ -43,7 +43,8 @@ create table public.admin_mailboxes (
   mailbox_email text not null,
   mailbox_provider text not null default 'gmail',
   status text not null default 'active',
-  provider_account_id text
+  provider_account_id text,
+  updated_at timestamptz not null default now()
 );
 create table public.gmail_oauth_tokens (
   mailbox_id uuid not null,
