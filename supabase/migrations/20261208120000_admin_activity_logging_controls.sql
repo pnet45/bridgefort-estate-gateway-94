@@ -42,7 +42,7 @@ declare
   operation_name text := lower(tg_op);
 begin
   if actor_id is null then
-    return case when tg_op = 'DELETE' then old else new end;
+    if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
   if not (
@@ -53,7 +53,7 @@ begin
     or public.admin_has_permission('admin:manage_mailboxes')
     or public.admin_has_permission('admin:manage_departments')
   ) then
-    return case when tg_op = 'DELETE' then old else new end;
+    if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
 
   select coalesce(s.enabled, true) into enabled_now
