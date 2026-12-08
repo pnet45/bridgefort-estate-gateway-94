@@ -25,7 +25,7 @@ type EmailAccount = 'resend' | 'gmail';
 const ACTIVE_MAILBOX_KEY = 'admin_email_active_mailbox';
 
 export default function AdminEmailCenter() {
-  const { user, hasMailboxAccess, hasPermission } = useAuth();
+  const { user, hasMailboxAccess } = useAuth();
   const { sentEmails, inboxMessages, contacts, loading, sending, sendEmail, replyToMessage, deleteEmailLog, deleteMessage, refreshAll } = useEmail();
   const [activeFolder, setActiveFolder] = useState<EmailFolder>('inbox');
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,14 +65,14 @@ export default function AdminEmailCenter() {
   }, [user]);
   const selectMailbox = useCallback((mailboxEmail: string) => { setActiveMailbox(mailboxEmail); localStorage.setItem(ACTIVE_MAILBOX_KEY, mailboxEmail); setShowEmailLogin(false); setSelectedEmailId(null); setCheckedIds(new Set()); setSearchTerm(''); }, []);
   const connectGmail = async (mailboxEmail: string) => {
-    const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed && !hasPermission('admin:all')) { toast.error('You do not have permission to connect this mailbox.'); return; }
+    const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
     setConnectingEmail(mailboxEmail); try { const { data, error } = await supabase.functions.invoke('gmail-oauth-start', { body: { mailboxEmail } }); if (error || !data?.url) throw new Error(error?.message || 'Could not start Gmail connection'); window.location.href = data.url; } catch (e: any) { toast.error(e.message || 'Could not start Gmail connection'); setConnectingEmail(null); }
   };
   const disconnectGmail = async (mailboxEmail: string) => {
     setDisconnectingEmail(mailboxEmail); try { const { error } = await supabase.functions.invoke('gmail-oauth-disconnect', { body: { mailboxEmail } }); if (error) throw error; toast.success(`Signed out of ${mailboxEmail}`); if (activeMailbox === mailboxEmail) { setActiveMailbox(null); localStorage.removeItem(ACTIVE_MAILBOX_KEY); setShowEmailLogin(true); } fetchAvailableMailboxes(); } catch (e: any) { toast.error(e.message || 'Could not disconnect this account'); } finally { setDisconnectingEmail(null); }
   };
   const syncGmailNow = async (mailboxEmail: string) => {
-    const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed && !hasPermission('admin:all')) { toast.error('You do not have permission to sync this mailbox.'); return; }
+    const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
     setSyncingGmail(true); try { const { data, error } = await supabase.functions.invoke('gmail-sync-to-db', { body: { maxPerLabel: 25, mailboxEmail } }); if (error) throw error; if (data?.scopeRestricted) toast.error('Gmail has limited access. Reconnect for full mail sync.'); else toast.success(`Synced ${data?.synced ?? 0} Gmail messages`); fetchAllAdminEmails(); } catch (e: any) { toast.error(e.message || 'Gmail sync failed'); } finally { setSyncingGmail(false); }
   };
   useEffect(() => {

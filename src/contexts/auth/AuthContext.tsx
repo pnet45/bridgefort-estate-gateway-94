@@ -152,11 +152,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!user || !mailboxEmail) return false;
     const normalizedEmail = mailboxEmail.trim().toLowerCase();
     if (!normalizedEmail) return false;
-    if (hasPermission(permissions, 'admin:all')) return true;
-    if (!hasPermission(permissions, 'mailbox:read')) return false;
-    const { data, error } = await supabase.from('admin_mailboxes').select('id').eq('user_id', user.id).eq('mailbox_provider', provider).ilike('mailbox_email', normalizedEmail).maybeSingle();
-    if (error) { console.error('Mailbox access lookup failed:', error); return false; }
-    return !!data;
+    if (!hasPermission(permissions, 'mailbox:read') && !hasPermission(permissions, 'mailbox:write') && !hasPermission(permissions, 'admin:all')) return false;
+    const { data: assignment, error: assignmentError } = await supabase
+      .from('admin_mailboxes')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('mailbox_provider', provider)
+      .eq('status', 'active')
+      .ilike('mailbox_email', normalizedEmail)
+      .maybeSingle();
+    if (assignmentError || !assignment) return false;
+    const { data, error } = await supabase.rpc('user_mailbox_access', {
+      _user_id: user.id,
+      _mailbox_email: normalizedEmail,
+      _provider: provider,
+    });
+    if (error) { console.error('Mailbox access check failed:', error); return false; }
+    return data === true;
   };
 
   const value: AuthContextType = {

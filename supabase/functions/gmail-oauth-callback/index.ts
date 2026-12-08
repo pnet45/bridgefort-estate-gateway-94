@@ -46,13 +46,12 @@ Deno.serve(async (req) => {
     });
     if (accessError || !access) return redirect(appUrl, { gmail_error: "mailbox_not_authorized" });
 
-    // A company mailbox can be assigned to several administrators. Google
-    // identities are therefore collected from every active Gmail assignment
-    // for this mailbox, rather than only from the administrator who clicked
-    // Connect. This also supports global/department-level mailbox access.
+    // Bind this OAuth flow only to the requesting administrator's own active
+    // assignment and Google identity allow-list.
     const { data: assignments, error: mailboxError } = await svc
       .from("admin_mailboxes")
       .select("id, user_id, provider_account_id")
+      .eq("user_id", oauthState.requested_by)
       .ilike("mailbox_email", mailboxEmail)
       .ilike("mailbox_provider", "gmail")
       .eq("status", "active");
@@ -84,11 +83,10 @@ Deno.serve(async (req) => {
       return redirect(appUrl, { gmail_error: "google_account_not_assigned", gmail_attempted_email: googleEmail });
     }
 
-    // Bind the token to an assignment that explicitly contains the Google
-    // identity. If multiple admins share that identity, the first matching
-    // active assignment is sufficient because access is mailbox-scoped.
+    // Persist the token against the requesting user's assignment only.
     const matchingAssignment = assignedByMailbox.find((row) => row.accounts.includes(googleEmail));
-    const mailboxId = matchingAssignment?.id || assignments[0].id;
+    if (!matchingAssignment) return redirect(appUrl, { gmail_error: "google_account_not_assigned" });
+    const mailboxId = matchingAssignment.id;
 
     const { data: existingRows, error: existingError } = await svc
       .from("gmail_oauth_tokens")

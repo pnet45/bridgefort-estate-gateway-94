@@ -38,6 +38,8 @@ serve(async (req) => {
     const isTrustedMachineCaller = token === serviceKey;
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
+    let googleAccountEmail: string | undefined;
+    let googleMailboxId: string | undefined;
     if (!isTrustedMachineCaller) {
       const authed = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
       const { data: userData, error: userError } = await authed.auth.getUser(token);
@@ -48,11 +50,35 @@ serve(async (req) => {
 
       if (!mailboxEmail) {
         const { data: connectedGmail } = await svc.from("gmail_oauth_tokens").select("email").eq("connected_by", userData.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
-        mailboxEmail = connectedGmail?.email || "admin@pwanbridgefort.ng";
+        mailboxEmail = connectedGmail?.email;
       }
+      if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       const { data: isAuthorizedMailbox, error: mailboxError } = await svc.rpc("user_mailbox_access", { _user_id: userData.user.id, _mailbox_email: mailboxEmail, _provider: "gmail" });
       if (mailboxError || !isAuthorizedMailbox) return new Response(JSON.stringify({ error: "Forbidden: mailbox access denied" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+      const { data: assignments, error: assignmentError } = await svc.from("admin_mailboxes")
+        .select("id,provider_account_id")
+        .eq("user_id", userData.user.id)
+        .eq("mailbox_email", mailboxEmail.trim().toLowerCase())
+        .eq("mailbox_provider", "gmail")
+        .eq("status", "active");
+      if (assignmentError) throw assignmentError;
+      const assignmentIds = (assignments || []).map((row: any) => row.id);
+      const allowedAccounts = [...new Set((assignments || []).flatMap((row: any) => String(row.provider_account_id || "").split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean)))];
+      if (!assignmentIds.length || !allowedAccounts.length) return new Response(JSON.stringify({ error: "No active individual mailbox assignment or Google identity is configured" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+      const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
+        .select("mailbox_id,google_account_email")
+        .eq("email", mailboxEmail.trim().toLowerCase())
+        .eq("is_active", true)
+        .in("mailbox_id", assignmentIds)
+        .order("updated_at", { ascending: false });
+      if (tokenError) throw tokenError;
+      const selectedToken = (activeTokens || []).find((row: any) => allowedAccounts.includes(String(row.google_account_email || "").toLowerCase()));
+      googleAccountEmail = selectedToken?.google_account_email;
+      googleMailboxId = selectedToken?.mailbox_id;
+      if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -64,12 +90,12 @@ serve(async (req) => {
 
     for (const source of SYNC_SOURCES) {
       try {
-        const list = await gmailFetch(svc, mailboxEmail, source.path(maxPerLabel));
+        const list = await gmailFetch(svc, mailboxEmail, source.path(maxPerLabel), {}, googleAccountEmail, googleMailboxId);
         const ids: { id: string }[] = list.messages || [];
 
         for (const { id } of ids) {
           try {
-            const full = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${id}?format=full`);
+            const full = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId);
             const parsed = parseMessage(full);
             const labels = parsed.labelIds || [];
             const folder = source.name === "ARCHIVE" ? "archive" : gmailLabelsToFolder(labels);

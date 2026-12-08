@@ -47,12 +47,12 @@ serve(async (req) => {
     if (accessError) throw new Error(`Mailbox access check failed: ${accessError.message}`);
     if (!access) return json({ error: "Forbidden: mailbox access denied" }, 403);
 
-    // A mailbox may be assigned to more than one administrator. Resolve ALL
-    // active Gmail assignments for the selected mailbox instead of using
-    // maybeSingle() on one administrator's row.
+    // Resolve only this administrator's active assignment. Google identities
+    // configured on another person's assignment are not transferable.
     const { data: assignments, error: mailboxError } = await svc
       .from("admin_mailboxes")
       .select("id, user_id, mailbox_email, mailbox_provider, provider_account_id, status")
+      .eq("user_id", userData.user.id)
       .ilike("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
       .eq("status", "active");

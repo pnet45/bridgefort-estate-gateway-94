@@ -63,6 +63,8 @@ function buildMimeMessage({
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  let svc: any = null;
+  let gmailDeliveryEventId: string | null = null;
   try {
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) throw Object.assign(new Error("Unauthorized"), { status: 401 });
@@ -75,7 +77,7 @@ Deno.serve(async (req) => {
     const { data: ud, error: ue } = await userClient.auth.getUser(token);
     if (ue || !ud?.user) throw Object.assign(new Error("Unauthorized"), { status: 401 });
 
-    const svc = createClient(url, service);
+    svc = createClient(url, service);
     const body = await req.json();
     const action = String(body?.action || "");
     const allowed = new Set(["list-labels","list-messages","get-message","get-attachment","modify-message","trash-message","untrash-message","send-message"]);
@@ -90,33 +92,37 @@ Deno.serve(async (req) => {
     if (ae || !access) throw Object.assign(new Error("Forbidden: mailbox access denied"), { status: 403 });
 
     const { data: mb, error: me } = await svc.from("admin_mailboxes")
-      .select("provider_account_id")
+      .select("id, provider_account_id")
+      .eq("user_id", ud.user.id)
       .eq("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
       .eq("status", "active");
     if (me) throw me;
+    if (!mb?.length) throw Object.assign(new Error("No active individual mailbox assignment found"), { status: 403 });
 
     const allowedGoogle = [...new Set((mb || []).flatMap((x: any) => assigned(x.provider_account_id)))];
     const requested = String(body?.googleAccountEmail || "").trim().toLowerCase();
     const { data: tokens, error: te } = await svc.from("gmail_oauth_tokens")
-      .select("google_account_email,is_active,updated_at")
+      .select("mailbox_id,google_account_email,is_active,updated_at")
       .eq("email", mailboxEmail)
+      .in("mailbox_id", (mb || []).map((x: any) => x.id))
       .eq("is_active", true)
       .order("updated_at", { ascending: false });
     if (te) throw te;
 
-    const usable = (tokens || []).filter((t: any) => allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
-    const googleAccountEmail = requested || String(usable[0]?.google_account_email || "").toLowerCase();
-    if (!googleAccountEmail || !allowedGoogle.includes(googleAccountEmail) ||
-        !usable.some((t: any) => String(t.google_account_email || "").toLowerCase() === googleAccountEmail)) {
+    const assignmentIds = new Set((mb || []).map((x: any) => x.id));
+    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
+    const selectedToken = usable.find((t: any) => !requested || String(t.google_account_email || "").toLowerCase() === requested);
+    const googleAccountEmail = requested || String(selectedToken?.google_account_email || "").toLowerCase();
+    const googleMailboxId = selectedToken?.mailbox_id;
+    if (!googleAccountEmail || !googleMailboxId || !allowedGoogle.includes(googleAccountEmail)) {
       throw Object.assign(new Error("No active authorized Google account is connected to this mailbox"), { status: 403 });
     }
 
     let data: any;
-    let gmailDeliveryEventId: string | null = null;
     switch (action) {
       case "list-labels":
-        data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail)).labels || [];
+        data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail, googleMailboxId)).labels || [];
         break;
       case "list-messages": {
         const max = Math.min(Number(body.maxResults) || 25, 100);
@@ -125,11 +131,11 @@ Deno.serve(async (req) => {
         else if (body.labelIds) p.append("labelIds", String(body.labelIds));
         if (body.q) p.set("q", String(body.q));
         if (body.pageToken) p.set("pageToken", String(body.pageToken));
-        const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail);
+        const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail, googleMailboxId);
         const messages = await Promise.all((list.messages || []).map(async (m: any) => {
           const meta = await gmailFetch(svc, mailboxEmail,
             `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date`,
-            {}, googleAccountEmail);
+            {}, googleAccountEmail, googleMailboxId);
           const h: Record<string,string> = {};
           (meta.payload?.headers || []).forEach((x:any) => h[x.name.toLowerCase()] = x.value);
           return {
@@ -146,22 +152,22 @@ Deno.serve(async (req) => {
       }
       case "get-message":
         if (!body.messageId) throw new Error("messageId required");
-        data = parseMessage(await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}?format=full`, {}, googleAccountEmail));
+        data = parseMessage(await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}?format=full`, {}, googleAccountEmail, googleMailboxId));
         break;
       case "get-attachment": {
         if (!body.messageId || !body.attachmentId) throw new Error("messageId and attachmentId required");
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/attachments/${body.attachmentId}`, {}, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/attachments/${body.attachmentId}`, {}, googleAccountEmail, googleMailboxId);
         break;
       }
       case "modify-message":
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/modify`,
-          { method: "POST", body: JSON.stringify({ addLabelIds: body.addLabelIds || [], removeLabelIds: body.removeLabelIds || [] }) }, googleAccountEmail);
+          { method: "POST", body: JSON.stringify({ addLabelIds: body.addLabelIds || [], removeLabelIds: body.removeLabelIds || [] }) }, googleAccountEmail, googleMailboxId);
         break;
       case "trash-message":
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
         break;
       case "untrash-message":
-        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail);
+        data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
         break;
       case "send-message": {
         if (!body.to || !body.subject || !body.html) throw new Error("to, subject, html required");
@@ -209,7 +215,7 @@ Deno.serve(async (req) => {
 
         try {
           data = await gmailFetch(svc, mailboxEmail, "/users/me/messages/send",
-            { method: "POST", body: JSON.stringify({ raw }) }, googleAccountEmail);
+            { method: "POST", body: JSON.stringify({ raw }) }, googleAccountEmail, googleMailboxId);
 
           if (!data?.id) throw new Error("Gmail accepted the request without returning a message ID");
 
@@ -253,7 +259,7 @@ Deno.serve(async (req) => {
       status: 200, headers: { ...cors, "Content-Type": "application/json" }
     });
   } catch (e: any) {
-    if (gmailDeliveryEventId) {
+    if (gmailDeliveryEventId && svc) {
       const msg = e?.message || String(e);
       await svc.from("email_delivery_events").update({
         status: "failed",
