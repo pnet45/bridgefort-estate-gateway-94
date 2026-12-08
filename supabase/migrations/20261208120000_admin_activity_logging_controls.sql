@@ -13,7 +13,13 @@ alter table public.admin_activity_log_settings enable row level security;
 drop policy if exists admin_activity_log_settings_read on public.admin_activity_log_settings;
 create policy admin_activity_log_settings_read
 on public.admin_activity_log_settings for select to authenticated
-using (public.is_global_admin(auth.uid()) or public.admin_has_permission('admin:view_activity'));
+using (
+  public.is_global_admin(auth.uid())
+  or public.admin_has_permission('admin:view_activity')
+  or public.admin_has_permission('admin:view_dashboard')
+  or public.admin_has_permission('admin:view_crm')
+  or public.admin_has_permission('admin:view_email_center')
+);
 drop policy if exists admin_activity_log_settings_manage on public.admin_activity_log_settings;
 create policy admin_activity_log_settings_manage
 on public.admin_activity_log_settings for update to authenticated
