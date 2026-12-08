@@ -1,0 +1,52 @@
+name: Admin Console Upgrade PostgreSQL Tests
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/2026120812*.sql'
+      - 'supabase/migrations/2026120813*.sql'
+      - 'supabase/tests/admin-console-upgrade-*.sql'
+      - '.github/workflows/admin-console-upgrade-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/2026120812*.sql'
+      - 'supabase/migrations/2026120813*.sql'
+      - 'supabase/tests/admin-console-upgrade-*.sql'
+      - '.github/workflows/admin-console-upgrade-postgres.yml'
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: bridgefort_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pgcrypto
+        run: psql -v ON_ERROR_STOP=1 -c 'create extension if not exists pgcrypto;'
+      - name: Build isolated schema fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin-console-upgrade-fixture.sql
+      - name: Apply activity logging migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208120000_admin_activity_logging_controls.sql
+      - name: Apply CRM sorting migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208123000_crm_lead_sorting.sql
+      - name: Apply email trash retention migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208130000_email_trash_30_day_retention.sql
+      - name: Verify behaviour
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin-console-upgrade-behavior.sql
