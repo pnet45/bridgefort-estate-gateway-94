@@ -24,7 +24,7 @@ grant select on public.admin_activity_log_settings to authenticated;
 grant update (enabled, updated_by, updated_at) on public.admin_activity_log_settings to authenticated;
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+-- Preserve existing private-schema usage grants; only the new functions are revoked below.
 
 create or replace function private.log_activity_logging_setting_change()
 returns trigger
