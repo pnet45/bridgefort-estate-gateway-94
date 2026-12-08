@@ -43,7 +43,51 @@ begin
   insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
   values (u_global, 'finance@bridgeforthomes.com', 'gmail');
 
-  raise notice 'PASS: direct assignment, role-only denial, out-of-matrix denial, trigger rejection, global-admin exception';
+  -- admin role permits five individually assigned mailboxes, but not a sixth.
+  for n in 1..5 loop
+    insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+    values ('10000000-0000-0000-0000-000000000006',
+      format('admin-limit-%s@bridgeforthomes.com', n), 'gmail');
+  end loop;
+  begin
+    insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+    values ('10000000-0000-0000-0000-000000000006',
+      'admin-limit-six@bridgeforthomes.com', 'gmail');
+    raise exception 'FAIL: admin mailbox ceiling did not reject assignment six';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  -- admin_dir permits twelve individually assigned mailboxes, but not thirteen.
+  for n in 1..12 loop
+    insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+    values ('10000000-0000-0000-0000-000000000007',
+      format('director-limit-%s@bridgeforthomes.com', n), 'gmail');
+  end loop;
+  begin
+    insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+    values ('10000000-0000-0000-0000-000000000007',
+      'director-limit-thirteen@bridgeforthomes.com', 'gmail');
+    raise exception 'FAIL: admin_dir mailbox ceiling did not reject assignment thirteen';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  -- Granting admin to a user already above the five-mailbox ceiling is rejected.
+  for n in 1..6 loop
+    insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
+    values ('10000000-0000-0000-0000-000000000008',
+      format('preexisting-%s@bridgeforthomes.com', n), 'gmail');
+  end loop;
+  begin
+    insert into public.admin_roles(user_id, role_name)
+    values ('10000000-0000-0000-0000-000000000008', 'admin');
+    raise exception 'FAIL: special role grant did not enforce existing assignment ceiling';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  raise notice 'PASS: direct assignment, role-only denial, out-of-matrix denial, trigger rejection, global-admin exception, admin=5 ceiling, admin_dir=12 ceiling, role-grant ceiling';
 end $$;
 
 \i supabase/tests/departmental_mailbox_approval_assertions.sql
