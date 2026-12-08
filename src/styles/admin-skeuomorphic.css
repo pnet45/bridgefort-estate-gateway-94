@@ -140,8 +140,12 @@
   max-width: 100% !important; box-sizing: border-box !important;
 }
 .email-reading-pane .email-html-content table {
-  display: block; width: 100% !important; max-width: 100% !important;
-  overflow-x: auto; table-layout: fixed;
+  display: table; width: 100% !important; max-width: 100% !important;
+  table-layout: fixed; border-collapse: collapse;
+}
+.email-reading-pane .email-html-content td,
+.email-reading-pane .email-html-content th {
+  overflow-wrap: anywhere !important; word-break: break-word !important;
 }
 .email-reading-pane .email-html-content img,
 .email-reading-pane .email-html-content svg {
