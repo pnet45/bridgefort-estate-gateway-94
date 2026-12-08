@@ -148,12 +148,12 @@ declare
     'crm_activities','crm_automation_campaigns','pending_admin_requests',
     'applications','bh_property_sales','bh_subscriptions','bmc_agreement_acceptances',
     'bmc_division_commissions','bmc_division_referral_attributions','bmc_division_referral_codes',
-    'bmc_identity_kyc','bmc_partner_divisions','client_allocations','content_items','estate',
-    'estate_doc_pricing','estate_documentation_payments','estate_other_payments','estate_subscriptions',
+    'bmc_identity_kyc','bmc_partner_divisions','client_allocations','content_items','profiles','users','user_roles','roles','permissions','estate',
+    'estate_doc_pricing','estate_documentation_payments','estate_other_payments','estate_subscriptions','bh_subscription_payments',
     'documentation_types','email_campaigns','email_delivery_events','email_templates','gallery_media_items',
     'hero_slides','hidden_properties','hr_daily_reports','hr_job_descriptions','hr_staff_directory',
     'hr_tasks','inspection_bookings','listings','mlm_commissions','mlm_packages','orders',
-    'payment_requests','payments','posts','property_reviews','transaction_document_templates',
+    'payment_requests','payments','payment_transactions','posts','property_reviews','transaction_document_templates',
     'transaction_documents','training_events','training_registrations','travel_bookings',
     'withdrawal_requests','notifications'
   ];
