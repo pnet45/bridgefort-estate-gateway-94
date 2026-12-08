@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { format } from 'date-fns';
@@ -112,6 +114,9 @@ const PAGE_SIZE = 20;
 
 const AdminActivityLogs: React.FC = () => {
   const { user } = useAuth();
+  const { isGlobalAdmin } = useIsGlobalAdmin();
+  const [loggingEnabled, setLoggingEnabled] = useState(true);
+  const [savingLoggingSetting, setSavingLoggingSetting] = useState(false);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
@@ -139,6 +144,31 @@ const AdminActivityLogs: React.FC = () => {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, actionTypeFilter, entityTypeFilter, dateFrom, dateTo, sortOrder]);
+
+  useEffect(() => {
+    if (!isGlobalAdmin) return;
+    let active = true;
+    supabase.from('admin_activity_log_settings').select('enabled').eq('id', true).maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error && data) setLoggingEnabled(Boolean(data.enabled));
+      });
+    return () => { active = false; };
+  }, [isGlobalAdmin]);
+
+  const handleLoggingToggle = async (enabled: boolean) => {
+    setSavingLoggingSetting(true);
+    try {
+      const { error } = await supabase.from('admin_activity_log_settings')
+        .update({ enabled, updated_by: user?.id || null, updated_at: new Date().toISOString() })
+        .eq('id', true);
+      if (error) throw error;
+      setLoggingEnabled(enabled);
+    } catch (error) {
+      console.error('Unable to update activity logging setting:', error);
+    } finally {
+      setSavingLoggingSetting(false);
+    }
+  };
 
   // Populate filter dropdowns from whatever values actually exist in the table
   useEffect(() => {
@@ -249,6 +279,12 @@ const AdminActivityLogs: React.FC = () => {
         </div>
         <h2 className="text-xl font-semibold text-white">Activity Logs</h2>
         <span className="text-sm text-slate-400 ml-auto">{totalCount} total</span>
+        {isGlobalAdmin && (
+          <label className="flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-700/50 px-3 py-2 text-xs text-slate-200">
+            <span>{loggingEnabled ? 'Activity logging on' : 'Activity logging off'}</span>
+            <Switch checked={loggingEnabled} disabled={savingLoggingSetting} onCheckedChange={handleLoggingToggle} aria-label="Enable administrative activity logging" />
+          </label>
+        )}
       </div>
 
       {/* Filters */}
