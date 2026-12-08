@@ -99,6 +99,9 @@ export const logAdminActivity = async (
 ) => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
+  const { data: settings, error: settingsError } = await supabase
+    .from('admin_activity_log_settings').select('enabled').eq('id', true).maybeSingle();
+  if (!settingsError && settings?.enabled === false) return;
 
   await supabase.from('admin_activity_logs').insert({
     admin_id: user.id,
