@@ -111,7 +111,7 @@ declare
     'admin_shared_files','admin_tasks','admin_mailboxes','admin_role_mailbox_access',
     'email_logs','contact_messages','crm_leads','crm_follow_ups','crm_lead_activities',
     'crm_activities','crm_automation_campaigns','pending_admin_requests',
-    'admin_activity_logs','applications','bh_property_sales','bh_subscriptions','bmc_agreement_acceptances',
+    'applications','bh_property_sales','bh_subscriptions','bmc_agreement_acceptances',
     'bmc_division_commissions','bmc_division_referral_attributions','bmc_division_referral_codes',
     'bmc_identity_kyc','bmc_partner_divisions','client_allocations','content_items','estate',
     'estate_doc_pricing','estate_documentation_payments','estate_other_payments','estate_subscriptions',
