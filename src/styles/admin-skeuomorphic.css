@@ -155,3 +155,17 @@
 .email-reading-pane .email-html-content code {
   white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: break-word !important;
 }
+
+.admin-theme-light .admin-dashboard-stat-card {
+  background: linear-gradient(145deg, #ffffff, #e9edf5) !important;
+  border-color: rgba(91,42,134,.20) !important;
+}
+.admin-theme-light .admin-dashboard-stat-card .text-white {
+  color: #172033 !important;
+}
+.admin-theme-light .admin-dashboard-stat-card .text-slate-400 {
+  color: #64748b !important;
+}
+.admin-theme-light .admin-dashboard-stat-card .rounded-lg {
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.9), 2px 3px 7px rgba(31,41,55,.10);
+}
