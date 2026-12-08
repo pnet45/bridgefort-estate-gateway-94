@@ -31,7 +31,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, private, auth
-as $
+as $activity$
 declare actor_id uuid := auth.uid();
 begin
   if actor_id is not null and old.enabled is distinct from new.enabled then
@@ -48,7 +48,7 @@ begin
   end if;
   return new;
 end;
-$;
+$activity$;
 revoke all on function private.log_activity_logging_setting_change() from public, anon, authenticated;
 drop trigger if exists log_activity_logging_setting_change on public.admin_activity_log_settings;
 create trigger log_activity_logging_setting_change
