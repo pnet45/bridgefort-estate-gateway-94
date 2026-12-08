@@ -15,7 +15,7 @@ alter table public.contact_messages
 alter table public.email_logs
   drop constraint if exists email_logs_folder_check;
 alter table public.email_logs
-  add constraint email_logs_folder_check check (folder in ('sent','trash'));
+  add constraint email_logs_folder_check check (folder in ('sent','archive','trash'));
 alter table public.contact_messages
   drop constraint if exists contact_messages_folder_check;
 alter table public.contact_messages
