@@ -230,7 +230,7 @@ const AdminDashboardStats = () => {
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-3 md:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
       {statCards.map((stat) => (
         <Card key={stat.title} className={`admin-dashboard-stat-card border ${stat.color} bg-slate-800/50`}>
           <CardContent className="p-2.5 sm:p-4 lg:p-6">
