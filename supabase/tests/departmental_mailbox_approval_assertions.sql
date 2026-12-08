@@ -6,6 +6,8 @@ do $$
 declare
   access_definition text;
   assignment_definition text;
+  special_ceiling_definition text;
+  role_ceiling_definition text;
   mailbox_list_definition text;
   trigger_exists boolean;
   update_policy_qual text;
@@ -50,6 +52,44 @@ begin
   if assignment_definition not ilike '%role_default_mailboxes%'
      or assignment_definition not ilike '%outside the approved departmental mailbox matrix%' then
     raise exception 'Active departmental assignments must be limited by the department matrix';
+  end if;
+
+  select pg_get_functiondef(
+    'public.enforce_special_role_mailbox_ceiling()'::regprocedure
+  ) into special_ceiling_definition;
+
+  if special_ceiling_definition not ilike '%when ''admin'' then 5%'
+     or special_ceiling_definition not ilike '%when ''admin_dir'' then 12%'
+     or special_ceiling_definition not ilike '%pg_advisory_xact_lock%'
+     or special_ceiling_definition not ilike '%active_assignments >= mailbox_ceiling%' then
+    raise exception 'Special role mailbox ceilings or concurrency protection are missing';
+  end if;
+
+  select pg_get_functiondef(
+    'public.enforce_special_role_ceiling_on_role_change()'::regprocedure
+  ) into role_ceiling_definition;
+
+  if role_ceiling_definition not ilike '%active_assignments > mailbox_ceiling%'
+     or role_ceiling_definition not ilike '%pg_advisory_xact_lock%' then
+    raise exception 'Special role grants must validate existing mailbox assignments';
+  end if;
+
+  if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='admin_mailboxes'
+      and t.tgname='enforce_special_role_mailbox_ceiling'
+      and not t.tgisinternal
+  ) or not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid=t.tgrelid
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='admin_roles'
+      and t.tgname='enforce_special_role_ceiling_on_role_change'
+      and not t.tgisinternal
+  ) then
+    raise exception 'Special role mailbox ceiling triggers are missing';
   end if;
 
   select exists (
