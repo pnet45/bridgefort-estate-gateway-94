@@ -63,11 +63,15 @@ insert into public.admin_roles(user_id, role_name) values
   ('10000000-0000-0000-0000-000000000001','admin_acct'),
   ('10000000-0000-0000-0000-000000000002','admin_acct'),
   ('10000000-0000-0000-0000-000000000003','admin_acct'),
-  ('10000000-0000-0000-0000-000000000004','admin_it'),\n  ('10000000-0000-0000-0000-000000000006','admin'),\n  ('10000000-0000-0000-0000-000000000007','admin_dir');
+  ('10000000-0000-0000-0000-000000000004','admin_it'),\n  ('10000000-0000-0000-0000-000000000006','admin'),\n  ('10000000-0000-0000-0000-000000000007','admin_dir'),
+  ('10000000-0000-0000-0000-000000000009','admin_adm');
 
 insert into public.global_admin_test_users(user_id)
 values ('10000000-0000-0000-0000-000000000005');
 
 -- Simulate an existing legacy assignment that predates the new trigger.
 insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider)
-values ('10000000-0000-0000-0000-000000000003','finance@bridgeforthomes.com','gmail');
+values ('10000000-0000-0000-0000-000000000003','dpo@bridgeforthomes.com','gmail'),
+  ('10000000-0000-0000-0000-000000000004','info@bridgeforthomes.com','gmail'),
+  ('10000000-0000-0000-0000-000000000004','qc@bridgeforthomes.com','gmail'),
+  ('10000000-0000-0000-0000-000000000009','dpo@bridgeforthomes.com','gmail');
