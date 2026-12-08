@@ -27,6 +27,7 @@ returns boolean language sql stable security definer set search_path=public
 as $$ select exists (select 1 from public.admin_permission_test_users where user_id = _user_id and permission = _permission) $$;
 
 create table public.admin_roles (
+  id uuid primary key default gen_random_uuid(),
   user_id uuid not null,
   role_name text not null,
   expires_at timestamptz
@@ -63,7 +64,9 @@ insert into public.admin_roles(user_id, role_name) values
   ('10000000-0000-0000-0000-000000000001','admin_acct'),
   ('10000000-0000-0000-0000-000000000002','admin_acct'),
   ('10000000-0000-0000-0000-000000000003','admin_acct'),
-  ('10000000-0000-0000-0000-000000000004','admin_it'),\n  ('10000000-0000-0000-0000-000000000006','admin'),\n  ('10000000-0000-0000-0000-000000000007','admin_dir'),
+  ('10000000-0000-0000-0000-000000000004','admin_it'),
+  ('10000000-0000-0000-0000-000000000006','admin'),
+  ('10000000-0000-0000-0000-000000000007','admin_dir'),
   ('10000000-0000-0000-0000-000000000009','admin_adm');
 
 insert into public.global_admin_test_users(user_id)
