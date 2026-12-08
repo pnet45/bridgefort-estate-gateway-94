@@ -106,11 +106,21 @@ do $$
 declare
   target_table text;
   targets text[] := array[
-    'admin_emails','email_logs','contact_messages','crm_leads','crm_follow_ups',
-    'crm_lead_activities','admin_roles','admin_permissions','role_permissions',
-    'role_default_mailboxes','admin_mailboxes','pending_admin_requests','estate',
-    'orders','payment_requests','travel_bookings','bmc_partner_applications',
-    'bmc_division_applications','notifications'
+    'admin_calendar_events','admin_chat_messages','admin_departments','admin_emails',
+    'admin_menu_visibility','admin_notes','admin_notices','admin_roles','admin_permissions',
+    'admin_shared_files','admin_tasks','admin_mailboxes','admin_role_mailbox_access',
+    'email_logs','contact_messages','crm_leads','crm_follow_ups','crm_lead_activities',
+    'crm_activities','crm_automation_campaigns','pending_admin_requests',
+    'admin_activity_logs','applications','bh_property_sales','bh_subscriptions','bmc_agreement_acceptances',
+    'bmc_division_commissions','bmc_division_referral_attributions','bmc_division_referral_codes',
+    'bmc_identity_kyc','bmc_partner_divisions','client_allocations','content_items','estate',
+    'estate_doc_pricing','estate_documentation_payments','estate_other_payments','estate_subscriptions',
+    'documentation_types','email_campaigns','email_delivery_events','email_templates','gallery_media_items',
+    'hero_slides','hidden_properties','hr_daily_reports','hr_job_descriptions','hr_staff_directory',
+    'hr_tasks','inspection_bookings','listings','mlm_commissions','mlm_packages','orders',
+    'payment_requests','payments','posts','property_reviews','transaction_document_templates',
+    'transaction_documents','training_events','training_registrations','travel_bookings',
+    'withdrawal_requests','notifications'
   ];
 begin
   foreach target_table in array targets loop
