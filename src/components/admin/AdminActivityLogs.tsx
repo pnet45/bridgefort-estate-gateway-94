@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { format } from 'date-fns';
@@ -67,6 +69,14 @@ const getActionIcon = (actionType: string) => {
       return <Edit className="h-4 w-4" />;
     case 'create':
       return <Plus className="h-4 w-4" />;
+    case 'admin_insert':
+    case 'activity_logging_enabled':
+      return <Plus className="h-4 w-4" />;
+    case 'admin_delete':
+    case 'activity_logging_disabled':
+      return <Trash2 className="h-4 w-4" />;
+    case 'admin_update':
+      return <Edit className="h-4 w-4" />;
     case 'post_created':
     case 'post_updated':
       return <FileText className="h-4 w-4" />;
@@ -76,13 +86,13 @@ const getActionIcon = (actionType: string) => {
 };
 
 const getActionColor = (actionType: string) => {
-  if (actionType.includes('deleted') || actionType.includes('rejected')) {
+  if (actionType.includes('deleted') || actionType.includes('rejected') || actionType === 'admin_delete' || actionType === 'activity_logging_disabled') {
     return 'text-red-400 bg-red-900/20';
   }
-  if (actionType.includes('created') || actionType.includes('approved')) {
+  if (actionType.includes('created') || actionType.includes('approved') || actionType === 'admin_insert' || actionType === 'activity_logging_enabled') {
     return 'text-green-400 bg-green-900/20';
   }
-  if (actionType.includes('updated') || actionType.includes('sent')) {
+  if (actionType.includes('updated') || actionType.includes('sent') || actionType === 'admin_update') {
     return 'text-blue-400 bg-blue-900/20';
   }
   return 'text-slate-400 bg-slate-700/50';
@@ -97,6 +107,9 @@ export const logAdminActivity = async (
 ) => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
+  const { data: settings, error: settingsError } = await supabase
+    .from('admin_activity_log_settings').select('enabled').eq('id', true).maybeSingle();
+  if (!settingsError && settings?.enabled === false) return;
 
   await supabase.from('admin_activity_logs').insert({
     admin_id: user.id,
@@ -112,6 +125,9 @@ const PAGE_SIZE = 20;
 
 const AdminActivityLogs: React.FC = () => {
   const { user } = useAuth();
+  const { isGlobalAdmin } = useIsGlobalAdmin();
+  const [loggingEnabled, setLoggingEnabled] = useState(true);
+  const [savingLoggingSetting, setSavingLoggingSetting] = useState(false);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
@@ -139,6 +155,31 @@ const AdminActivityLogs: React.FC = () => {
   useEffect(() => {
     setPage(1);
   }, [debouncedSearch, actionTypeFilter, entityTypeFilter, dateFrom, dateTo, sortOrder]);
+
+  useEffect(() => {
+    if (!isGlobalAdmin) return;
+    let active = true;
+    supabase.from('admin_activity_log_settings').select('enabled').eq('id', true).maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error && data) setLoggingEnabled(Boolean(data.enabled));
+      });
+    return () => { active = false; };
+  }, [isGlobalAdmin]);
+
+  const handleLoggingToggle = async (enabled: boolean) => {
+    setSavingLoggingSetting(true);
+    try {
+      const { error } = await supabase.from('admin_activity_log_settings')
+        .update({ enabled, updated_by: user?.id || null, updated_at: new Date().toISOString() })
+        .eq('id', true);
+      if (error) throw error;
+      setLoggingEnabled(enabled);
+    } catch (error) {
+      console.error('Unable to update activity logging setting:', error);
+    } finally {
+      setSavingLoggingSetting(false);
+    }
+  };
 
   // Populate filter dropdowns from whatever values actually exist in the table
   useEffect(() => {
@@ -249,6 +290,12 @@ const AdminActivityLogs: React.FC = () => {
         </div>
         <h2 className="text-xl font-semibold text-white">Activity Logs</h2>
         <span className="text-sm text-slate-400 ml-auto">{totalCount} total</span>
+        {isGlobalAdmin && (
+          <label className="flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-700/50 px-3 py-2 text-xs text-slate-200">
+            <span>{loggingEnabled ? 'Activity logging on' : 'Activity logging off'}</span>
+            <Switch checked={loggingEnabled} disabled={savingLoggingSetting} onCheckedChange={handleLoggingToggle} aria-label="Enable administrative activity logging" />
+          </label>
+        )}
       </div>
 
       {/* Filters */}
@@ -359,8 +406,13 @@ const AdminActivityLogs: React.FC = () => {
                     </div>
                     {log.entity_type && (
                       <span className="inline-block mt-1 px-2 py-0.5 bg-slate-600/50 text-slate-300 text-xs rounded">
-                        {log.entity_type}
+                        {log.entity_type}{log.entity_id ? ` · ${log.entity_id.slice(0, 8)}` : ''}
                       </span>
+                    )}
+                    {Array.isArray(log.metadata?.changed_fields) && log.metadata.changed_fields.length > 0 && (
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                        Changed: {log.metadata.changed_fields.join(', ')}
+                      </p>
                     )}
                   </div>
                 </div>

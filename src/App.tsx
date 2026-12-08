@@ -102,7 +102,7 @@ const queryClient = new QueryClient({
       // Native file pickers temporarily background mobile browsers. Avoid a global refetch on return.
       // Targeted mutations and Realtime invalidations refresh only changed records.
       refetchOnWindowFocus: false,
-      refetchOnReconnect: true,
+      refetchOnReconnect: false,
       refetchOnMount: true,
       placeholderData: (previousData) => previousData,
       retry: 1,

@@ -13,8 +13,12 @@ export const logAdminActivity = async (params: {
 }) => {
   try {
     const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data: settings, error: settingsError } = await supabase
+      .from('admin_activity_log_settings').select('enabled').eq('id', true).maybeSingle();
+    if (!settingsError && settings && settings.enabled === false) return;
     await supabase.from('admin_activity_logs').insert({
-      admin_id: user?.id || null,
+      admin_id: user.id,
       action_type: params.actionType,
       action_description: params.actionDescription,
       entity_type: params.entityType || null,

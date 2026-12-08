@@ -15,7 +15,7 @@ import { toast } from '@/hooks/use-toast';
 import {
   Plus, Search, Phone, Mail, User, Calendar, Clock,
   MessageSquare, Trash2, Pencil, CheckCircle, Filter,
-  PhoneCall, MailPlus, Users as UsersIcon, TrendingUp, Download, Target, CircleDollarSign, ChevronLeft, ChevronRight, Upload
+  PhoneCall, MailPlus, Users as UsersIcon, TrendingUp, Download, Target, CircleDollarSign, ChevronLeft, ChevronRight, Upload, ArrowUpDown
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -158,6 +158,8 @@ const AdminCRMLeads: React.FC = () => {
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<'created_at' | 'name' | 'last_contacted_at' | 'email'>('created_at');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -203,6 +205,8 @@ const AdminCRMLeads: React.FC = () => {
       p_overdue_only: overdueOnly,
       p_page: currentPage,
       p_page_size: pageSize,
+      p_sort_by: sortBy,
+      p_sort_direction: sortDirection,
     });
     if (error) {
       toast({ title: 'Unable to load CRM leads', description: error.message, variant: 'destructive' });
@@ -221,7 +225,7 @@ const AdminCRMLeads: React.FC = () => {
     setTotalCount(Number(response?.total_count || 0));
     setStats(response?.metrics || EMPTY_CRM_METRICS);
     setLoading(false);
-  }, [searchTerm, statusFilter, assigneeFilter, priorityFilter, sourceFilter, overdueOnly, currentPage, pageSize]);
+  }, [searchTerm, statusFilter, assigneeFilter, priorityFilter, sourceFilter, overdueOnly, currentPage, pageSize, sortBy, sortDirection]);
 
   useEffect(() => { fetchLeads(); }, [fetchLeads]);
 
@@ -425,7 +429,7 @@ const AdminCRMLeads: React.FC = () => {
     );
   };
 
-  useEffect(() => { setCurrentPage(1); }, [searchTerm, statusFilter, assigneeFilter, priorityFilter, sourceFilter, overdueOnly, pageSize]);
+  useEffect(() => { setCurrentPage(1); }, [searchTerm, statusFilter, assigneeFilter, priorityFilter, sourceFilter, overdueOnly, pageSize, sortBy, sortDirection]);
   const pageCount = Math.max(1, Math.ceil(totalCount / pageSize));
   useEffect(() => { setCurrentPage(page => Math.min(page, pageCount)); }, [pageCount]);
   const paginatedLeads = leads;
@@ -641,6 +645,18 @@ const AdminCRMLeads: React.FC = () => {
         <Select value={assigneeFilter} onValueChange={setAssigneeFilter}><SelectTrigger className="w-[160px] bg-white border-slate-200 text-slate-900"><SelectValue placeholder="Assignee" /></SelectTrigger><SelectContent><SelectItem value="all">All assignees</SelectItem><SelectItem value="unassigned">Unassigned</SelectItem>{teamMembers.map(member => <SelectItem key={member.id} value={member.id}>{[member.first_name, member.last_name].filter(Boolean).join(' ')}</SelectItem>)}</SelectContent></Select>
         <Select value={priorityFilter} onValueChange={setPriorityFilter}><SelectTrigger className="w-[130px] bg-white border-slate-200 text-slate-900"><SelectValue placeholder="Priority" /></SelectTrigger><SelectContent><SelectItem value="all">All priorities</SelectItem>{PRIORITIES.map(priority => <SelectItem key={priority} value={priority}>{priority}</SelectItem>)}</SelectContent></Select>
         <Select value={sourceFilter} onValueChange={setSourceFilter}><SelectTrigger className="w-[140px] bg-white border-slate-200 text-slate-900"><SelectValue placeholder="Source" /></SelectTrigger><SelectContent><SelectItem value="all">All sources</SelectItem>{sourceOptions.map(source => <SelectItem key={source} value={source}>{source.replace('_', ' ')}</SelectItem>)}</SelectContent></Select>
+        <Select value={sortBy} onValueChange={value => setSortBy(value as typeof sortBy)}>
+          <SelectTrigger className="w-[160px] bg-white border-slate-200 text-slate-900"><SelectValue placeholder="Sort leads" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="created_at">Date added</SelectItem>
+            <SelectItem value="name">Name</SelectItem>
+            <SelectItem value="last_contacted_at">Last contacted</SelectItem>
+            <SelectItem value="email">Email</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button type="button" variant="outline" onClick={() => setSortDirection(value => value === 'asc' ? 'desc' : 'asc')} className="gap-1 border-slate-200 text-slate-800">
+          <ArrowUpDown className="h-4 w-4" />{sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+        </Button>
         <Button variant={overdueOnly ? 'default' : 'outline'} onClick={() => setOverdueOnly(value => !value)}><Clock className="h-4 w-4 mr-1" />Overdue</Button>
         <Button onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '' }); setIsFormOpen(true); }} className="gap-1">
           <Plus className="h-4 w-4" /> Add Lead

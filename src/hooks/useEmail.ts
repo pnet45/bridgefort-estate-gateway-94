@@ -10,6 +10,8 @@ interface EmailLog {
   subject: string;
   body: string;
   status: string;
+  folder?: 'sent' | 'archive' | 'trash';
+  trashed_at?: string | null;
   sent_at: string;
   sender_id: string | null;
 }
@@ -24,6 +26,8 @@ interface ContactMessage {
   responded: boolean;
   responded_at: string | null;
   created_at: string;
+  folder?: 'inbox' | 'archive' | 'trash';
+  trashed_at?: string | null;
 }
 
 interface UserContact {
@@ -117,12 +121,12 @@ export function useEmail() {
   );
 
   const deleteEmailLog = useCallback(async (id: string) => {
-    try { await emailService.deleteEmailLog(id); setSentEmails(prev => prev.filter(email => email.id !== id)); return { success: true }; }
+    try { await emailService.deleteEmailLog(id); const trashedAt = new Date().toISOString(); setSentEmails(prev => prev.map(email => email.id === id ? { ...email, folder: 'trash', trashed_at: trashedAt } : email)); return { success: true }; }
     catch (error: any) { return { success: false, error: error.message }; }
   }, []);
 
   const deleteMessage = useCallback(async (id: string) => {
-    try { await emailService.deleteContactMessage(id); setInboxMessages(prev => prev.filter(msg => msg.id !== id)); return { success: true }; }
+    try { await emailService.deleteContactMessage(id); const trashedAt = new Date().toISOString(); setInboxMessages(prev => prev.map(msg => msg.id === id ? { ...msg, folder: 'trash', trashed_at: trashedAt } : msg)); return { success: true }; }
     catch (error: any) { return { success: false, error: error.message }; }
   }, []);
 

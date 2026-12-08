@@ -182,17 +182,16 @@ const AdminDashboardStats = () => {
         fetchMetric('contactMessages'),
       ]);
     };
-    const pollId = window.setInterval(refreshNonRealtimeMetrics, 60_000);
-    window.addEventListener('focus', refreshNonRealtimeMetrics);
+    const pollId = window.setInterval(refreshNonRealtimeMetrics, 120_000);
+    // Keep the dashboard mounted when users switch browser tabs. Realtime
+    // events and a quiet background interval refresh only metric data; focus
+    // and visibility events no longer trigger a burst of whole-dashboard reads.
     window.addEventListener('online', refreshNonRealtimeMetrics);
-    document.addEventListener('visibilitychange', refreshNonRealtimeMetrics);
 
     return () => {
       active = false;
       window.clearInterval(pollId);
-      window.removeEventListener('focus', refreshNonRealtimeMetrics);
       window.removeEventListener('online', refreshNonRealtimeMetrics);
-      document.removeEventListener('visibilitychange', refreshNonRealtimeMetrics);
       metricKeys.forEach((key) => {
         requestVersions.current[key] += 1;
       });
@@ -222,26 +221,26 @@ const AdminDashboardStats = () => {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Loading dashboard statistics">
+      <div className="grid grid-cols-3 md:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4" aria-label="Loading dashboard statistics">
         {Array.from({ length: 8 }, (_, index) => (
-          <div key={index} className="h-28 rounded-xl bg-slate-800 animate-pulse" />
+          <div key={index} className="h-20 sm:h-28 rounded-xl bg-slate-800 animate-pulse" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-3 md:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
       {statCards.map((stat) => (
-        <Card key={stat.title} className={`border ${stat.color} bg-slate-800/50`}>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between gap-3">
+        <Card key={stat.title} className={`admin-dashboard-stat-card border ${stat.color} bg-slate-800/50`}>
+          <CardContent className="p-2.5 sm:p-4 lg:p-6">
+            <div className="flex items-center justify-between gap-1.5 sm:gap-3">
               <div className="min-w-0">
-                <p className="text-sm text-slate-400">{stat.title}</p>
-                <p className="mt-1 break-words text-2xl font-bold text-white">{stat.value}</p>
+                <p className="text-[10px] leading-tight sm:text-sm text-slate-400">{stat.title}</p>
+                <p className="mt-1 break-words text-sm sm:text-xl lg:text-2xl font-bold text-white">{stat.value}</p>
               </div>
-              <div className={`shrink-0 rounded-lg p-3 ${stat.color}`}>
-                <stat.icon className={`h-5 w-5 ${stat.iconColor}`} />
+              <div className={`shrink-0 rounded-lg p-1.5 sm:p-2.5 ${stat.color}`}>
+                <stat.icon className={`h-3.5 w-3.5 sm:h-5 sm:w-5 ${stat.iconColor}`} />
               </div>
             </div>
           </CardContent>

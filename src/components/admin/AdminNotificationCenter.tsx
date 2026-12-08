@@ -189,7 +189,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="absolute right-0 top-full mt-2 w-96 bg-slate-800 border border-slate-700 rounded-xl shadow-xl z-50">
+    <div className="admin-notification-popover fixed sm:absolute right-2 sm:right-0 top-16 sm:top-full mt-2 w-[min(92vw,24rem)] sm:w-96 max-w-sm bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-[99999]">
       <div className="p-4 border-b border-slate-700 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-primary" />
