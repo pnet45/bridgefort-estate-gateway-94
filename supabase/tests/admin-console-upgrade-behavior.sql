@@ -52,6 +52,25 @@ begin
   end if;
 end $test$;
 
+-- Mail deletion is a folder update, and only the folder/response columns are writable.
+do $test$
+begin
+  if not has_column_privilege('authenticated','public.email_logs','folder','UPDATE')
+     or has_column_privilege('authenticated','public.email_logs','body','UPDATE') then
+    raise exception 'Email log update grants are not restricted to folder metadata';
+  end if;
+  if not has_column_privilege('authenticated','public.contact_messages','folder','UPDATE')
+     or has_column_privilege('authenticated','public.contact_messages','message','UPDATE') then
+    raise exception 'Contact message update grants are not restricted to folder metadata';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='email_logs' and policyname='admins_update_email_log_folder') then
+    raise exception 'Email log trash policy is missing';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='contact_messages' and policyname='email_center_update_contact_messages') then
+    raise exception 'Contact message trash policy is missing';
+  end if;
+end $test$;
+
 -- Trash retention purges only rows older than 30 days; recently trashed rows remain recoverable.
 insert into public.admin_emails(folder,trashed_at) values ('trash',now()-interval '31 days');
 insert into public.admin_emails(folder,trashed_at) values ('trash',now());
