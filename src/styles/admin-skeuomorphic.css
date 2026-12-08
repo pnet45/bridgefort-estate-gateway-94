@@ -6,12 +6,12 @@
 .admin-theme-dark {
   color-scheme: dark;
   color: #f4f6fb;
-  background: radial-gradient(120% 80% at 12% 0%, rgba(92, 75, 125, .22), transparent 55%), #17171d;
+  background: #17171d;
 }
 .admin-theme-light {
   color-scheme: light;
   color: #172033;
-  background: radial-gradient(120% 80% at 12% 0%, rgba(249, 115, 22, .08), transparent 55%), #eef1f6;
+  background: #eef1f6;
 }
 .admin-theme-dark .rounded-xl.border,
 .admin-theme-dark .rounded-2xl.border,
@@ -157,7 +157,7 @@
 }
 
 .admin-theme-light .admin-dashboard-stat-card {
-  background: linear-gradient(145deg, #ffffff, #e9edf5) !important;
+  background: #f8fafc !important;
   border-color: rgba(91,42,134,.20) !important;
 }
 .admin-theme-light .admin-dashboard-stat-card .text-white {
