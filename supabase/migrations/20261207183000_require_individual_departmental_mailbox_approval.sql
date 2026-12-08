@@ -15,6 +15,38 @@ where not exists (
     and lower(mailbox_provider) = 'gmail'
 );
 
+-- Retire existing active departmental assignments that are outside every
+-- active departmental role matrix. Preserve rows and token history for audit.
+-- Explicitly approved Accounts finance@ is retained by the matrix entry above.
+update public.admin_mailboxes am
+set status = 'inactive',
+    updated_at = now()
+where am.status = 'active'
+  and exists (
+    select 1
+    from public.admin_roles ar
+    where ar.user_id = am.user_id
+      and (ar.expires_at is null or ar.expires_at > now())
+      and ar.role_name in (
+        'admin_acct', 'admin_adm', 'admin_cs',
+        'admin_it', 'admin_legal', 'admin_sales'
+      )
+  )
+  and not exists (
+    select 1
+    from public.admin_roles ar
+    join public.role_default_mailboxes rdm
+      on rdm.role_name = ar.role_name
+    where ar.user_id = am.user_id
+      and (ar.expires_at is null or ar.expires_at > now())
+      and ar.role_name in (
+        'admin_acct', 'admin_adm', 'admin_cs',
+        'admin_it', 'admin_legal', 'admin_sales'
+      )
+      and lower(rdm.mailbox_email) = lower(am.mailbox_email)
+      and lower(rdm.mailbox_provider) = lower(am.mailbox_provider)
+  );
+
 create or replace function public.user_mailbox_access(
   _user_id uuid,
   _mailbox_email text,
