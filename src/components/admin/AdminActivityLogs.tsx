@@ -69,6 +69,14 @@ const getActionIcon = (actionType: string) => {
       return <Edit className="h-4 w-4" />;
     case 'create':
       return <Plus className="h-4 w-4" />;
+    case 'admin_insert':
+    case 'activity_logging_enabled':
+      return <Plus className="h-4 w-4" />;
+    case 'admin_delete':
+    case 'activity_logging_disabled':
+      return <Trash2 className="h-4 w-4" />;
+    case 'admin_update':
+      return <Edit className="h-4 w-4" />;
     case 'post_created':
     case 'post_updated':
       return <FileText className="h-4 w-4" />;
@@ -78,13 +86,13 @@ const getActionIcon = (actionType: string) => {
 };
 
 const getActionColor = (actionType: string) => {
-  if (actionType.includes('deleted') || actionType.includes('rejected')) {
+  if (actionType.includes('deleted') || actionType.includes('rejected') || actionType === 'admin_delete' || actionType === 'activity_logging_disabled') {
     return 'text-red-400 bg-red-900/20';
   }
-  if (actionType.includes('created') || actionType.includes('approved')) {
+  if (actionType.includes('created') || actionType.includes('approved') || actionType === 'admin_insert' || actionType === 'activity_logging_enabled') {
     return 'text-green-400 bg-green-900/20';
   }
-  if (actionType.includes('updated') || actionType.includes('sent')) {
+  if (actionType.includes('updated') || actionType.includes('sent') || actionType === 'admin_update') {
     return 'text-blue-400 bg-blue-900/20';
   }
   return 'text-slate-400 bg-slate-700/50';
@@ -398,8 +406,13 @@ const AdminActivityLogs: React.FC = () => {
                     </div>
                     {log.entity_type && (
                       <span className="inline-block mt-1 px-2 py-0.5 bg-slate-600/50 text-slate-300 text-xs rounded">
-                        {log.entity_type}
+                        {log.entity_type}{log.entity_id ? ` · ${log.entity_id.slice(0, 8)}` : ''}
                       </span>
+                    )}
+                    {Array.isArray(log.metadata?.changed_fields) && log.metadata.changed_fields.length > 0 && (
+                      <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                        Changed: {log.metadata.changed_fields.join(', ')}
+                      </p>
                     )}
                   </div>
                 </div>
