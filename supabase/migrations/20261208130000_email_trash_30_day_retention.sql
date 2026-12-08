@@ -34,6 +34,12 @@ on public.email_logs for update to authenticated
 using (public.admin_has_permission('admin:view_email_center'))
 with check (public.admin_has_permission('admin:view_email_center'));
 
+drop policy if exists email_center_update_contact_messages on public.contact_messages;
+create policy email_center_update_contact_messages
+on public.contact_messages for update to authenticated
+using (public.admin_has_permission('admin:view_email_center'))
+with check (public.admin_has_permission('admin:view_email_center'));
+
 -- Keep existing contact-message update policy; restrict new column writes to the folder fields
 -- plus the existing response workflow fields.
 revoke update on public.email_logs from authenticated;
