@@ -8,6 +8,7 @@ declare
   u_outside uuid := '10000000-0000-0000-0000-000000000003';
   u_global uuid := '10000000-0000-0000-0000-000000000005';
   got boolean;
+  n integer;
 begin
   -- Execute as a trusted server-side caller while evaluating arbitrary target users.
   perform set_config('request.jwt.claim.role', 'service_role', true);
