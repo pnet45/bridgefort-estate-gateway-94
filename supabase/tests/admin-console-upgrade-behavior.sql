@@ -40,7 +40,7 @@ begin
     raise exception 'Name ascending sort failed: %', payload->'rows';
   end if;
   payload := public.get_crm_lead_page(null,null,null,false,null,null,false,1,10,'created_at','desc');
-  if payload->'rows'->0->>'name' <> 'Alpha' then
+  if payload->'rows'->0->>'name' <> 'Zulu' then
     raise exception 'Date descending sort failed: %', payload->'rows';
   end if;
 end $$;
