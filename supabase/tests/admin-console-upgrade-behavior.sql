@@ -64,8 +64,8 @@ values ('A','a@example.com','Old enquiry','trash',now()-interval '31 days'),
 select private.purge_admin_email_trash();
 do $test$
 begin
-  if exists(select 1 from public.admin_emails where folder='trash') then raise exception 'Old admin email not purged'; end if;
-  if exists(select 1 from public.email_logs where folder='trash') then raise exception 'Old sent email not purged'; end if;
+  if exists(select 1 from public.admin_emails where folder='trash' and trashed_at < now()-interval '30 days') then raise exception 'Old admin email not purged'; end if;
+  if exists(select 1 from public.email_logs where folder='trash' and trashed_at < now()-interval '30 days') then raise exception 'Old sent email not purged'; end if;
   if exists(select 1 from public.contact_messages where folder='trash' and trashed_at < now()-interval '30 days') then raise exception 'Old contact email not purged'; end if;
   if (select count(*) from public.admin_emails where folder='trash') <> 1 then raise exception 'Recent admin email should remain in Trash'; end if;
   if (select count(*) from public.email_logs where folder='trash') <> 1 then raise exception 'Recent sent email should remain in Trash'; end if;
