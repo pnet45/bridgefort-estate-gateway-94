@@ -129,3 +129,25 @@
     animation-duration: .01ms !important;
   }
 }
+
+/* Contain untrusted, variable-width email documents in the reading frame. */
+.email-reading-pane { min-width: 0; max-width: 100%; }
+.email-reading-pane .email-html-content {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word;
+  contain: inline-size;
+}
+.email-reading-pane .email-html-content * {
+  max-width: 100% !important; box-sizing: border-box !important;
+}
+.email-reading-pane .email-html-content table {
+  display: block; width: 100% !important; max-width: 100% !important;
+  overflow-x: auto; table-layout: fixed;
+}
+.email-reading-pane .email-html-content img,
+.email-reading-pane .email-html-content svg {
+  max-width: 100% !important; height: auto !important; object-fit: contain;
+}
+.email-reading-pane .email-html-content pre,
+.email-reading-pane .email-html-content code {
+  white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: break-word !important;
+}
