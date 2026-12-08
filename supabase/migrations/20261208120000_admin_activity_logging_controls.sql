@@ -13,13 +13,7 @@ alter table public.admin_activity_log_settings enable row level security;
 drop policy if exists admin_activity_log_settings_read on public.admin_activity_log_settings;
 create policy admin_activity_log_settings_read
 on public.admin_activity_log_settings for select to authenticated
-using (
-  public.is_global_admin(auth.uid())
-  or public.admin_has_permission('admin:view_activity')
-  or public.admin_has_permission('admin:view_dashboard')
-  or public.admin_has_permission('admin:view_crm')
-  or public.admin_has_permission('admin:view_email_center')
-);
+using (auth.uid() is not null);
 drop policy if exists admin_activity_log_settings_manage on public.admin_activity_log_settings;
 create policy admin_activity_log_settings_manage
 on public.admin_activity_log_settings for update to authenticated
@@ -57,7 +51,18 @@ begin
     or public.admin_has_permission('admin:view_crm')
     or public.admin_has_permission('admin:view_email_center')
     or public.admin_has_permission('admin:manage_mailboxes')
-    or public.admin_has_permission('admin:manage_departments')
+    or public.admin_has_permission('admin:manage_permissions')
+    or public.admin_has_permission('admin:view_users')
+    or public.admin_has_permission('admin:view_properties')
+    or public.admin_has_permission('admin:view_content')
+    or public.admin_has_permission('admin:view_cms')
+    or public.admin_has_permission('admin:view_approvals')
+    or public.admin_has_permission('admin:view_travels')
+    or public.admin_has_permission('admin:view_other_payments')
+    or public.admin_has_permission('admin:view_analytics')
+    or public.admin_has_permission('admin:view_mlm_funnel')
+    or public.admin_has_permission('admin:all')
+    or public.admin_has_permission('mailbox:write')
   ) then
     if tg_op = 'DELETE' then return old; else return new; end if;
   end if;
