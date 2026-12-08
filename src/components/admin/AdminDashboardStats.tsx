@@ -232,7 +232,7 @@ const AdminDashboardStats = () => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       {statCards.map((stat) => (
-        <Card key={stat.title} className={`border ${stat.color} bg-slate-800/50`}>
+        <Card key={stat.title} className={`admin-dashboard-stat-card border ${stat.color} bg-slate-800/50`}>
           <CardContent className="p-2.5 sm:p-4 lg:p-6">
             <div className="flex items-center justify-between gap-1.5 sm:gap-3">
               <div className="min-w-0">
