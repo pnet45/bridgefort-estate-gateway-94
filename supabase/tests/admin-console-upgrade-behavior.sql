@@ -32,7 +32,7 @@ begin
   if (select count(*) from public.admin_activity_logs where entity_type='admin_activity_log_settings') <> 2 then
     raise exception 'Activity logging pause/resume actions were not audited';
   end if;
-end $;
+end $test$;
 
 -- Allowlisted sorting is applied before pagination.
 do $test$
