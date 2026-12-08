@@ -10,7 +10,7 @@ interface EmailLog {
   subject: string;
   body: string;
   status: string;
-  folder?: 'sent' | 'trash';
+  folder?: 'sent' | 'archive' | 'trash';
   trashed_at?: string | null;
   sent_at: string;
   sender_id: string | null;
