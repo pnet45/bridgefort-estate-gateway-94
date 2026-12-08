@@ -26,6 +26,36 @@ grant update (enabled, updated_by, updated_at) on public.admin_activity_log_sett
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
+create or replace function private.log_activity_logging_setting_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, auth
+as $
+declare actor_id uuid := auth.uid();
+begin
+  if actor_id is not null and old.enabled is distinct from new.enabled then
+    insert into public.admin_activity_logs (
+      admin_id, action_type, action_description, entity_type, entity_id, metadata
+    ) values (
+      actor_id,
+      case when new.enabled then 'activity_logging_enabled' else 'activity_logging_disabled' end,
+      case when new.enabled then 'Enabled administrative activity logging' else 'Disabled administrative activity logging' end,
+      'admin_activity_log_settings',
+      'true',
+      jsonb_build_object('enabled', new.enabled)
+    );
+  end if;
+  return new;
+end;
+$;
+revoke all on function private.log_activity_logging_setting_change() from public, anon, authenticated;
+drop trigger if exists log_activity_logging_setting_change on public.admin_activity_log_settings;
+create trigger log_activity_logging_setting_change
+after update of enabled on public.admin_activity_log_settings
+for each row execute function private.log_activity_logging_setting_change();
+
+
 create or replace function private.capture_admin_table_activity()
 returns trigger
 language plpgsql
