@@ -29,7 +29,10 @@ begin
   if (select count(*) from public.admin_activity_logs where entity_type='crm_leads') <> 3 then
     raise exception 'Activity logging resume did not restore trigger logging';
   end if;
-end $$;
+  if (select count(*) from public.admin_activity_logs where entity_type='admin_activity_log_settings') <> 2 then
+    raise exception 'Activity logging pause/resume actions were not audited';
+  end if;
+end $;
 
 -- Allowlisted sorting is applied before pagination.
 do $$
@@ -43,20 +46,30 @@ begin
   if payload->'rows'->0->>'name' <> 'Zulu' then
     raise exception 'Date descending sort failed: %', payload->'rows';
   end if;
+  payload := public.get_crm_lead_page(null,null,null,false,null,null,false,1,10,'email','asc');
+  if payload->'rows'->0->>'name' <> 'Alpha' then
+    raise exception 'Email ascending sort failed: %', payload->'rows';
+  end if;
 end $$;
 
--- Trash retention purges only rows older than 30 days.
+-- Trash retention purges only rows older than 30 days; recently trashed rows remain recoverable.
 insert into public.admin_emails(folder,trashed_at) values ('trash',now()-interval '31 days');
+insert into public.admin_emails(folder,trashed_at) values ('trash',now());
 insert into public.email_logs(recipient_email,subject,body,folder,trashed_at)
-values ('a@example.com','Old mail','Body','trash',now()-interval '31 days');
+values ('a@example.com','Old mail','Body','trash',now()-interval '31 days'),
+       ('b@example.com','Recent mail','Body','trash',now());
 insert into public.contact_messages(name,email,message,folder,trashed_at)
-values ('A','a@example.com','Old enquiry','trash',now()-interval '31 days');
+values ('A','a@example.com','Old enquiry','trash',now()-interval '31 days'),
+       ('B','b@example.com','Recent enquiry','trash',now());
 select private.purge_admin_email_trash();
 do $$
 begin
   if exists(select 1 from public.admin_emails where folder='trash') then raise exception 'Old admin email not purged'; end if;
   if exists(select 1 from public.email_logs where folder='trash') then raise exception 'Old sent email not purged'; end if;
-  if exists(select 1 from public.contact_messages where folder='trash') then raise exception 'Old contact email not purged'; end if;
+  if exists(select 1 from public.contact_messages where folder='trash' and trashed_at < now()-interval '30 days') then raise exception 'Old contact email not purged'; end if;
+  if (select count(*) from public.admin_emails where folder='trash') <> 1 then raise exception 'Recent admin email should remain in Trash'; end if;
+  if (select count(*) from public.email_logs where folder='trash') <> 1 then raise exception 'Recent sent email should remain in Trash'; end if;
+  if (select count(*) from public.contact_messages where folder='trash') <> 1 then raise exception 'Recent contact email should remain in Trash'; end if;
   if not exists(select 1 from cron.job where jobname='bridgefort-email-trash-retention') then raise exception 'Trash retention cron job missing'; end if;
 end $$;
 
