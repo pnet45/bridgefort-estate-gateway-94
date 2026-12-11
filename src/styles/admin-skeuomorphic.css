@@ -169,3 +169,75 @@
 .admin-theme-light .admin-dashboard-stat-card .rounded-lg {
   box-shadow: inset 1px 1px 2px rgba(255,255,255,.9), 2px 3px 7px rgba(31,41,55,.10);
 }
+
+
+/* Admin navigation contrast and section grouping. Keep inactive labels readable
+   in dark mode, with distinct hover/active states and a restrained color rail. */
+.admin-theme-dark .admin-console-nav [role="tab"] {
+  color: #eee9f5 !important;
+  background: rgba(255,255,255,.045) !important;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-left: 3px solid var(--admin-nav-accent, #8b5cf6) !important;
+}
+.admin-theme-dark .admin-console-nav [role="tab"]:hover:not([data-state="active"]) {
+  color: #fff !important;
+  background: rgba(139,92,246,.24) !important;
+  border-color: rgba(196,181,253,.35) !important;
+}
+.admin-theme-dark .admin-console-nav [role="tab"][data-state="active"] {
+  color: #fff !important;
+  background: #5b2a86 !important;
+  border-color: #a78bfa !important;
+  box-shadow: 0 3px 0 rgba(0,0,0,.28), 0 6px 14px rgba(91,42,134,.28), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.admin-theme-light .admin-console-nav [role="tab"] {
+  color: #30263b !important;
+  border-left: 3px solid var(--admin-nav-accent, #8b5cf6) !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"]:hover:not([data-state="active"]) {
+  color: #241047 !important;
+  background: #eee8f7 !important;
+}
+.admin-console-nav [data-value="overview"],
+.admin-console-nav [data-value="properties"],
+.admin-console-nav [data-value="allocations"] { --admin-nav-accent: #38bdf8; }
+.admin-console-nav [data-value="reports"],
+.admin-console-nav [data-value="hr-workspace"] { --admin-nav-accent: #f59e0b; }
+.admin-console-nav [data-value="users"],
+.admin-console-nav [data-value="approvals"],
+.admin-console-nav [data-value="bmc-applications"],
+.admin-console-nav [data-value="bmc-kyc"],
+.admin-console-nav [data-value="bmc-commissions"] { --admin-nav-accent: #a78bfa; }
+.admin-console-nav [data-value="subscribers"],
+.admin-console-nav [data-value="emails"] { --admin-nav-accent: #22d3ee; }
+.admin-console-nav [data-value="analytics"],
+.admin-console-nav [data-value="mlm-funnel"],
+.admin-console-nav [data-value="activity"] { --admin-nav-accent: #34d399; }
+.admin-console-nav [data-value="documentation"],
+.admin-console-nav [data-value="leo-knowledge"],
+.admin-console-nav [data-value="training"],
+.admin-console-nav [data-value="cms"] { --admin-nav-accent: #60a5fa; }
+.admin-console-nav [data-value="other-payments"],
+.admin-console-nav [data-value="permissions"],
+.admin-console-nav [data-value="departments"],
+.admin-console-nav [data-value="travels"] { --admin-nav-accent: #fbbf24; }
+
+/* A visible, slim vertical scrollbar keeps the Gmail-style message list
+   discoverable on both touch and pointer devices. */
+.email-list-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(91,42,134,.55) rgba(148,163,184,.12);
+  overscroll-behavior: contain;
+}
+.email-list-scroll::-webkit-scrollbar { width: 9px; }
+.email-list-scroll::-webkit-scrollbar-track {
+  background: rgba(148,163,184,.12);
+  border-radius: 999px;
+}
+.email-list-scroll::-webkit-scrollbar-thumb {
+  background: rgba(91,42,134,.48);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.email-list-scroll::-webkit-scrollbar-thumb:hover { background: rgba(91,42,134,.78); background-clip: padding-box; }
