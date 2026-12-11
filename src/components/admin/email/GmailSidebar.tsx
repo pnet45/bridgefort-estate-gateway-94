@@ -9,7 +9,8 @@ interface GmailSidebarProps {
   activeFolder: EmailFolder;
   onFolderChange: (folder: EmailFolder) => void;
   onCompose: () => void;
-  canViewAccountability?: boolean;\n  counts: {
+  canViewAccountability?: boolean;
+  counts: {
     inbox: number;
     unread: number;
     starred: number;
@@ -36,13 +37,15 @@ const TC: Record<string, string> = {
   contacts: 'text-estate-blue',
   templates: 'text-estate-purple',
   bulk: 'text-estate-gold',
-  automations: 'text-[#5b2a86]',\n  accountability: 'text-emerald-700'
+  automations: 'text-[#5b2a86]',
+  accountability: 'text-emerald-700'
 };
 
 export default function GmailSidebar({
   activeFolder,
   onFolderChange,
   onCompose,
+  canViewAccountability,
   counts
 }: GmailSidebarProps) {
   const folders = [
@@ -60,7 +63,8 @@ export default function GmailSidebar({
     ['templates', 'Templates', LayoutTemplate, 0],
     ['bulk', 'Bulk Email', Megaphone, 0],
     ['automations', 'Client Automations', Workflow, 0],
-    ['monitoring', 'Delivery Monitoring', Activity, 0],\n    ['accountability', 'Accountability', ShieldCheck, 0]
+    ['monitoring', 'Delivery Monitoring', Activity, 0],
+    ['accountability', 'Accountability', ShieldCheck, 0]
   ] as const;
 
   type NavItem = readonly [EmailFolder, string, LucideIcon, number, number?];
