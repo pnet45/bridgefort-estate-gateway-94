@@ -538,12 +538,12 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   };
 
   return (
-    <div className="fixed bottom-6 right-4 z-[60] sm:right-6">
+    <div className={adminRoute ? "fixed bottom-6 left-4 right-auto z-[60] sm:left-6" : "fixed bottom-6 right-4 z-[60] sm:right-6"}>
       {isOpen && (
         <section
           role="dialog"
           aria-label="Bridgefort Homes AI assistant"
-          className="absolute bottom-16 right-0 flex h-[min(32rem,calc(100dvh_-_7rem))] w-[min(22rem,calc(100vw_-_2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className={`absolute bottom-16 ${adminRoute ? "left-0 right-auto" : "right-0"} flex h-[min(32rem,calc(100dvh_-_7rem))] w-[min(22rem,calc(100vw_-_2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl`}
         >
           <header className="flex items-center justify-between bg-estate-blue px-4 py-3 text-white">
             <div className="flex items-center gap-3">
