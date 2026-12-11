@@ -1039,9 +1039,9 @@
   background: var(--admin-hover) !important;
   color: var(--admin-ink) !important;
 }
-.admin-theme-dark .email-center-shell .hover\\:bg-slate-50:hover,
-.admin-theme-dark .email-center-shell .hover\\:bg-slate-100:hover,
-.admin-theme-dark .email-center-shell .hover\\:bg-slate-200:hover {
+.admin-theme-dark .email-center-shell [class~="hover:bg-slate-50"]:hover,
+.admin-theme-dark .email-center-shell [class~="hover:bg-slate-100"]:hover,
+.admin-theme-dark .email-center-shell [class~="hover:bg-slate-200"]:hover {
   background: var(--admin-hover) !important;
 }
 .admin-theme-dark .email-center-shell .text-slate-900,
