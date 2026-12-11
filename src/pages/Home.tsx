@@ -27,8 +27,8 @@ const Home = () => {
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar />
 
-      {/* Hero Section - begins immediately below the fixed navbar (navbar is h-[88px] lg:h-[104px]) */}
-      <div className="pt-[88px] lg:pt-[104px]">
+      {/* Hero Section - begins immediately below the fixed navbar (navbar is h-[72px] lg:h-[96px]) */}
+      <div className="pt-[72px] lg:pt-[96px]">
         <HomeHeroImage />
       </div>
 
