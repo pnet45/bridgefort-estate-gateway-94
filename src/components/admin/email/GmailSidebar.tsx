@@ -1,14 +1,17 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, type LucideIcon } from 'lucide-react';
+import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Mail, ChevronDown, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, ShieldCheck, type LucideIcon } from 'lucide-react';
 
-export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring';
+export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring'|'accountability';
 
 interface GmailSidebarProps {
   activeFolder: EmailFolder;
   onFolderChange: (folder: EmailFolder) => void;
   onCompose: () => void;
+  activeMailbox: string;
+  onSwitchMailbox: () => void;
+  canViewAccountability?: boolean;
   counts: {
     inbox: number;
     unread: number;
@@ -36,13 +39,17 @@ const TC: Record<string, string> = {
   contacts: 'text-estate-blue',
   templates: 'text-estate-purple',
   bulk: 'text-estate-gold',
-  automations: 'text-[#5b2a86]'
+  automations: 'text-[#5b2a86]',
+  accountability: 'text-emerald-700'
 };
 
 export default function GmailSidebar({
   activeFolder,
   onFolderChange,
   onCompose,
+  activeMailbox,
+  onSwitchMailbox,
+  canViewAccountability,
   counts
 }: GmailSidebarProps) {
   const folders = [
@@ -60,7 +67,8 @@ export default function GmailSidebar({
     ['templates', 'Templates', LayoutTemplate, 0],
     ['bulk', 'Bulk Email', Megaphone, 0],
     ['automations', 'Client Automations', Workflow, 0],
-    ['monitoring', 'Delivery Monitoring', Activity, 0]
+    ['monitoring', 'Delivery Monitoring', Activity, 0],
+    ['accountability', 'Accountability', ShieldCheck, 0]
   ] as const;
 
   type NavItem = readonly [EmailFolder, string, LucideIcon, number, number?];
@@ -85,6 +93,11 @@ export default function GmailSidebar({
 
   return (
     <div className="w-56 shrink-0 flex flex-col gap-1">
+      <button type="button" onClick={onSwitchMailbox} aria-label={`Current mailbox ${activeMailbox}. Switch mailbox`} className="mb-2 flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-100"><Mail className="h-4 w-4" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Current mailbox</span><span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">{activeMailbox}</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Switch mailbox</span></span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
       <Button
         onClick={onCompose}
         className="mb-3 gap-2 rounded-2xl shadow-md h-12 text-base font-medium bg-slate-900 hover:bg-slate-800 text-white"
@@ -96,7 +109,7 @@ export default function GmailSidebar({
         {folders.map((f) => row(f))}
       </div>
       <div className="border-t border-slate-200 pt-2 mt-2">
-        {tools.map((t) => row(t, true))}
+        {tools.filter(t => t[0] !== 'accountability' || canViewAccountability).map((t) => row(t, true))}
       </div>
     </div>
   );
