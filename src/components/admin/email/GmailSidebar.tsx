@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Mail, ChevronDown, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, ShieldCheck, type LucideIcon } from 'lucide-react';
 
 export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring'|'accountability';
 
@@ -9,6 +9,8 @@ interface GmailSidebarProps {
   activeFolder: EmailFolder;
   onFolderChange: (folder: EmailFolder) => void;
   onCompose: () => void;
+  activeMailbox: string;
+  onSwitchMailbox: () => void;
   canViewAccountability?: boolean;
   counts: {
     inbox: number;
@@ -45,6 +47,8 @@ export default function GmailSidebar({
   activeFolder,
   onFolderChange,
   onCompose,
+  activeMailbox,
+  onSwitchMailbox,
   canViewAccountability,
   counts
 }: GmailSidebarProps) {
@@ -89,6 +93,11 @@ export default function GmailSidebar({
 
   return (
     <div className="w-56 shrink-0 flex flex-col gap-1">
+      <button type="button" onClick={onSwitchMailbox} aria-label={`Current mailbox ${activeMailbox}. Switch mailbox`} className="mb-2 flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-100"><Mail className="h-4 w-4" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Current mailbox</span><span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">{activeMailbox}</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Switch mailbox</span></span>
+        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
       <Button
         onClick={onCompose}
         className="mb-3 gap-2 rounded-2xl shadow-md h-12 text-base font-medium bg-slate-900 hover:bg-slate-800 text-white"
