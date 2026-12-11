@@ -153,6 +153,9 @@ jobs:
           const migration = readFileSync('supabase/migrations/20261121171609_bmc_division_commission_engine.sql', 'utf8');
           const assertions = readFileSync('supabase/tests/bmc_migration_assertions.sql', 'utf8');
           const partnerHub = readFileSync('src/pages/BMCPartnerHub.tsx', 'utf8');
+          const payoutMigration = readFileSync('supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql', 'utf8');
+          const adminCommissionScreen = readFileSync('src/components/admin/AdminBMCCommissions.tsx', 'utf8');
+          const adminApplicationsScreen = readFileSync('src/components/admin/AdminBMCApplications.tsx', 'utf8');
 
           assert.match(migration, /create table if not exists public\.bmc_division_commissions/i);
           assert.match(migration, /division text not null check \(division in \('agrovest', 'travels'\)\)/i);
@@ -181,6 +184,19 @@ jobs:
           assert.match(assertions, /duplicate or upliner commission rows/i);
           assert.match(assertions, /Duplicate bank transfer reference unexpectedly created a commission/i);
           assert.match(partnerHub, /get_my_bmc_division_referral_codes/i, 'existing partner hub referral workflow must remain intact');
+          assert.ok(payoutMigration.includes('create table if not exists public.bmc_commission_payouts'));
+          assert.ok(payoutMigration.includes('generated always as (gross_commission_amount - withholding_tax_amount - administrative_fee_amount)'));
+          assert.ok(payoutMigration.includes('admin_record_bmc_commission_payout'));
+          assert.ok(payoutMigration.includes('disclosed to the BMC partner before payout'));
+          assert.ok(payoutMigration.includes('admin_fee_approval_reference'));
+          assert.ok(payoutMigration.includes('revoke all on function public.admin_mark_bmc_commission_paid'));
+          assert.ok(payoutMigration.includes('get_my_bmc_division_commission_details'));
+          assert.ok(payoutMigration.includes('admin_list_bmc_division_commissions_with_payouts'));
+          assert.ok(assertions.includes('BMC partner cannot see the disclosed payout breakdown'));
+          assert.ok(assertions.includes('net_payable_amount=34'));
+          assert.ok(adminCommissionScreen.includes('admin_record_bmc_commission_payout'));
+          assert.ok(adminApplicationsScreen.includes('admin_record_bmc_commission_payout'));
+          assert.ok(partnerHub.includes('get_my_bmc_division_commission_details'), 'BMC partners must see the recorded net payout breakdown');
           console.log('BMC division commission separation and safeguards passed.');
           NODE
 

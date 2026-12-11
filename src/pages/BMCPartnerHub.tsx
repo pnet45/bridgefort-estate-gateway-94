@@ -376,7 +376,7 @@ export default function BMCPartnerHub() {
                             {commission.deduction_note && <p>Disclosure: {commission.deduction_note}</p>}
                             {commission.admin_fee_approval_reference && <p>Fee approval: {commission.admin_fee_approval_reference}</p>}
                           </div>
-                        ) : commission.status === 'paid' ? 'Historical payout; breakdown not captured' : 'Net payout breakdown disclosed before payment'}
+                        ) : commission.status === 'paid' ? 'Historical payout; breakdown not captured' : 'Net payable amount will be recorded when payout is prepared.'}
                       </td>
                       <td className="p-3 font-mono text-xs text-muted-foreground">{commission.payment_reference || '—'}</td>
                       <td className="p-3"><Badge variant="outline">{commission.status === 'held' ? 'On hold · division approval pending' : commission.status === 'earned' ? 'Earned · awaiting payout' : commission.status === 'paid' ? 'Paid' : 'Reversed'}</Badge></td>
