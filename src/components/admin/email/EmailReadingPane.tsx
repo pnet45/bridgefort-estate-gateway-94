@@ -239,7 +239,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
 
       {/* Subject */}
       <div className="px-6 py-4 border-b border-border shrink-0">
-        <h2 className="text-xl font-semibold text-foreground">{email.subject || '(No Subject)'}</h2>
+        <h2 className="min-w-0 break-words text-xl font-semibold text-foreground [overflow-wrap:anywhere]">{email.subject || '(No Subject)'}</h2>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <Badge variant="secondary" className="text-xs">{email.folder}</Badge>
           {email.source !== 'manual' && <Badge variant="outline" className="text-xs">{email.source}</Badge>}
@@ -259,7 +259,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-semibold text-foreground">{e.from_name || e.from_email}</span>
-                    <span className="text-sm text-muted-foreground">&lt;{e.from_email}&gt;</span>
+                    <span className="break-all text-sm text-muted-foreground">&lt;{e.from_email}&gt;</span>
                   </div>
                   <div className="text-sm text-muted-foreground flex items-center gap-1 flex-wrap">
                     <span>to {e.to_name || e.to_email}</span>

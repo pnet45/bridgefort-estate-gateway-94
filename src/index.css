@@ -969,3 +969,61 @@
        .bg-beauty-green) :where(*) {
   color: #fff !important;
 }
+
+/* Bridgefort Email Center: keep message content inside the reading frame.
+   External email HTML is untrusted and can contain fixed-width tables,
+   oversized images and long unbroken strings. Constrain it to the pane while
+   allowing the message itself to scroll vertically. */
+.email-reading-pane {
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior: contain;
+}
+.email-reading-pane [data-radix-scroll-area-viewport],
+.email-reading-pane [data-radix-scroll-area-viewport] > div {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.email-reading-pane .email-html-content {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.email-reading-pane .email-html-content * {
+  box-sizing: border-box;
+  max-width: 100% !important;
+}
+.email-reading-pane .email-html-content img,
+.email-reading-pane .email-html-content svg {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  object-fit: contain;
+}
+.email-reading-pane .email-html-content table {
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.email-reading-pane .email-html-content td,
+.email-reading-pane .email-html-content th {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.email-reading-pane .email-html-content pre,
+.email-reading-pane .email-html-content code,
+.email-reading-pane .email-html-content a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.email-reading-pane pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
