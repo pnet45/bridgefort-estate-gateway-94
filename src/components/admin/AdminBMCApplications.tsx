@@ -25,6 +25,12 @@ type Commission = {
   created_at: string;
   paid_at: string | null;
   payout_reference: string | null;
+  withholding_tax_amount: number | null;
+  administrative_fee_amount: number | null;
+  net_payable_amount: number | null;
+  deduction_note: string | null;
+  admin_fee_approval_reference: string | null;
+  disclosed_at: string | null;
 };
 
 type Application = {
@@ -73,6 +79,11 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [commissionLoading, setCommissionLoading] = useState(false);
   const [payoutReferences, setPayoutReferences] = useState<Record<string, string>>({});
+  const [withholdingTaxAmounts, setWithholdingTaxAmounts] = useState<Record<string, string>>({});
+  const [administrativeFeeAmounts, setAdministrativeFeeAmounts] = useState<Record<string, string>>({});
+  const [deductionNotes, setDeductionNotes] = useState<Record<string, string>>({});
+  const [adminFeeApprovalReferences, setAdminFeeApprovalReferences] = useState<Record<string, string>>({});
+  const [payoutDisclosureConfirmations, setPayoutDisclosureConfirmations] = useState<Record<string, boolean>>({});
   const [reversalReasons, setReversalReasons] = useState<Record<string, string>>({});
   const [expandedPartnerId, setExpandedPartnerId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -101,7 +112,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
     }
     if (canManage) {
       setCommissionLoading(true);
-      const { data: commissionData, error: commissionError } = await supabase.rpc('admin_list_bmc_division_commissions' as never, { _division: null } as never) as unknown as {
+      const { data: commissionData, error: commissionError } = await supabase.rpc('admin_list_bmc_division_commissions_with_payouts' as never, { _division: null } as never) as unknown as {
         data: Commission[] | null;
         error: { message: string } | null;
       };
@@ -160,21 +171,56 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
   };
 
   const markCommissionPaid = async (commission: Commission) => {
-    const payoutReference = (payoutReferences[commission.commission_id] || '').trim();
+    const id = commission.commission_id;
+    const payoutReference = (payoutReferences[id] || '').trim();
+    const withholdingTaxAmount = Number(withholdingTaxAmounts[id] || 0);
+    const administrativeFeeAmount = Number(administrativeFeeAmounts[id] || 0);
+    const deductionNote = (deductionNotes[id] || '').trim();
+    const adminFeeApprovalReference = (adminFeeApprovalReferences[id] || '').trim();
     if (payoutReference.length < 3) {
       toast({ title: 'Payout reference required', description: 'Enter the verified bank transfer or payout reference.', variant: 'destructive' });
       return;
     }
-    const { error } = await supabase.rpc('admin_mark_bmc_commission_paid' as never, {
-      _commission_id: commission.commission_id,
+    if (!Number.isFinite(withholdingTaxAmount) || !Number.isFinite(administrativeFeeAmount) || withholdingTaxAmount < 0 || administrativeFeeAmount < 0) {
+      toast({ title: 'Invalid deduction amount', description: 'WHT and administrative fee must be zero or positive amounts.', variant: 'destructive' });
+      return;
+    }
+    if (withholdingTaxAmount + administrativeFeeAmount > Number(commission.commission_amount)) {
+      toast({ title: 'Deductions exceed commission', description: 'The net payable amount cannot be negative.', variant: 'destructive' });
+      return;
+    }
+    if ((withholdingTaxAmount > 0 || administrativeFeeAmount > 0) && deductionNote.length < 5) {
+      toast({ title: 'Deduction explanation required', description: 'Explain the approved tax treatment and/or administrative fee.', variant: 'destructive' });
+      return;
+    }
+    if (administrativeFeeAmount > 0 && adminFeeApprovalReference.length < 3) {
+      toast({ title: 'Admin fee approval required', description: 'Enter the Finance approval reference for this administrative fee.', variant: 'destructive' });
+      return;
+    }
+    if (!payoutDisclosureConfirmations[id]) {
+      toast({ title: 'Partner disclosure confirmation required', description: 'Confirm that the gross commission and deduction breakdown has been disclosed to the BMC before payout.', variant: 'destructive' });
+      return;
+    }
+    const { data, error } = await supabase.rpc('admin_record_bmc_commission_payout' as never, {
+      _commission_id: id,
       _payout_reference: payoutReference,
+      _withholding_tax_amount: withholdingTaxAmount,
+      _administrative_fee_amount: administrativeFeeAmount,
+      _deduction_note: deductionNote || null,
+      _admin_fee_approval_reference: adminFeeApprovalReference || null,
+      _disclosed_to_partner: true,
     } as never);
     if (error) {
       toast({ title: 'Commission payout update failed', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: 'Commission marked as paid', description: 'The payout reference has been recorded.' });
-    setPayoutReferences((current) => ({ ...current, [commission.commission_id]: '' }));
+    toast({ title: 'Commission marked as paid', description: `Net payable recorded: ${Number(data || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}.` });
+    setPayoutReferences((current) => ({ ...current, [id]: '' }));
+    setWithholdingTaxAmounts((current) => ({ ...current, [id]: '' }));
+    setAdministrativeFeeAmounts((current) => ({ ...current, [id]: '' }));
+    setDeductionNotes((current) => ({ ...current, [id]: '' }));
+    setAdminFeeApprovalReferences((current) => ({ ...current, [id]: '' }));
+    setPayoutDisclosureConfirmations((current) => ({ ...current, [id]: false }));
     await load();
   };
 
@@ -255,18 +301,36 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
                       </div>
                     </div>
                     {commission.status === 'earned' && (
-                      <div className="mt-4 grid gap-3 md:grid-cols-2">
-                        <div className="space-y-2">
+                      <div className="mt-4 space-y-3">
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Input type="number" min="0" step="0.01" value={withholdingTaxAmounts[commission.commission_id] || ''} onChange={(event) => setWithholdingTaxAmounts((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="WHT amount (₦)" />
+                          <Input type="number" min="0" step="0.01" value={administrativeFeeAmounts[commission.commission_id] || ''} onChange={(event) => setAdministrativeFeeAmounts((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Approved admin fee (₦)" />
+                          <Input value={adminFeeApprovalReferences[commission.commission_id] || ''} onChange={(event) => setAdminFeeApprovalReferences((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Admin fee Finance approval reference (if applicable)" maxLength={120} />
                           <Input value={payoutReferences[commission.commission_id] || ''} onChange={(event) => setPayoutReferences((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Verified payout reference" maxLength={120} />
-                          <Button size="sm" onClick={() => void markCommissionPaid(commission)}>Mark paid</Button>
                         </div>
-                        <div className="space-y-2">
-                          <Textarea value={reversalReasons[commission.commission_id] || ''} onChange={(event) => setReversalReasons((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Verified full refund / cancellation reason" rows={2} maxLength={1000} />
-                          <Button size="sm" variant="destructive" onClick={() => void reverseCommission(commission)}>Reverse unpaid commission</Button>
+                        <Textarea value={deductionNotes[commission.commission_id] || ''} onChange={(event) => setDeductionNotes((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Explain WHT treatment and/or approved administrative fee (required when deductions apply)" rows={2} maxLength={1000} />
+                        <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                          <input type="checkbox" checked={Boolean(payoutDisclosureConfirmations[commission.commission_id])} onChange={(event) => setPayoutDisclosureConfirmations((current) => ({ ...current, [commission.commission_id]: event.target.checked }))} className="mt-0.5 h-4 w-4 rounded border-border" />
+                          I confirm the gross commission, WHT, approved admin fee and net payable breakdown has been disclosed to the BMC partner before payout.
+                        </label>
+                        <p className="text-xs text-muted-foreground">The published commission rate is gross. Enter only Finance-approved deductions; no WHT rate or admin fee is assumed by the system.</p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Button size="sm" onClick={() => void markCommissionPaid(commission)}>Record disclosed payout</Button>
+                          <div className="space-y-2">
+                            <Textarea value={reversalReasons[commission.commission_id] || ''} onChange={(event) => setReversalReasons((current) => ({ ...current, [commission.commission_id]: event.target.value }))} placeholder="Verified full refund / cancellation reason" rows={2} maxLength={1000} />
+                            <Button size="sm" variant="destructive" onClick={() => void reverseCommission(commission)}>Reverse unpaid commission</Button>
+                          </div>
                         </div>
                       </div>
                     )}
-                    {commission.status === 'paid' && <p className="mt-2 text-xs text-muted-foreground">Paid {commission.paid_at ? new Date(commission.paid_at).toLocaleString() : ''} · Payout reference: {commission.payout_reference || 'Not recorded'}</p>}
+                    {commission.status === 'paid' && (
+                      <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                        <p>Paid {commission.paid_at ? new Date(commission.paid_at).toLocaleString() : ''} · Payout reference: {commission.payout_reference || 'Not recorded'}</p>
+                        {commission.net_payable_amount !== null ? <p>Gross {Number(commission.commission_amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })} · WHT {Number(commission.withholding_tax_amount || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })} · Admin fee {Number(commission.administrative_fee_amount || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })} · Net payable {Number(commission.net_payable_amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</p> : <p>Historical payout; deduction breakdown was not captured.</p>}
+                        {commission.deduction_note && <p>Disclosure: {commission.deduction_note}</p>}
+                        {commission.admin_fee_approval_reference && <p>Admin fee approval: {commission.admin_fee_approval_reference}</p>}
+                      </div>
+                    )}
                     {commission.status === 'reversed' && <p className="mt-2 text-xs text-muted-foreground">Reversed. The reason is retained in the database audit record.</p>}
                   </div>
                 ))}

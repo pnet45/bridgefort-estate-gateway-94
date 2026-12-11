@@ -14,7 +14,7 @@ import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, Arrow
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
-type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; };
+type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; withholding_tax_amount: number | null; administrative_fee_amount: number | null; net_payable_amount: number | null; deduction_note: string | null; admin_fee_approval_reference: string | null; disclosed_at: string | null; };
 
 type DivisionApplication = {
   id: string;
@@ -89,7 +89,7 @@ export default function BMCPartnerHub() {
       setDivisionReferralCodes(Array.isArray(referralData) ? referralData : []);
     }
     const { data: commissionData, error: commissionError } = await supabase.rpc(
-      'get_my_bmc_division_commissions' as never,
+      'get_my_bmc_division_commission_details' as never,
       {} as never
     ) as unknown as { data: BmcCommission[] | null; error: { message: string } | null };
     if (commissionError) {
@@ -359,7 +359,7 @@ export default function BMCPartnerHub() {
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
-                <thead><tr className="border-b border-border text-left text-xs uppercase text-muted-foreground"><th className="p-3">Division</th><th className="p-3">Customer payment</th><th className="p-3">Rate</th><th className="p-3">Commission</th><th className="p-3">Payment reference</th><th className="p-3">Status</th><th className="p-3">Date</th></tr></thead>
+                <thead><tr className="border-b border-border text-left text-xs uppercase text-muted-foreground"><th className="p-3">Division</th><th className="p-3">Customer payment</th><th className="p-3">Rate</th><th className="p-3">Gross commission</th><th className="p-3">Payout breakdown</th><th className="p-3">Payment reference</th><th className="p-3">Status</th><th className="p-3">Date</th></tr></thead>
                 <tbody>
                   {commissionRows.map((commission) => (
                     <tr key={commission.commission_id} className="border-b border-border/60">
@@ -367,6 +367,17 @@ export default function BMCPartnerHub() {
                       <td className="p-3 text-foreground">{Number(commission.gross_customer_payment).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 })}</td>
                       <td className="p-3 text-foreground">{commission.commission_rate}%</td>
                       <td className="p-3 font-semibold text-foreground">{Number(commission.commission_amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 })}</td>
+                      <td className="p-3 text-xs text-muted-foreground">
+                        {commission.status === 'paid' && commission.net_payable_amount !== null ? (
+                          <div className="space-y-1">
+                            <p>WHT: {Number(commission.withholding_tax_amount || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</p>
+                            <p>Admin fee: {Number(commission.administrative_fee_amount || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</p>
+                            <p className="font-semibold text-foreground">Net payable: {Number(commission.net_payable_amount).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</p>
+                            {commission.deduction_note && <p>Disclosure: {commission.deduction_note}</p>}
+                            {commission.admin_fee_approval_reference && <p>Fee approval: {commission.admin_fee_approval_reference}</p>}
+                          </div>
+                        ) : commission.status === 'paid' ? 'Historical payout; breakdown not captured' : 'Net payout breakdown disclosed before payment'}
+                      </td>
                       <td className="p-3 font-mono text-xs text-muted-foreground">{commission.payment_reference || '—'}</td>
                       <td className="p-3"><Badge variant="outline">{commission.status === 'held' ? 'On hold · division approval pending' : commission.status === 'earned' ? 'Earned · awaiting payout' : commission.status === 'paid' ? 'Paid' : 'Reversed'}</Badge></td>
                       <td className="p-3 text-muted-foreground">{new Date(commission.created_at).toLocaleDateString()}</td>
