@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { User, Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -179,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data === true;
   };
 
-  const checkPermission = useCallback((permission: string) => hasPermission(permissions, permission), [permissions]);
+  const checkPermission = useCallback((permission: string | string[]) => hasPermission(permissions, permission), [permissions]);
 
   const value: AuthContextType = {
     user, session, profile, userRole, roles, permissions, loading, isLoading: loading,
