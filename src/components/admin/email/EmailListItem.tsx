@@ -82,7 +82,7 @@ const EmailListItem: React.FC<EmailListItemProps> = ({
           <span className={`truncate text-sm ${!email.is_read ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
             {displayName}
           </span>
-          <span className={`text-[11px] shrink-0 ${!email.is_read ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+          <span title={format(new Date(email.created_at), 'dd MMM yyyy, h:mm a')} className={`text-[11px] shrink-0 ${!email.is_read ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
             {formatEmailDate(email.created_at)}
           </span>
         </div>
@@ -98,9 +98,12 @@ const EmailListItem: React.FC<EmailListItemProps> = ({
       </div>
       <button
         onClick={(e) => { e.stopPropagation(); onStar(); }}
-        className="shrink-0"
+        className="shrink-0 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        type="button"
+        aria-label={email.is_starred ? 'Remove star from email' : 'Star email'}
+        title={email.is_starred ? 'Remove star' : 'Star email'}
       >
-        <Star className={`h-4 w-4 ${email.is_starred ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground opacity-0 group-hover:opacity-100'}`} />
+        <Star className={`h-4 w-4 ${email.is_starred ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
       </button>
     </div>
   );
