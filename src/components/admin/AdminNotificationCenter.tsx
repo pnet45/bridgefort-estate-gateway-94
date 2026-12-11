@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Bell, Mail, UserCheck, X, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -188,8 +189,9 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
 
   if (!isOpen) return null;
 
-  return (
-    <div className="admin-notification-popover fixed sm:absolute right-2 sm:right-0 top-16 sm:top-full mt-2 w-[min(92vw,24rem)] sm:w-96 max-w-sm bg-slate-800 border border-slate-700 rounded-xl shadow-2xl z-[99999]">
+  return createPortal(
+    <div className="admin-notification-portal pointer-events-none fixed inset-0 z-[100000]">
+      <div className="admin-notification-popover pointer-events-auto absolute right-2 top-16 mt-2 w-[min(92vw,24rem)] sm:right-4 sm:w-96 max-w-sm max-h-[min(78dvh,40rem)] overflow-hidden bg-slate-800 border border-slate-700 rounded-xl shadow-2xl">
       <div className="p-4 border-b border-slate-700 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-primary" />
@@ -257,7 +259,9 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
           </div>
         )}
       </ScrollArea>
-    </div>
+      </div>
+    </div>,
+    document.body
   );
 };
 
