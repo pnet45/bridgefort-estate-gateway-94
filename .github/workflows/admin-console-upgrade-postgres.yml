@@ -2,15 +2,17 @@ name: Admin Console Upgrade PostgreSQL Tests
 on:
   pull_request:
     paths:
-      - 'supabase/migrations/2026120812*.sql'
-      - 'supabase/migrations/2026120813*.sql'
+      - 'supabase/migrations/20261208142815_admin_activity_logging_controls.sql'
+      - 'supabase/migrations/20261208142824_crm_lead_sorting.sql'
+      - 'supabase/migrations/20261208142830_email_trash_30_day_retention.sql'
       - 'supabase/tests/admin-console-upgrade-*.sql'
       - '.github/workflows/admin-console-upgrade-postgres.yml'
   push:
     branches: [main]
     paths:
-      - 'supabase/migrations/2026120812*.sql'
-      - 'supabase/migrations/2026120813*.sql'
+      - 'supabase/migrations/20261208142815_admin_activity_logging_controls.sql'
+      - 'supabase/migrations/20261208142824_crm_lead_sorting.sql'
+      - 'supabase/migrations/20261208142830_email_trash_30_day_retention.sql'
       - 'supabase/tests/admin-console-upgrade-*.sql'
       - '.github/workflows/admin-console-upgrade-postgres.yml'
 jobs:
@@ -43,10 +45,10 @@ jobs:
       - name: Build isolated schema fixture
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin-console-upgrade-fixture.sql
       - name: Apply activity logging migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208120000_admin_activity_logging_controls.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208142815_admin_activity_logging_controls.sql
       - name: Apply CRM sorting migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208123000_crm_lead_sorting.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208142824_crm_lead_sorting.sql
       - name: Apply email trash retention migration
-        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208130000_email_trash_30_day_retention.sql
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261208142830_email_trash_30_day_retention.sql
       - name: Verify behaviour
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/admin-console-upgrade-behavior.sql
