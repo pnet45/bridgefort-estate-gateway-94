@@ -60,8 +60,29 @@ const PersistentTabsContent = ({ value, visitedTabs, children, ...props }: Persi
 );
 
 const AdminConsole = () => {
-  useLayoutEffect(() => { window.scrollTo(0, 0); }, []);
   const { user, userRole, signOut, permissions, hasPermission, profile, loading: authLoading } = useAuth();
+  useLayoutEffect(() => {
+    const key = `bridgefort-admin-scroll:${user?.id || 'anonymous'}`;
+    const savePosition = () => {
+      try { window.sessionStorage.setItem(key, String(window.scrollY)); } catch { /* Storage may be unavailable in private browsing. */ }
+    };
+    const restorePosition = () => {
+      try {
+        const saved = Number(window.sessionStorage.getItem(key));
+        if (Number.isFinite(saved) && saved >= 0) window.scrollTo(0, saved);
+      } catch { /* Keep the browser's current scroll position when storage is unavailable. */ }
+    };
+    const onVisibilityChange = () => { if (document.visibilityState === 'hidden') savePosition(); };
+    const frame = window.requestAnimationFrame(restorePosition);
+    window.addEventListener('pagehide', savePosition);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      savePosition();
+      window.removeEventListener('pagehide', savePosition);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [user?.id]);
   const { isGlobalAdmin, loading: globalAdminLoading } = useIsGlobalAdmin();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
