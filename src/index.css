@@ -1027,3 +1027,82 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+/* Email Center theme polish: keep mailbox navigation, workspace surfaces and
+   management cards readable inside the Admin Console's independent theme. */
+.admin-theme-dark .email-center-shell .bg-slate-50,
+.admin-theme-dark .email-center-shell .bg-slate-100 {
+  background: var(--admin-panel) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .bg-slate-200 {
+  background: var(--admin-hover) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .hover\\:bg-slate-50:hover,
+.admin-theme-dark .email-center-shell .hover\\:bg-slate-100:hover,
+.admin-theme-dark .email-center-shell .hover\\:bg-slate-200:hover {
+  background: var(--admin-hover) !important;
+}
+.admin-theme-dark .email-center-shell .text-slate-900,
+.admin-theme-dark .email-center-shell .text-slate-800,
+.admin-theme-dark .email-center-shell .text-slate-700,
+.admin-theme-dark .email-center-shell .text-slate-600,
+.admin-theme-dark .email-center-shell .text-card-foreground {
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .text-slate-500,
+.admin-theme-dark .email-center-shell .text-slate-400 {
+  color: var(--admin-muted) !important;
+}
+.admin-theme-dark .email-center-shell .border-slate-100,
+.admin-theme-dark .email-center-shell .border-slate-200,
+.admin-theme-dark .email-center-shell .border-slate-300 {
+  border-color: var(--admin-border) !important;
+}
+.admin-theme-dark .email-center-shell .bg-card {
+  background: var(--admin-panel) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .email-center-sidebar-item {
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .email-center-sidebar-item:hover,
+.admin-theme-dark .email-center-shell .email-center-sidebar-item-active {
+  background: var(--admin-hover) !important;
+  color: #fff !important;
+}
+.admin-theme-dark .email-center-shell .email-center-mailbox-switcher {
+  background: var(--admin-panel) !important;
+  border-color: var(--admin-border) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-theme-dark .email-center-shell .email-center-compose-button {
+  background: #56358a !important;
+  border: 1px solid #8b5cf6 !important;
+  color: #fff !important;
+}
+.admin-theme-dark .email-center-shell .email-center-compose-button:hover {
+  background: #6843a0 !important;
+}
+.admin-theme-light .email-center-shell .email-center-sidebar-item {
+  color: #30263b !important;
+}
+.admin-theme-light .email-center-shell .email-center-sidebar-item-active,
+.admin-theme-light .email-center-shell .email-center-sidebar-item:hover {
+  background: #eee8f7 !important;
+  color: #35204f !important;
+}
+.admin-theme-light .email-center-shell .email-center-mailbox-switcher {
+  background: #fff !important;
+  border-color: #ddd5e8 !important;
+  color: #25202d !important;
+}
+.admin-theme-light .email-center-shell .email-center-compose-button {
+  background: #35204f !important;
+  border: 1px solid #6d4b91 !important;
+  color: #fff !important;
+}
+.admin-theme-light .email-center-shell .email-center-compose-button:hover {
+  background: #4b2d6d !important;
+}
