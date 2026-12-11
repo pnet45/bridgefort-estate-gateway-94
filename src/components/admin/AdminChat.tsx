@@ -25,6 +25,7 @@ interface AdminProfile {
   first_name: string | null;
   last_name: string | null;
   profile_picture_url: string | null;
+  avatar_url?: string | null;
 }
 
 const AdminChat = () => {
@@ -54,16 +55,19 @@ const AdminChat = () => {
 
   const fetchAdmins = async () => {
     try {
-      const { data: adminRoles } = await supabase
-        .from('user_roles')
-        .select('user_id')
-        .eq('role', 'admin');
-
-      if (adminRoles && adminRoles.length > 0) {
-        const adminIds = adminRoles.map(r => r.user_id);
+      const [{ data: legacyAdminRoles }, { data: currentAdminRoles }] = await Promise.all([
+        supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+        supabase.from('admin_roles').select('user_id,expires_at'),
+      ]);
+      const now = Date.now();
+      const adminIds = [...new Set([
+        ...(legacyAdminRoles || []).map(row => row.user_id),
+        ...(currentAdminRoles || []).filter(row => !row.expires_at || new Date(row.expires_at).getTime() > now).map(row => row.user_id),
+      ])];
+      if (adminIds.length > 0) {
         const { data: profiles } = await supabase
           .from('profiles')
-          .select('id, first_name, last_name, profile_picture_url')
+          .select('id, first_name, last_name, profile_picture_url, avatar_url')
           .in('id', adminIds);
         
         const adminMap = new Map<string, AdminProfile>();
@@ -144,7 +148,7 @@ const AdminChat = () => {
 
   const getAdminAvatar = (senderId: string) => {
     const admin = admins.get(senderId);
-    return admin?.profile_picture_url || '';
+    return admin?.profile_picture_url || admin?.avatar_url || '';
   };
 
   return (
