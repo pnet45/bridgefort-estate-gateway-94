@@ -48,8 +48,9 @@ export default function AdminEmailAccountability() {
       const [enquiryResult, outboundResult] = await Promise.all([
         supabase.from('contact_messages')
           .select('id,name,email,subject,created_at,responded,responded_at,responded_by')
+          .gte('created_at', since)
           .order('created_at', { ascending: false })
-          .limit(500),
+          .limit(1000),
         supabase.from('email_logs')
           .select('id,recipient_email,subject,sent_at,sender_id,status')
           .gte('sent_at', since)
@@ -102,7 +103,7 @@ export default function AdminEmailAccountability() {
       responded: recentEnquiries.filter(item => item.responded).length,
       average,
       overdue24h: pending.filter(item => item.created_at && differenceInHours(now, new Date(item.created_at)) >= 24).length,
-      outbound: outbound.length,
+      outbound: outbound.filter(item => item.status === 'sent').length,
     };
   }, [recentEnquiries, outbound]);
 
