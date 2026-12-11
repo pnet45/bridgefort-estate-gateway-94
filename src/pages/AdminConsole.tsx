@@ -88,7 +88,37 @@ const AdminConsole = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const canReviewReports = isGlobalAdmin || userRole === 'admin_acct';
   const canManageHR = isGlobalAdmin || userRole === 'admin_acct';
-  const allowedTabs = useMemo(() => { const tabs = new Set(getAllowedAdminTabs(permissions)); if (isGlobalAdmin) { tabs.add('overview'); tabs.add('permissions'); tabs.add('travels'); tabs.add('documentation'); } if (canReviewReports) tabs.add('reports'); if (canManageHR) tabs.add('hr-workspace'); if (hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) tabs.add('bmc-applications'); if (hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) { tabs.add('bmc-commissions'); tabs.add('bmc-kyc'); } return Array.from(tabs); }, [permissions, isGlobalAdmin, canReviewReports, canManageHR, hasPermission]);
+  const allowedTabs = useMemo(() => {
+    // Keep this allow-list in lockstep with the actual menu visibility rules below.
+    // A menu item must never render unless its tab is also allowed to activate.
+    const tabs = new Set<string>();
+    const add = (tab: string, visible: boolean) => { if (visible) tabs.add(tab); };
+    add('overview', hasPermission('admin:view_dashboard') || isGlobalAdmin);
+    add('properties', hasPermission('admin:view_properties'));
+    add('allocations', hasPermission('admin:view_allocations'));
+    add('documentation', hasPermission('admin:view_documentation') || isGlobalAdmin || hasPermission('admin:all'));
+    add('crm', hasPermission('admin:view_crm'));
+    add('reports', canReviewReports);
+    add('hr-workspace', canManageHR);
+    add('users', hasPermission('admin:view_users'));
+    add('approvals', hasPermission('admin:view_approvals'));
+    add('bmc-applications', hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin);
+    add('bmc-kyc', hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin);
+    add('bmc-commissions', hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin);
+    add('subscribers', hasPermission('admin:view_subscribers'));
+    add('emails', hasPermission('admin:view_email_center'));
+    add('analytics', hasPermission('admin:view_analytics'));
+    add('mlm-funnel', hasPermission('admin:view_mlm_funnel'));
+    add('activity', hasPermission('admin:view_activity'));
+    add('leo-knowledge', hasPermission('admin:view_content'));
+    add('training', hasPermission('admin:view_dashboard'));
+    add('cms', hasPermission('admin:view_cms') || hasPermission('admin:view_content'));
+    add('other-payments', hasPermission('admin:view_other_payments'));
+    add('permissions', hasPermission('admin:manage_permissions') || isGlobalAdmin);
+    add('departments', hasPermission('admin:manage_departments'));
+    add('travels', hasPermission('admin:view_travels'));
+    return Array.from(tabs);
+  }, [isGlobalAdmin, canReviewReports, canManageHR, hasPermission]);
   const [loading, setLoading] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -132,7 +162,7 @@ const AdminConsole = () => {
       {mobileMenuOpen && <button type="button" aria-label="Close admin navigation" onClick={() => setMobileMenuOpen(false)} className="lg:hidden fixed inset-0 top-16 z-[55] bg-slate-950/60 backdrop-blur-[2px]" />}
       <div className="min-w-0">
       <button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? "Expand admin navigation" : "Collapse admin navigation"} className="hidden lg:flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white shadow-sm hover:bg-slate-50 text-slate-700 p-2.5 mb-2 transition-colors">{sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4 shrink-0" /><span className="text-sm font-semibold">Collapse menu</span></>}</button>
-      <TabsList aria-label="Admin workspace navigation" className={`admin-console-nav bg-white border border-slate-200 shadow-xl lg:shadow-sm p-3 flex h-auto gap-1.5 justify-start rounded-none lg:rounded-xl w-[min(86vw,19rem)] lg:w-full max-w-full overflow-x-hidden overflow-y-auto flex-col items-stretch fixed left-0 top-16 bottom-0 z-[60] transition-transform duration-200 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:static lg:translate-x-0 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)]`}>
+      <TabsList orientation="vertical" aria-label="Admin workspace navigation" className={`admin-console-nav bg-white border border-slate-200 shadow-xl lg:shadow-sm p-3 flex h-auto gap-1.5 justify-start rounded-none lg:rounded-xl w-[min(86vw,19rem)] lg:w-full max-w-full overflow-x-hidden overflow-y-auto flex-col items-stretch fixed left-0 top-16 bottom-0 z-[60] transition-transform duration-200 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full"} lg:static lg:translate-x-0 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)]`}>
         {(hasPermission('admin:view_dashboard') || isGlobalAdmin) && <TabsTrigger data-value="overview" value="overview" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><LayoutDashboard className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Dashboard</span></TabsTrigger>}
         {hasPermission('admin:view_properties') && <TabsTrigger data-value="properties" value="properties" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Building className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Properties</span></TabsTrigger>}
         {hasPermission('admin:view_allocations') && <TabsTrigger data-value="allocations" value="allocations" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><MapPinned className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Allocations</span></TabsTrigger>}
