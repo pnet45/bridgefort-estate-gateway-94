@@ -247,3 +247,28 @@
   background: #5b2a86 !important;
   border-color: #8b5cf6 !important;
 }
+
+
+/* Final dark-mode admin navigation contrast: keep every inactive label and
+   icon true white, not slate grey, across desktop and mobile drawers. */
+.admin-theme-dark .admin-console-nav [role="tab"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  cursor: pointer;
+}
+.admin-theme-dark .admin-console-nav [role="tab"] > span,
+.admin-theme-dark .admin-console-nav [role="tab"] > svg {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+.admin-theme-dark .admin-console-nav [role="tab"] > svg {
+  stroke: currentColor !important;
+}
+.admin-theme-dark .admin-console-nav [role="tab"]:focus-visible {
+  outline: 2px solid #fbbf24 !important;
+  outline-offset: 2px;
+}
+.admin-theme .admin-console-nav [role="tab"] {
+  cursor: pointer;
+  min-height: 2.5rem;
+}
