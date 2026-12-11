@@ -17,8 +17,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [roles, setRoles] = useState<string[]>([]);
   const [permissions, setPermissions] = useState<string[]>([]);
   const accessRequestRef = useRef(0);
+  const hydratedUserIdRef = useRef<string | null>(null);
 
   const clearAccess = useCallback(() => {
+    hydratedUserIdRef.current = null;
     setUserRole(null); setRoles([]); setPermissions([]); setProfile(null);
   }, []);
 
@@ -81,6 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hydrateSession = useCallback(async (nextSession: Session | null) => {
     setSession(nextSession); setUser(nextSession?.user ?? null);
+    hydratedUserIdRef.current = nextSession?.user?.id ?? null;
     if (!nextSession?.user) { accessRequestRef.current += 1; clearAccess(); return; }
     identifyUser(nextSession.user.id, { email: nextSession.user.email });
     await Promise.all([fetchUserAccess(nextSession.user.id), fetchProfile(nextSession.user.id)]);
@@ -106,10 +109,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // toggle the app-wide loading gate while a mobile picker/upload is active.
       if (event === 'TOKEN_REFRESHED') return;
       if (!nextSession?.user) { accessRequestRef.current += 1; clearAccess(); setLoading(false); return; }
-      setLoading(true);
+      // Keep the authenticated console mounted when the same account resumes
+      // from a browser tab, native file picker, or backgrounded mobile app.
+      // Only a real identity change needs to block the protected route.
+      const identityChanged = hydratedUserIdRef.current !== nextSession.user.id;
+      hydratedUserIdRef.current = nextSession.user.id;
+      if (identityChanged) setLoading(true);
       setTimeout(() => {
         if (!mounted) return;
-        Promise.all([fetchUserAccess(nextSession.user.id), fetchProfile(nextSession.user.id)]).finally(() => { if (mounted) setLoading(false); });
+        Promise.all([fetchUserAccess(nextSession.user.id), fetchProfile(nextSession.user.id)]).finally(() => { if (mounted && identityChanged) setLoading(false); });
       }, 0);
     });
     return () => { mounted = false; subscription.unsubscribe(); };
@@ -171,9 +179,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data === true;
   };
 
+  const checkPermission = useCallback((permission: string | string[]) => hasPermission(permissions, permission), [permissions]);
+
   const value: AuthContextType = {
     user, session, profile, userRole, roles, permissions, loading, isLoading: loading,
-    hasPermission: (permission) => hasPermission(permissions, permission),
+    hasPermission: checkPermission,
     hasMailboxAccess, signIn, signUp, signOut, resetPassword, updatePassword, refreshProfile, signInWithGoogle,
   };
 

@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
@@ -62,6 +63,7 @@ const statusNames: Record<Application['application_status'], string> = {
 
 export default function AdminBMCApplications({ canManage }: { canManage: boolean }) {
   const [rows, setRows] = useState<Application[]>([]);
+  const [profilePictures, setProfilePictures] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
@@ -86,7 +88,16 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
       toast({ title: 'Unable to load BMC applications', description: 'Confirm the BMC database migration has been applied and that you have approval permissions.', variant: 'destructive' });
       setRows([]);
     } else {
-      setRows(Array.isArray(data) ? data.map((row) => ({ ...row, id: row.application_id })) as Application[] : []);
+      const nextRows = Array.isArray(data) ? data.map((row) => ({ ...row, id: row.application_id })) as Application[] : [];
+      setRows(nextRows);
+      const userIds = [...new Set(nextRows.map(row => row.user_id))];
+      if (userIds.length) {
+        const { data: pictures, error: pictureError } = await supabase.from('profiles')
+          .select('id,profile_picture_url,avatar_url')
+          .in('id', userIds);
+        if (pictureError) console.warn('BMC profile pictures could not be loaded:', pictureError.message);
+        else setProfilePictures(Object.fromEntries((pictures || []).map(profile => [profile.id, profile.profile_picture_url || profile.avatar_url || ''])));
+      } else setProfilePictures({});
     }
     if (canManage) {
       setCommissionLoading(true);
@@ -289,23 +300,17 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
                   const name = [first.first_name, first.last_name].filter(Boolean).join(' ') || 'Name not available';
                   const statuses = Array.from(new Set(apps.map(item => item.application_status)));
                   const isOpen = expandedPartnerId === userId;
-                  return <tr key={userId} className="border-t border-border hover:bg-muted/30">
-                    <td className="p-3"><div className="flex items-center gap-2"><UserRound className="h-4 w-4 shrink-0 text-[#b98719]" /><div className="min-w-0"><p className="font-semibold text-foreground">{name}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{first.email || "Email not supplied"}</p></div></div></td>
+                  return <React.Fragment key={userId}><tr className="border-t border-border hover:bg-muted/30">
+                    <td className="p-3"><div className="flex items-center gap-2"><Avatar className="h-9 w-9 shrink-0"><AvatarImage src={profilePictures[userId] || undefined} alt={`${name} profile picture`} /><AvatarFallback className="bg-[#b98719]/15 text-[#8a6410]"><UserRound className="h-4 w-4" /></AvatarFallback></Avatar><div className="min-w-0"><p className="font-semibold text-foreground">{name}</p><p className="max-w-56 truncate text-xs text-muted-foreground">{first.email || "Email not supplied"}</p></div></div></td>
                     <td className="p-3 font-mono text-xs text-muted-foreground">{userId.slice(0, 8).toUpperCase()}</td>
                     <td className="p-3"><div className="flex flex-wrap gap-1">{Array.from(new Set(apps.map(item => item.division))).map(division => <Badge key={division} variant="outline" className="capitalize">{division}</Badge>)}</div></td>
                     <td className="p-3"><div className="flex flex-wrap gap-1">{statuses.map(status => <Badge key={status} variant="outline">{statusNames[status]}</Badge>)}</div></td>
                     <td className="p-3 text-xs text-muted-foreground">{new Date(apps.map(item => item.requested_at).sort()[0]).toLocaleDateString()}</td>
                     <td className="p-3 text-right"><Button size="sm" variant="outline" onClick={() => setExpandedPartnerId(isOpen ? null : userId)}>{isOpen ? 'Hide' : 'View'} {isOpen ? <ChevronDown className="ml-1 h-4 w-4" /> : <ChevronRight className="ml-1 h-4 w-4" />}</Button></td>
-                  </tr>;
-                })}
-              </tbody>
-            </table>
-            {partnerEntries.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No BMC partners match your search.</p>}
-          </div>
-        </div>
-        {expandedPartnerId && <div className="flex items-center justify-between gap-3"><h3 className="font-semibold text-foreground">Expanded BMC application details</h3><Button size="sm" variant="ghost" onClick={() => setExpandedPartnerId(null)}>Close details</Button></div>}
-        {expandedPartnerId && <div className="space-y-3">
-          {rows.filter(application => application.user_id === expandedPartnerId).map((application) => (
+                  </tr>
+                  {isOpen && <tr className="border-t-2 border-primary/20 bg-muted/10"><td colSpan={6} className="p-0"><div className="space-y-3 p-4">
+                    <div className="flex items-center justify-between gap-3"><h3 className="font-semibold text-foreground">Expanded BMC application details</h3><Button size="sm" variant="ghost" onClick={() => setExpandedPartnerId(null)}>Close details</Button></div>
+                    <div className="grid gap-3 xl:grid-cols-2">{rows.filter(application => application.user_id === userId).map((application) => (
             <Card key={application.id}>
               <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0 space-y-2">
@@ -389,8 +394,15 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
                 {!canManage && <p className="text-xs text-muted-foreground">Read-only access. A designated BMC manager must make approval decisions.</p>}
               </CardContent>
             </Card>
-          ))}
-        </div>}
+          ))}</div>
+                  </div></td></tr>}
+                </React.Fragment>;
+                })}
+              </tbody>
+            </table>
+            {partnerEntries.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">No BMC partners match your search.</p>}
+          </div>
+        </div>
         </>
       )}
     </div>

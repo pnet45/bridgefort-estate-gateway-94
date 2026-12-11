@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/contexts/auth';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Home,
   Building,
@@ -31,7 +32,7 @@ interface MobileMenuProps {
 }
 
 const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, toggleMenu, shouldShowLogin }) => {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   
@@ -121,6 +122,16 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, toggleMenu, shouldShowL
         <div className="border-t dark:border-white/10 mt-2 pt-2 px-4">
           {user ? (
             <>
+              <div className="mb-2 flex items-center gap-3 rounded-xl border border-estate-blue/10 bg-estate-blue/5 p-3 dark:border-white/10 dark:bg-white/5">
+                <Avatar className="h-11 w-11 shrink-0 border border-estate-blue/20">
+                  <AvatarImage src={profile?.profile_picture_url || profile?.avatar_url || undefined} alt="Your profile picture" />
+                  <AvatarFallback className="bg-estate-blue text-white font-semibold">{(profile?.first_name?.[0] || user.email?.[0] || 'U').toUpperCase()}{profile?.last_name?.[0]?.toUpperCase() || ''}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">{[profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || 'My account'}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                </div>
+              </div>
               <Link
                 to="/dashboard"
                 className="flex items-center py-3 hover:text-estate-blue dark:text-gray-300"

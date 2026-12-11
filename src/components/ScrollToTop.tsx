@@ -19,6 +19,9 @@ const ScrollToTop = () => {
   // destination route has committed its DOM. This supports links into sections
   // such as the announcements carousel from a full article page.
   useLayoutEffect(() => {
+    // The Admin Console owns its scroll restoration so returning from a
+    // browser tab, native file picker or reload does not reset the workspace.
+    if (pathname.startsWith('/admin-console')) return;
     if (hash) {
       const targetId = decodeURIComponent(hash.slice(1));
       const target = document.getElementById(targetId);

@@ -47,7 +47,7 @@ const Navbar = () => {
   const toggleMenu = () => setIsMenuOpen((open) => !open);
 
   return (
-    <nav className="glass-strong fixed top-0 left-0 right-0 z-50 h-[88px] lg:h-[150px] border-b border-estate-purple/10 transition-all duration-300">
+    <nav className="glass-strong fixed top-0 left-0 right-0 z-50 h-[72px] lg:h-[96px] border-b border-estate-purple/10 transition-all duration-300">
       <div className="container-custom h-full min-w-0">
         <div className="flex h-full min-w-0 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(160px,auto)_minmax(0,1fr)_minmax(190px,auto)] lg:gap-4">
           {/* Brand stays on the left; the desktop navbar remains a single row. */}

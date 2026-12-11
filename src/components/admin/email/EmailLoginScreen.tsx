@@ -44,8 +44,8 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, co
   // show only the mailboxes the current administrator can actually use.
   if (activeMailbox) {
     return (
-      <div className="fixed inset-0 z-[80] bg-slate-950/10 backdrop-blur-[1px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onSelect(activeMailbox); }}>
-        <div className="absolute right-4 top-20 w-[min(420px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/40 bg-white/90 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95">
+      <div role="presentation" className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[1px]" onMouseDown={(e) => { if (e.target === e.currentTarget) onSelect(activeMailbox); }}>
+        <section role="dialog" aria-modal="true" aria-label="Switch company mailbox" className="relative max-h-[85dvh] w-[min(420px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-white/40 bg-white/95 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-slate-900/95">
           <div className="flex items-center justify-between border-b border-slate-200/70 px-4 py-3 dark:border-white/10">
             <div className="min-w-0"><p className="text-sm font-semibold text-slate-900 dark:text-white">Switch mailbox</p><p className="truncate text-[11px] text-slate-500">Choose a connected company mailbox</p></div>
             <Button variant="ghost" size="icon" onClick={() => onSelect(activeMailbox)} className="h-8 w-8 rounded-lg"><ChevronDown className="h-4 w-4 rotate-180" /></Button>
@@ -66,7 +66,7 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, co
               );
             })}
           </div>
-        </div>
+        </section>
       </div>
     );
   }

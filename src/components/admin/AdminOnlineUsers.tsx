@@ -30,6 +30,7 @@ interface AdminProfile {
   first_name: string | null;
   last_name: string | null;
   profile_picture_url: string | null;
+  avatar_url?: string | null;
 }
 
 const AdminOnlineUsers = () => {
@@ -101,17 +102,21 @@ const AdminOnlineUsers = () => {
 
   const fetchAdmins = async () => {
     try {
-      const [{ data: adminRoles }, { data: userAccounts }] = await Promise.all([supabase
-        .from('user_roles')
-        .select('user_id')
-        .eq('role', 'admin'), supabase.from('users').select('id, email')]);
+      const [{ data: legacyAdminRoles }, { data: currentAdminRoles }, { data: userAccounts }] = await Promise.all([
+        supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+        supabase.from('admin_roles').select('user_id,expires_at'),
+        supabase.from('users').select('id, email'),
+      ]);
       const hiddenIds = new Set((userAccounts || []).filter(account => HIDDEN_SUPER_ADMIN_EMAILS.has(String(account.email || '').trim().toLowerCase())).map(account => account.id));
-      if (adminRoles && adminRoles.length > 0) {
-        const adminIds = adminRoles.map(r => r.user_id).filter(id => !hiddenIds.has(id));
-        if (adminIds.length === 0) { setAdmins(new Map()); return; }
+      const now = Date.now();
+      const adminIds = [...new Set([
+        ...(legacyAdminRoles || []).map(row => row.user_id),
+        ...(currentAdminRoles || []).filter(row => !row.expires_at || new Date(row.expires_at).getTime() > now).map(row => row.user_id),
+      ])].filter(id => !hiddenIds.has(id));
+      if (adminIds.length > 0) {
         const { data: profiles } = await supabase
           .from('profiles')
-          .select('id, first_name, last_name, profile_picture_url')
+          .select('id, first_name, last_name, profile_picture_url, avatar_url')
           .in('id', adminIds);
         
         const adminMap = new Map<string, AdminProfile>();
@@ -231,7 +236,7 @@ const AdminOnlineUsers = () => {
 
   const getAdminAvatar = (userId: string) => {
     const admin = admins.get(userId);
-    return admin?.profile_picture_url || '';
+    return admin?.profile_picture_url || admin?.avatar_url || '';
   };
 
   const onlineCount = presences.filter(isEffectivelyOnline).length;
