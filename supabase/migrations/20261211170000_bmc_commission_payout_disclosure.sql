@@ -43,7 +43,15 @@ revoke all on public.bmc_commission_payouts from public, anon, authenticated;
 -- Retire the old payout RPC so a client cannot mark a commission paid without
 -- recording deductions and confirming that the breakdown was disclosed.
 revoke all on function public.admin_mark_bmc_commission_paid(uuid, text)
-  from public, anon, authenticated, service_role;
+  from public, anon, authenticated;
+
+do $service_role_revoke$
+begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    execute 'revoke all on function public.admin_mark_bmc_commission_paid(uuid, text) from service_role';
+  end if;
+end;
+$service_role_revoke$;
 
 create or replace function public.admin_record_bmc_commission_payout(
   _commission_id uuid,
