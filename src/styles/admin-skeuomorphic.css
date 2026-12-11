@@ -241,3 +241,9 @@
   border-radius: 999px;
 }
 .email-list-scroll::-webkit-scrollbar-thumb:hover { background: rgba(91,42,134,.78); background-clip: padding-box; }
+
+.admin-theme-light .admin-console-nav [role="tab"][data-state="active"] {
+  color: #fff !important;
+  background: #5b2a86 !important;
+  border-color: #8b5cf6 !important;
+}
