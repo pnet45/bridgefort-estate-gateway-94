@@ -79,8 +79,9 @@ export default function GmailSidebar({
     <button
       key={f[0]}
       onClick={() => onFolderChange(f[0])}
-      className={`w-full flex items-center gap-3 px-3 py-2 rounded-full text-sm transition-colors ${
-        activeFolder === f[0] ? 'bg-slate-200 text-slate-900' : 'hover:bg-slate-100'
+      aria-current={activeFolder === f[0] ? 'page' : undefined}
+      className={`email-center-sidebar-item w-full flex items-center gap-3 px-3 py-2 rounded-full text-sm transition-colors ${
+        activeFolder === f[0] ? 'email-center-sidebar-item-active bg-slate-200 text-slate-900' : 'hover:bg-slate-100'
       }`}
     >
       <Icon className={`w-5 h-5 ${tool ? TC[f[0]] : FC[f[0]]}`} />
@@ -92,15 +93,15 @@ export default function GmailSidebar({
   };
 
   return (
-    <div className="w-56 shrink-0 flex flex-col gap-1">
-      <button type="button" onClick={onSwitchMailbox} aria-label={`Current mailbox ${activeMailbox}. Switch mailbox`} className="mb-2 flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
+    <div className="email-center-sidebar w-56 shrink-0 flex flex-col gap-1">
+      <button type="button" onClick={onSwitchMailbox} aria-label={`Current mailbox ${activeMailbox}. Switch mailbox`} className="email-center-mailbox-switcher mb-2 flex w-full min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-100"><Mail className="h-4 w-4" /></span>
         <span className="min-w-0 flex-1"><span className="block text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Current mailbox</span><span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">{activeMailbox}</span><span className="block text-[10px] text-slate-500 dark:text-slate-400">Switch mailbox</span></span>
         <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
       </button>
       <Button
         onClick={onCompose}
-        className="mb-3 gap-2 rounded-2xl shadow-md h-12 text-base font-medium bg-slate-900 hover:bg-slate-800 text-white"
+        className="email-center-compose-button mb-3 gap-2 rounded-2xl shadow-md h-12 text-base font-medium bg-slate-900 hover:bg-slate-800 text-white"
       >
         <PenSquare className="w-5 h-5" />
         Compose
