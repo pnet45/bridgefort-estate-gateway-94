@@ -46,6 +46,7 @@ import AdminEstateSubscribers from '@/components/admin/AdminEstateSubscribers';
 import AdminLeoKnowledgeManagement from '@/components/admin/AdminLeoKnowledgeManagement';
 import AdminConsoleSettings from '@/components/admin/AdminConsoleSettings';
 import AdminITSupport from '@/components/admin/AdminITSupport';
+import { applyAdminPreferences, readAdminPreferences } from '@/lib/adminConsolePreferences';
 import { toast } from '@/hooks/use-toast';
 import '@/styles/admin-skeuomorphic.css';
 
@@ -133,6 +134,7 @@ const AdminConsole = () => {
   const [adminPreferencesLoadedFor, setAdminPreferencesLoadedFor] = useState<string | null>(null);
   useEffect(() => {
     if (!user?.id) return;
+    applyAdminPreferences(readAdminPreferences(user.id));
     try {
       setSidebarCollapsed(window.localStorage.getItem('bridgefort-admin-sidebar-collapsed:' + user.id) === 'true');
       setAdminTheme(window.localStorage.getItem('bridgefort-admin-theme:' + user.id) === 'light' ? 'light' : 'dark');
@@ -141,6 +143,13 @@ const AdminConsole = () => {
       setAdminTheme('dark');
     }
     setAdminPreferencesLoadedFor(user.id);
+    return () => {
+      const root = document.documentElement;
+      root.style.removeProperty('--admin-accent-color');
+      delete root.dataset.adminDensity;
+      delete root.dataset.adminReducedMotion;
+      delete root.dataset.adminFontSize;
+    };
   }, [user?.id]);
   useEffect(() => {
     if (!user?.id || adminPreferencesLoadedFor !== user.id) return;
@@ -153,7 +162,16 @@ const AdminConsole = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(() => { const requested = searchParams.get('tab'); return requested === 'content' || requested === 'gallery' ? 'cms' : requested || 'overview'; });
   const [visitedTabs, setVisitedTabs] = useState<string[]>([activeTab]);
-  const handleTabChange = (tab: string) => { if (!allowedTabs.includes(tab)) return; setVisitedTabs(current => current.includes(tab) ? current : [...current, tab]); setMobileMenuOpen(false); setActiveTab(tab); const nextParams = new URLSearchParams(searchParams); nextParams.set('tab', tab); setSearchParams(nextParams, { replace: true }); };
+  const handleTabChange = (tab: string) => {
+    if (!allowedTabs.includes(tab)) return;
+    setVisitedTabs(current => current.includes(tab) ? current : [...current, tab]);
+    setMobileMenuOpen(false);
+    setActiveTab(tab);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('tab', tab);
+    setSearchParams(nextParams, { replace: true });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
   useEffect(() => { const requested = searchParams.get('tab'); const tab = requested === 'content' || requested === 'gallery' ? 'cms' : requested; if (tab && tab !== activeTab && allowedTabs.includes(tab)) { setVisitedTabs(current => current.includes(tab) ? current : [...current, tab]); setActiveTab(tab); } }, [searchParams, activeTab, allowedTabs]);
   useEffect(() => { if (authLoading || globalAdminLoading) return; if (!allowedTabs.length) { navigate('/dashboard'); return; } if (!allowedTabs.includes(activeTab)) { const fallbackTab = allowedTabs[0]; setActiveTab(fallbackTab); const nextParams = new URLSearchParams(searchParams); nextParams.set('tab', fallbackTab); setSearchParams(nextParams, { replace: true }); } }, [allowedTabs, activeTab, navigate, searchParams, setSearchParams, authLoading, globalAdminLoading]);
   useEffect(() => { const checkAdminAccess = async () => { if (authLoading || globalAdminLoading) return; if (!user) { navigate('/admin-login'); return; } const isAllowed = isGlobalAdmin || hasPermission('admin:view_dashboard') || hasPermission('admin:all') || isAdminRole(userRole); if (!isAllowed) { toast({ title: 'Access Denied', description: "You don't have permission to access the admin console", variant: 'destructive' }); navigate('/dashboard'); return; } const { count } = await supabase.from('pending_admin_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'); setPendingCount(count || 0); setLoading(false); }; checkAdminAccess(); }, [user, navigate, userRole, hasPermission, permissions, authLoading, globalAdminLoading, isGlobalAdmin]);

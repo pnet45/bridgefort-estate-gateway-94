@@ -9,8 +9,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
-import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
+import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertTriangle, Lightbulb, Mail } from 'lucide-react';
 import { format } from 'date-fns';
+import AdminITLiveChat from '@/components/admin/AdminITLiveChat';
 
 type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string; assigned_to: string | null };
 const db = supabase as any;
@@ -72,7 +73,15 @@ const AdminITSupport: React.FC = () => {
   };
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || 'Administrator';
   return <div className="space-y-6">
-    <div><h2 className="text-2xl font-bold">IT & Support Centre</h2><p className="mt-1 text-sm text-muted-foreground">Get technical assistance, report an issue, or send an improvement suggestion. Track every request from submission to resolution.</p></div>
+    <section className="relative isolate overflow-hidden rounded-3xl border border-[#563879] bg-[#241047] p-6 text-white shadow-2xl shadow-violet-950/20 sm:p-8 lg:p-10">
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full border-[36px] border-violet-300/10"/>
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-violet-500/10 blur-3xl"/>
+      <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+        <div className="max-w-3xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-violet-100"><Headset className="h-3.5 w-3.5"/> BRIDGEFORT TECHNOLOGY SERVICES</span><h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">We're here to keep you moving.</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-violet-100 sm:text-base">Get dedicated technical assistance, start a private live chat with the IT Support team, or submit a trackable support request. Your conversation is visible only to you, IT Support and the Global Admin.</p><div className="mt-5 flex flex-wrap gap-3"><a href="mailto:support@bridgeforthomes.com" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#241047] shadow-lg transition hover:bg-violet-50"><Mail className="h-4 w-4"/> Email Support</a><a href="tel:07067318720" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15"><Phone className="h-4 w-4"/> Call IT Support</a></div></div>
+        <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm lg:min-w-64"><p className="text-xs font-semibold uppercase tracking-wider text-violet-200">Dedicated support</p><p className="mt-2 break-all text-lg font-bold">support@bridgeforthomes.com</p><p className="mt-1 text-xs text-violet-100">IT Support department · Private assistance</p><div className="mt-4 flex items-center gap-2 text-xs text-violet-100"><span className="h-2 w-2 rounded-full bg-emerald-400"/> Secure account-based support</div></div>
+      </div>
+    </section>
+    <AdminITLiveChat />
     <div className="grid gap-4 md:grid-cols-3">
       <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-violet-100 p-3 text-violet-800"><Headset className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">IT Support Desk</p><p className="font-semibold">Bridgefort IT</p></div></CardContent></Card>
       <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-emerald-100 p-3 text-emerald-800"><Phone className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Call IT Support</p><a className="font-semibold underline" href="tel:07067318720">07067318720</a></div></CardContent></Card>
