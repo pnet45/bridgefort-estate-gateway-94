@@ -76,7 +76,18 @@ INSERT INTO public.staff_chat_key_envelopes(
   '10000000-0000-0000-0000-000000000001'
 );
 
-DO $$
+
+INSERT INTO public.staff_chat_key_envelopes(
+  conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'dddddddd-dddd-dddd-dddd-dddddddddddd',
+  1, 'ciphertext-envelope-user-1', 'iv', 'salt',
+  '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+  '10000000-0000-0000-0000-000000000001'
+);
+
+DO $
 BEGIN
   BEGIN
     INSERT INTO public.staff_chat_key_envelopes(
@@ -136,6 +147,14 @@ INSERT INTO public.staff_chat_call_signals(
 DO $$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM public.staff_chat_key_envelopes
+  WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND device_id='dddddddd-dddd-dddd-dddd-dddddddddddd';
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: active device cannot read its own conversation-key envelope'; END IF;
+  SELECT count(*) INTO n FROM public.staff_chat_key_envelopes
+  WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND device_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: staff member can read another device key envelope'; END IF;
   SELECT count(*) INTO n FROM public.staff_chat_messages
   WHERE id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: sender cannot read own encrypted message'; END IF;
@@ -153,6 +172,14 @@ SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002
 DO $$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM public.staff_chat_key_envelopes
+  WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND device_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: invited member cannot read its own key envelope'; END IF;
+  SELECT count(*) INTO n FROM public.staff_chat_key_envelopes
+  WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND device_id='dddddddd-dddd-dddd-dddd-dddddddddddd';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: invited member can read another device key envelope'; END IF;
   SELECT count(*) INTO n FROM public.staff_chat_messages
   WHERE id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: invited member cannot read conversation messages'; END IF;
