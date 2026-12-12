@@ -10,6 +10,20 @@ begin
 end $$;
 
 create schema if not exists auth;
+create table if not exists auth.users (id uuid primary key);
+insert into auth.users(id) values
+  ('10000000-0000-0000-0000-000000000001'),
+  ('10000000-0000-0000-0000-000000000002'),
+  ('10000000-0000-0000-0000-000000000003'),
+  ('10000000-0000-0000-0000-000000000004'),
+  ('10000000-0000-0000-0000-000000000005'),
+  ('10000000-0000-0000-0000-000000000006'),
+  ('10000000-0000-0000-0000-000000000007'),
+  ('10000000-0000-0000-0000-000000000008'),
+  ('10000000-0000-0000-0000-000000000009'),
+  ('10000000-0000-0000-0000-000000000010'),
+  ('10000000-0000-0000-0000-000000000011')
+on conflict do nothing;
 create or replace function auth.uid()
 returns uuid language sql stable
 as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
