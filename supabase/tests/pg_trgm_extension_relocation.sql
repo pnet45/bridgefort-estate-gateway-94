@@ -17,6 +17,7 @@ VALUES ('bridgefort search integrity'), ('property discovery');
 DO $$
 DECLARE
   extension_schema text;
+  original_relocatable boolean;
   index_count integer;
 BEGIN
   SELECT n.nspname INTO extension_schema
@@ -25,6 +26,12 @@ BEGIN
 
   IF extension_schema <> 'extensions' THEN
     RAISE EXCEPTION 'FAIL: pg_trgm must be installed in extensions, got %', extension_schema;
+  END IF;
+
+  SELECT extrelocatable INTO original_relocatable
+  FROM pg_extension WHERE extname='pg_trgm';
+  IF original_relocatable IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL: migration must restore the original non-relocatable flag';
   END IF;
 
   IF to_regprocedure('public.similarity(text,text)') IS NOT NULL THEN
