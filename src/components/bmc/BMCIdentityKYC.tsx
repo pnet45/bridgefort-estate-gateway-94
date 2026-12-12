@@ -15,6 +15,21 @@ import { Loader2, ShieldCheck, Clock, AlertCircle } from 'lucide-react';
 type KycStatus = 'NOT_STARTED' | 'PENDING' | 'UNDER_REVIEW' | 'REQUIRES_CORRECTION' | 'VERIFIED' | 'REJECTED';
 type DocumentRef = { path: string; name: string; type: string };
 
+const normalizeKycDocumentPath = (value: string | undefined, userId: string): string | null => {
+  if (!value) return null;
+  let candidate = value.trim();
+  try {
+    if (/^https?:\\/\\//i.test(candidate)) {
+      const url = new URL(candidate);
+      const match = url.pathname.match(/\\/object\\/(?:sign|public|authenticated)\\/kyc-documents\\/(.+)$/);
+      if (!match) return null;
+      candidate = decodeURIComponent(match[1]);
+    }
+  } catch { return null; }
+  candidate = candidate.replace(/^\\/?kyc-documents\\//, '').replace(/^\\/+/, '');
+  return candidate.startsWith(userId + '/') && !candidate.split('/').includes('..') ? candidate : null;
+};
+
 const statusLabel: Record<KycStatus, string> = {
   NOT_STARTED: 'Not submitted',
   PENDING: 'Awaiting review',
@@ -157,10 +172,18 @@ export default function BMCIdentityKYC() {
           return next;
         });
       }
+      const normalizedDocuments: Record<string, DocumentRef> = {};
+      for (const key of ['passport_photo', 'identity_document']) {
+        const document = nextDocuments[key];
+        const path = normalizeKycDocumentPath(document?.path, user.id);
+        if (!path) throw new Error('The saved ' + (key === 'passport_photo' ? 'passport photograph' : 'identity document') + ' reference is not in your private KYC folder. Please select that file again and resubmit.');
+        normalizedDocuments[key] = { ...document, path };
+      }
+      setDocuments(normalizedDocuments);
       setUploadProgress({ label: 'Submitting KYC', percent: 100 });
       const { error } = await supabase.rpc('submit_my_bmc_identity_kyc' as never, {
         _identity_data: form,
-        _documents: nextDocuments,
+        _documents: normalizedDocuments,
       } as never);
       if (error) throw error;
       await clearBmcKycDraft(user.id);
@@ -168,7 +191,7 @@ export default function BMCIdentityKYC() {
       toast({ title: 'BMC identity submitted successfully', description: 'Your documents were uploaded securely and your KYC is now awaiting administrator review.' });
       await load();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Please check your connection and try again.';
+      const message = error instanceof Error ? error.message : error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : 'Please check your connection and try again.';
       toast({ title: 'KYC submission failed', description: message, variant: 'destructive' });
     } finally {
       setSaving(false);
