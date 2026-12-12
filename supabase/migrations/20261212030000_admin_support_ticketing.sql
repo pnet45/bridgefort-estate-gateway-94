@@ -38,9 +38,10 @@ AS $$
   SELECT _user_id = auth.uid() AND (
     COALESCE(public.is_global_admin(_user_id), false)
     OR EXISTS (
-      SELECT 1 FROM public.user_roles ur
-      WHERE ur.user_id = _user_id
-        AND ur.role::text IN ('admin_it', 'admin_dir', 'super_admin', 'admin')
+      SELECT 1 FROM public.admin_roles ar
+      WHERE ar.user_id = _user_id
+        AND ar.role_name IN ('admin_it', 'admin_dir', 'super_admin', 'admin')
+        AND (ar.expires_at IS NULL OR ar.expires_at > now())
     )
   );
 $$;
