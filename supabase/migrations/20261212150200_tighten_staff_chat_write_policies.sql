@@ -25,6 +25,7 @@ GRANT UPDATE (is_typing, updated_at) ON public.staff_chat_typing TO authenticate
 
 ALTER TABLE public.staff_chat_key_envelopes
   ADD COLUMN IF NOT EXISTS sender_device_id uuid REFERENCES public.staff_chat_devices(id) ON DELETE RESTRICT;
+ALTER TABLE public.staff_chat_key_envelopes ALTER COLUMN sender_device_id SET NOT NULL;
 
 DROP POLICY IF EXISTS staff_chat_key_envelopes_insert ON public.staff_chat_key_envelopes;
 CREATE POLICY staff_chat_key_envelopes_insert ON public.staff_chat_key_envelopes
