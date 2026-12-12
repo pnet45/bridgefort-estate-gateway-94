@@ -55,6 +55,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/automation_internal_tables_privilege_behavior.sql
+      - name: Build sensitive payment and reaction access fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/sensitive_payment_reaction_privilege_fixture.sql
+      - name: Apply sensitive payment and reaction read hardening
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212143000_tighten_payment_and_review_reaction_reads.sql
+      - name: Verify sensitive payment and reaction access boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/sensitive_payment_reaction_privilege_behavior.sql
       - name: Apply candidate migration to disposable database
         env:
           PGPASSWORD: postgres
