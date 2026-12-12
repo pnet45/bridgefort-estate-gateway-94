@@ -94,6 +94,8 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   UNIQUE (bucket_id, name)
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
 
 CREATE OR REPLACE FUNCTION storage.foldername(name text)
 RETURNS text[]
