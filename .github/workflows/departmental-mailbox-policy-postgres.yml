@@ -139,7 +139,7 @@ jobs:
       - name: Archive legacy plaintext chat after secure workspace rollout
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212152000_archive_legacy_admin_chat.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212230000_archive_legacy_admin_chat.sql
       - name: Verify Staff Communications RLS and membership boundaries
         env:
           PGPASSWORD: postgres
