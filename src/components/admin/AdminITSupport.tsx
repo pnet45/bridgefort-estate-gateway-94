@@ -16,7 +16,8 @@ type SupportTicket = { id: string; ticket_number: string; subject: string; categ
 const db = supabase as any;
 const statusLabel: Record<string,string> = { open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 const AdminITSupport: React.FC = () => {
-  const { user, profile } = useAuth();
+  const { user, profile, roles, userRole, hasPermission } = useAuth();
+  const isSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '') || hasPermission('admin:all');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -26,6 +27,8 @@ const AdminITSupport: React.FC = () => {
   const [description, setDescription] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [messages, setMessages] = useState<Record<string, Array<{ id: string; body: string; author_id: string; created_at: string }>>>({});
   const load = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
@@ -37,6 +40,23 @@ const AdminITSupport: React.FC = () => {
     setLoading(false);
   }, [user?.id, filter]);
   useEffect(() => { void load(); }, [load]);
+  const updateStatus = async (ticket: SupportTicket, status: string) => {
+    const { error } = await db.from('support_tickets').update({ status }).eq('id', ticket.id);
+    if (error) { toast({ title: 'Ticket status could not be updated', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'Ticket status updated' });
+    await load();
+  };
+  const loadMessages = async (ticketId: string) => {
+    const { data, error } = await db.from('support_ticket_messages').select('id,body,author_id,created_at').eq('ticket_id', ticketId).order('created_at', { ascending: true });
+    if (error) { toast({ title: 'Ticket conversation could not load', description: error.message, variant: 'destructive' }); return; }
+    setMessages(current => ({ ...current, [ticketId]: data || [] }));
+  };
+  const sendReply = async (ticketId: string) => {
+    if (!user?.id || !replyText.trim()) return;
+    const { error } = await db.from('support_ticket_messages').insert({ ticket_id: ticketId, author_id: user.id, body: replyText.trim(), is_internal: false });
+    if (error) { toast({ title: 'Reply could not be sent', description: error.message, variant: 'destructive' }); return; }
+    setReplyText(''); await loadMessages(ticketId); toast({ title: 'Reply added to ticket' });
+  };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!user?.id || !subject.trim() || !description.trim()) return;
@@ -65,7 +85,7 @@ const AdminITSupport: React.FC = () => {
       </form></CardContent></Card>
       <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5"/> My support tickets</CardTitle><CardDescription>Track your requests and their current status.</CardDescription></div><Button variant="outline" size="sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh</Button></div></CardHeader><CardContent className="space-y-3">
         <Select value={filter} onValueChange={setFilter}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="in_progress">In progress</SelectItem><SelectItem value="waiting_on_user">Waiting for you</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent></Select>
-        {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading tickets…</p> : tickets.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center"><Lightbulb className="mx-auto mb-2 h-8 w-8 text-muted-foreground"/><p className="font-medium">No tickets to display</p><p className="mt-1 text-xs text-muted-foreground">Once the ticket database is enabled, submitted requests will appear here.</p></div> : tickets.map(ticket=><div key={ticket.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{ticket.subject}</p><p className="mt-1 text-xs text-muted-foreground">{ticket.ticket_number} · {format(new Date(ticket.created_at),'dd MMM yyyy, h:mm a')}</p></div><Badge variant={ticket.status==='resolved'?'default':'outline'}>{statusLabel[ticket.status] || ticket.status}</Badge></div><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="capitalize">{ticket.category}</span><span>•</span><span className="capitalize">{ticket.priority} priority</span></div><button type="button" className="mt-3 text-sm font-semibold text-primary underline" onClick={()=>setExpanded(expanded===ticket.id?null:ticket.id)}>{expanded===ticket.id?'Hide details':'View details'}</button>{expanded===ticket.id&&<p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm">{ticket.description}</p>}</div>)}
+        {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading tickets…</p> : tickets.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center"><Lightbulb className="mx-auto mb-2 h-8 w-8 text-muted-foreground"/><p className="font-medium">No tickets to display</p><p className="mt-1 text-xs text-muted-foreground">Once the ticket database is enabled, submitted requests will appear here.</p></div> : tickets.map(ticket=><div key={ticket.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{ticket.subject}</p><p className="mt-1 text-xs text-muted-foreground">{ticket.ticket_number} · {format(new Date(ticket.created_at),'dd MMM yyyy, h:mm a')}</p></div><Badge variant={ticket.status==='resolved'?'default':'outline'}>{statusLabel[ticket.status] || ticket.status}</Badge></div><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="capitalize">{ticket.category}</span><span>•</span><span className="capitalize">{ticket.priority} priority</span></div><button type="button" className="mt-3 text-sm font-semibold text-primary underline" onClick={()=>{const next=expanded===ticket.id?null:ticket.id;setExpanded(next);if(next)void loadMessages(ticket.id);}}>{expanded===ticket.id?'Hide conversation':'View conversation'}</button>{expanded===ticket.id&&<div className="mt-3 space-y-3"><p className="whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm">{ticket.description}</p>{isSupportAdmin&&<div className="flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted-foreground">Manage status</span><Select value={ticket.status} onValueChange={value=>void updateStatus(ticket,value)}><SelectTrigger className="w-44"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="open">Open</SelectItem><SelectItem value="in_progress">In progress</SelectItem><SelectItem value="waiting_on_user">Waiting for user</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent></Select></div>}<div className="space-y-2"><p className="text-xs font-semibold">Conversation</p>{(messages[ticket.id] || []).map(message=><div key={message.id} className="rounded-lg border bg-background p-3 text-sm"><p className="whitespace-pre-wrap">{message.body}</p><p className="mt-1 text-[11px] text-muted-foreground">{message.author_id===user?.id?'You':'Support team'} · {format(new Date(message.created_at),'dd MMM yyyy, h:mm a')}</p></div>)}<div className="space-y-2"><Textarea value={expanded===ticket.id?replyText:''} onChange={e=>setReplyText(e.target.value)} rows={2} maxLength={8000} placeholder="Add a reply or provide the requested information…"/><Button size="sm" onClick={()=>void sendReply(ticket.id)} disabled={!replyText.trim()}>Send reply</Button></div></div></div>}</div>)}
       </CardContent></Card>
     </div>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5"/> What to expect</CardTitle></CardHeader><CardContent className="grid gap-4 text-sm sm:grid-cols-2"><div><p className="font-semibold">1. Acknowledge</p><p className="text-muted-foreground">Your request receives a unique ticket reference and is queued for review.</p></div><div><p className="font-semibold">2. Assigned</p><p className="text-muted-foreground">IT Support reviews the request, sets priority and records progress.</p></div><div><p className="font-semibold">3. Updates</p><p className="text-muted-foreground">Status and support responses are recorded against the ticket.</p></div><div><p className="font-semibold">4. Resolution</p><p className="text-muted-foreground">The ticket is marked resolved or closed after the issue is addressed.</p></div></CardContent></Card>
