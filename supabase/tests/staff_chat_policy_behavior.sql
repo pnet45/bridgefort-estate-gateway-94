@@ -67,10 +67,11 @@ END $$;
 
 -- Authorized members can receive a key envelope; a non-member device cannot.
 INSERT INTO public.staff_chat_key_envelopes(
-  conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+  conversation_id, device_id, sender_device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
 ) VALUES (
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+  'dddddddd-dddd-dddd-dddd-dddddddddddd',
   1, 'ciphertext-envelope', 'iv', 'salt',
   '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
   '10000000-0000-0000-0000-000000000001'
@@ -78,9 +79,10 @@ INSERT INTO public.staff_chat_key_envelopes(
 
 
 INSERT INTO public.staff_chat_key_envelopes(
-  conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+  conversation_id, device_id, sender_device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
 ) VALUES (
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'dddddddd-dddd-dddd-dddd-dddddddddddd',
   'dddddddd-dddd-dddd-dddd-dddddddddddd',
   1, 'ciphertext-envelope-user-1', 'iv', 'salt',
   '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
@@ -91,10 +93,11 @@ DO $nonmember_envelope$
 BEGIN
   BEGIN
     INSERT INTO public.staff_chat_key_envelopes(
-      conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+      conversation_id, device_id, sender_device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
     ) VALUES (
       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       'ffffffff-ffff-ffff-ffff-ffffffffffff',
+      'dddddddd-dddd-dddd-dddd-dddddddddddd',
       1, 'must-not-be-shared', 'iv', 'salt',
       '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
       '10000000-0000-0000-0000-000000000001'
@@ -289,9 +292,10 @@ BEGIN
   END;
   BEGIN
     INSERT INTO public.staff_chat_key_envelopes(
-      conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+      conversation_id, device_id, sender_device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
     ) VALUES (
       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
       'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
       2, 'must-not-be-rotated-to-removed-device', 'iv', 'salt',
       '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
