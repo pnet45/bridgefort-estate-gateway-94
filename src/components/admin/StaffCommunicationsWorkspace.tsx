@@ -667,6 +667,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             </div>
             <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
           </DialogHeader>
+          {user && <div className="flex shrink-0 justify-end border-b border-slate-800 px-4 py-1.5"><StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} /></div>}
 
           {loading ? (
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
@@ -715,7 +716,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
                       </div>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
-                      {user && <StaffChatCallControls conversationId={selectedConversation.id} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} />}
+
                       {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
                       <div className="relative w-36 max-sm:w-full"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-8 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
                     </div>
