@@ -10,7 +10,7 @@ import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, ExternalLink, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText } from 'lucide-react';
+import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail } from 'lucide-react';
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
@@ -107,15 +107,49 @@ export default function BMCPartnerHub() {
   }, [user, authLoading, loadApplications]);
 
   const referralCode = profile?.pbo_referral_code || '';
-  const referralLinkFor = (division: Division, code: string) => `${window.location.origin}${division === 'homes' ? '/properties/estates' : division === 'travels' ? '/travels' : '/agrovest'}?bmc_ref=${encodeURIComponent(code)}`;
-  const copyReferralLink = async (division: Division, code: string) => {
-    const link = referralLinkFor(division, code);
+  // The database mirrors one canonical BMC identity code across all three division
+  // lookup rows. The share surface deliberately exposes one universal signup link.
+  const bmcReferralCode = divisionReferralCodes[0]?.referral_code || '';
+  const bmcReferralLink = bmcReferralCode
+    ? `${window.location.origin}/bridgefort-realtors-login?bmc_ref=${encodeURIComponent(bmcReferralCode)}`
+    : '';
+  const bmcShareText = `Join Bridgefort through my BMC referral link. You can explore Bridgefort Homes, Travels and Agrovest: ${bmcReferralLink}`;
+  const bmcQrUrl = bmcReferralLink
+    ? `https://quickchart.io/qr?text=${encodeURIComponent(bmcReferralLink)}&size=420&margin=2`
+    : '';
+  const copyBmcReferralLink = async () => {
+    if (!bmcReferralLink) return;
     try {
-      await navigator.clipboard.writeText(link);
-      toast({ title: 'Referral link copied', description: `Your shared BMC referral link for ${divisionDetails[division].title} is ready to share.` });
+      await navigator.clipboard.writeText(bmcReferralLink);
+      toast({ title: 'BMC referral link copied', description: 'Your single referral link works across Bridgefort Homes, Travels and Agrovest.' });
     } catch {
-      toast({ title: 'Unable to copy link', description: 'Please copy the referral link from the address field manually.', variant: 'destructive' });
+      toast({ title: 'Unable to copy link', description: 'Please select and copy the referral link manually.', variant: 'destructive' });
     }
+  };
+  const shareBmcReferralLink = async () => {
+    if (!bmcReferralLink) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Join Bridgefort', text: bmcShareText, url: bmcReferralLink });
+      } catch (error: any) {
+        if (error?.name !== 'AbortError') await copyBmcReferralLink();
+      }
+    } else {
+      await copyBmcReferralLink();
+    }
+  };
+  const shareBmcToSocial = (network: 'whatsapp' | 'telegram' | 'facebook' | 'x' | 'email') => {
+    if (!bmcReferralLink) return;
+    const text = encodeURIComponent(bmcShareText);
+    const url = encodeURIComponent(bmcReferralLink);
+    const targets = {
+      whatsapp: `https://wa.me/?text=${text}`,
+      telegram: `https://t.me/share/url?url=${url}&text=${text}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+      x: `https://twitter.com/intent/tweet?text=${text}`,
+      email: `mailto:?subject=${encodeURIComponent('Join Bridgefort')}&body=${text}`,
+    };
+    window.open(targets[network], '_blank', 'noopener,noreferrer');
   };
 
   const availableDivisions = applications.filter((application) => application.application_status === 'referral_only').map((application) => application.division);
@@ -303,44 +337,78 @@ export default function BMCPartnerHub() {
         </section>
 
         <section id="bmc-referrals" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
-          <h2 className="text-xl font-semibold text-foreground">Your unified BMC referral code</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">One BMC code works across Bridgefort Homes, Bridgefort Travels and Agrovest. Referrals are recorded even while a division is awaiting approval; commissions remain on hold until that division is approved and the qualifying customer payment clears.</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {applications.some((application) => application.division === 'homes' && application.application_status === 'legacy_existing') && profile?.is_pbo && referralCode && (
-              <article className="rounded-xl border border-border p-4">
-                <p className="font-semibold text-foreground">Legacy BH-Realtors Homes link</p>
-                <p className="mt-1 break-all font-mono text-sm text-muted-foreground">{referralCode}</p>
-                <p className="mt-2 text-xs text-muted-foreground">Your existing paid BH-Realtors referral identity remains separate from BMC division links.</p>
-                <Button size="sm" variant="outline" className="mt-3 w-full" onClick={async () => {
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">Your unified BMC referral link</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">One personal BMC referral identity connects prospects to Bridgefort Homes, Bridgefort Travels and Bridgefort Agrovest. Share this single link or QR code; the system records the appropriate business referral while each division's approval and commission rules remain separate.</p>
+            </div>
+            <Badge variant="outline">One code · three businesses</Badge>
+          </div>
+
+          {bmcReferralCode && bmcReferralLink ? (
+            <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_230px]">
+              <div className="min-w-0 space-y-4">
+                <div className="rounded-xl border border-border bg-muted/30 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your single BMC referral code</p>
+                  <p className="mt-2 break-all font-mono text-xl font-bold tracking-wide text-foreground">{bmcReferralCode}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">This is your canonical BMC identity code. It is shared across the three business divisions; the individual division records remain in the database for attribution and commission accounting.</p>
+                </div>
+                <div className="rounded-xl border border-border p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your shareable referral link</p>
+                  <p className="mt-2 break-all rounded-lg bg-muted/50 p-3 text-sm text-foreground">{bmcReferralLink}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" onClick={() => void copyBmcReferralLink()} variant="outline">
+                      <Copy className="mr-2 h-4 w-4" /> Copy referral link
+                    </Button>
+                    <Button type="button" onClick={() => void shareBmcReferralLink()}>
+                      <Share2 className="mr-2 h-4 w-4" /> Share link
+                    </Button>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-border p-4">
+                  <p className="text-sm font-semibold text-foreground">Share directly on social media</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Send your same BMC referral link through your preferred channel.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => shareBmcToSocial('whatsapp')}><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => shareBmcToSocial('telegram')}><Send className="mr-2 h-4 w-4" /> Telegram</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => shareBmcToSocial('facebook')}><Share2 className="mr-2 h-4 w-4" /> Facebook</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => shareBmcToSocial('x')}><Share2 className="mr-2 h-4 w-4" /> X</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => shareBmcToSocial('email')}><Mail className="mr-2 h-4 w-4" /> Email</Button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-col items-center rounded-xl border border-border bg-white p-4 text-center text-slate-900">
+                <div className="flex items-center gap-2 text-sm font-semibold"><QrCode className="h-4 w-4" /> Scan to join Bridgefort</div>
+                <p className="mt-1 text-xs text-slate-600">This QR code opens your BMC referral signup link.</p>
+                <img src={bmcQrUrl} alt={`QR code for BMC referral ${bmcReferralCode}`} className="mt-3 h-[190px] w-[190px] max-w-full object-contain" loading="lazy" />
+                <p className="mt-2 break-all font-mono text-xs font-semibold">{bmcReferralCode}</p>
+                <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => void copyBmcReferralLink()}>
+                  <Copy className="mr-2 h-4 w-4" /> Copy link
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">
+              {loading ? 'Loading your BMC referral identity…' : 'Your unified BMC referral link is not available yet. Refresh after your BMC identity referral code has been provisioned.'}
+            </p>
+          )}
+
+          {applications.some((application) => application.division === 'homes' && application.application_status === 'legacy_existing') && profile?.is_pbo && referralCode && (
+            <div className="mt-5 rounded-xl border border-dashed border-border p-4">
+              <p className="text-sm font-semibold text-foreground">Legacy BH-Realtors referral code</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">This is your separate historical BH-Realtors referral identity. It is not part of the new unified BMC code and remains valid for existing legacy referrals.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <code className="min-w-0 flex-1 break-all rounded-lg bg-muted/50 p-2 text-sm text-foreground">{referralCode}</code>
+                <Button type="button" size="sm" variant="outline" onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(`${window.location.origin}/bridgefort-realtors-login?ref=${encodeURIComponent(referralCode)}`);
-                    toast({ title: 'Legacy Homes referral link copied' });
+                    toast({ title: 'Legacy BH-Realtors link copied' });
                   } catch {
-                    toast({ title: 'Unable to copy link', description: 'Please copy the link manually.', variant: 'destructive' });
+                    toast({ title: 'Unable to copy legacy link', description: 'Please copy it manually.', variant: 'destructive' });
                   }
-                }}>
-                  <Copy className="mr-2 h-4 w-4" /> Copy legacy Homes link
-                </Button>
-              </article>
-            )}
-            {divisionReferralCodes.map((item) => (
-              <article key={item.division} className="rounded-xl border border-border p-4">
-                <p className="font-semibold text-foreground">{divisionDetails[item.division].title}</p>
-                <p className="mt-1 break-all font-mono text-sm text-muted-foreground">{item.referral_code}</p>
-                <p className="mt-2 text-xs text-muted-foreground">Shared BMC referral code</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" variant="outline" className="flex-1" onClick={() => void copyReferralLink(item.division, item.referral_code)}>
-                    <Copy className="mr-2 h-4 w-4" /> Copy link
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => window.open(referralLinkFor(item.division, item.referral_code), '_blank', 'noopener,noreferrer')} aria-label={`Open ${divisionDetails[item.division].title} referral link`}>
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </div>
-              </article>
-            ))}
-          </div>
-          {divisionReferralCodes.length === 0 && !applications.some((application) => application.division === 'homes' && ['approved', 'legacy_existing'].includes(application.application_status) && referralCode) && (
-            <p className="mt-3 rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">No unified BMC referral links are available yet. Refresh after the central referral-code migration has been enabled.</p>
+                }}><Copy className="mr-2 h-4 w-4" /> Copy legacy link</Button>
+              </div>
+            </div>
           )}
         </section>
 

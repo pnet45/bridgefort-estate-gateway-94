@@ -184,6 +184,13 @@ jobs:
           assert.match(assertions, /duplicate or upliner commission rows/i);
           assert.match(assertions, /Duplicate bank transfer reference unexpectedly created a commission/i);
           assert.match(partnerHub, /get_my_bmc_division_referral_codes/i, 'existing partner hub referral workflow must remain intact');
+          assert.match(partnerHub, /bmcReferralCode = divisionReferralCodes\[0\]/i, 'the partner hub must display one canonical BMC referral code');
+          assert.match(partnerHub, /bridgefort-realtors-login\?bmc_ref=/i, 'the universal referral link must reach signup with BMC attribution');
+          assert.match(partnerHub, /bmcQrUrl/i, 'the unified referral link must have a QR code');
+          assert.match(partnerHub, /shareBmcToSocial\('whatsapp'\)/i, 'WhatsApp sharing must be available');
+          assert.match(partnerHub, /shareBmcToSocial\('telegram'\)/i, 'Telegram sharing must be available');
+          assert.match(partnerHub, /shareBmcToSocial\('facebook'\)/i, 'Facebook sharing must be available');
+          assert.doesNotMatch(partnerHub, /divisionReferralCodes\.map\(/i, 'individual division referral-code cards must not be rendered');
           assert.ok(payoutMigration.includes('create table if not exists public.bmc_commission_payouts'));
           assert.ok(payoutMigration.includes('generated always as (gross_commission_amount - withholding_tax_amount - administrative_fee_amount)'));
           assert.ok(payoutMigration.includes('admin_record_bmc_commission_payout'));
