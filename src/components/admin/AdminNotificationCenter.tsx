@@ -36,7 +36,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
     let preferences: { notifications?: boolean; sounds?: boolean } = {};
     try { preferences = JSON.parse(localStorage.getItem('bridgefort-admin-preferences:' + (user?.id || 'anonymous')) || '{}'); } catch { /* Defaults remain enabled. */ }
     if (preferences.notifications !== false) toast({ title, description });
-    if (preferences.sounds) {
+    if (preferences.sounds !== false) {
       try {
         const AudioContextClass = window.AudioContext;
         if (AudioContextClass) {
