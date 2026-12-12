@@ -50,7 +50,7 @@ jobs:
       - name: Apply internal automation table privilege hardening
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212133000_revoke_client_access_internal_automation_tables.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212125709_revoke_client_access_internal_automation_tables.sql
       - name: Verify internal automation table privilege boundaries
         env:
           PGPASSWORD: postgres
@@ -62,7 +62,7 @@ jobs:
       - name: Apply sensitive payment and reaction read hardening
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212143000_tighten_payment_and_review_reaction_reads.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212125719_tighten_payment_and_review_reaction_reads.sql
       - name: Verify sensitive payment and reaction access boundaries
         env:
           PGPASSWORD: postgres
