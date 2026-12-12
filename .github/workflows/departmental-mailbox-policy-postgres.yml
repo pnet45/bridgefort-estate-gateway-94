@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:15-3.5
+        image: postgres:15
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
@@ -34,6 +34,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Install pg_trgm in disposable PostgreSQL service
+        run: |
+          container_id="$(docker ps --filter 'ancestor=postgres:15' --format '{{.ID}}' | head -n 1)"
+          test -n "$container_id"
+          docker exec -u root "$container_id" bash -lc 'apt-get update && apt-get install -y postgresql-contrib'
       - name: Build disposable policy fixture
         env:
           PGPASSWORD: postgres
