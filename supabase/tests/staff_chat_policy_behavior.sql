@@ -167,6 +167,23 @@ BEGIN
 END $$;
 
 RESET ROLE;
+UPDATE public.admin_roles SET role_name='revoked_staff'
+WHERE user_id='10000000-0000-0000-0000-000000000002';
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', false);
+DO $
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n FROM public.staff_chat_messages
+  WHERE id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: staff-chat permission revocation did not block existing conversation access'; END IF;
+END $;
+
+RESET ROLE;
+UPDATE public.admin_roles SET role_name='admin_acct'
+WHERE user_id='10000000-0000-0000-0000-000000000002';
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', false);
 
