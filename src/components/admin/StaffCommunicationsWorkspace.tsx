@@ -160,7 +160,6 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const currentMembers = selectedId ? (membersByConversation[selectedId] || []) : [];
   const memberDirectory = useMemo(() => new Map(directory.map(item => [item.user_id, item])), [directory]);
   const activeMemberIds = useMemo(() => currentMembers.filter(item => !item.removed_at).map(item => item.user_id), [currentMembers]);
-  const activeMemberIdsKey = activeMemberIds.join(',');
   const unverifiedDevices = deviceTrustRows.filter(device => !device.trusted);
   const canManageMembers = !!selectedConversation && selectedConversation.created_by === user?.id;
 
