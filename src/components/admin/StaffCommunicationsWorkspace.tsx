@@ -368,7 +368,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       && registeredKey?.crv === envelopeKey?.crv
       && registeredKey?.x === envelopeKey?.x
       && registeredKey?.y === envelopeKey?.y;
-    if (!keyMatches || !senderDevice) {
+    if (!keyMatches || !senderDevice || !registeredKey) {
       throw new Error('The conversation key envelope does not match a registered sender device. Do not trust or send messages in this conversation until an administrator investigates.');
     }
 
