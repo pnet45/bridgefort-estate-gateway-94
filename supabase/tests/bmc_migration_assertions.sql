@@ -37,7 +37,7 @@ declare
   travel_payment_id uuid;
   travel_payment_id_2 uuid;
   commission_count integer;
-  commission_id uuid;
+  v_commission_id uuid;
   agro_request_1 uuid;
   agro_request_2 uuid;
   agro_duplicate_request uuid;
@@ -321,17 +321,80 @@ begin
     raise exception 'Duplicate Agrovest payment approval created another commission';
   end if;
 
-  -- Management can mark an earned commission paid with an auditable payout reference.
-  select id into commission_id from public.bmc_division_commissions
+  -- Payouts require a disclosed deduction breakdown and an approval reference for admin fees.
+  select id into v_commission_id from public.bmc_division_commissions
   where source_type='agrovest_payment'
     and source_record_id=agro_request_1;
-  perform public.admin_mark_bmc_commission_paid(commission_id, 'TEST-AGRO-PAYOUT-1');
+
+  begin
+    perform public.admin_record_bmc_commission_payout(
+      v_commission_id, 'TEST-AGRO-PAYOUT-UNDISCLOSED', 4, 2,
+      'WHT and approved administrative fee', 'FIN-APPROVAL-001', false
+    );
+    raise exception 'Undisclosed commission payout unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'Undisclosed commission payout unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like '%disclosed to the BMC partner%' then raise; end if;
+  end;
+
+  begin
+    perform public.admin_record_bmc_commission_payout(
+      v_commission_id, 'TEST-AGRO-PAYOUT-NO-APPROVAL', 4, 2,
+      'WHT and approved administrative fee', null, true
+    );
+    raise exception 'Administrative fee without approval reference unexpectedly succeeded';
+  exception when others then
+    if sqlerrm = 'Administrative fee without approval reference unexpectedly succeeded' then raise; end if;
+    if sqlerrm not like '%administrative-fee approval reference%' then raise; end if;
+  end;
+
+  perform public.admin_record_bmc_commission_payout(
+    v_commission_id, 'TEST-AGRO-PAYOUT-1', 4, 2,
+    'WHT per approved tax treatment; admin fee per finance approval',
+    'FIN-APPROVAL-001', true
+  );
   if not exists (
-    select 1 from public.bmc_division_commissions
-    where id=commission_id and status='paid' and payout_reference='TEST-AGRO-PAYOUT-1'
-      and paid_by=admin_id and paid_at is not null
+    select 1 from public.bmc_division_commissions c
+    where c.id=v_commission_id and c.status='paid' and c.payout_reference='TEST-AGRO-PAYOUT-1'
+      and c.paid_by=admin_id and c.paid_at is not null
   ) then
     raise exception 'Agrovest commission payout was not recorded with its audit reference';
+  end if;
+  if not exists (
+    select 1 from public.bmc_commission_payouts p
+    where p.commission_id=v_commission_id
+      and p.gross_commission_amount=40
+      and p.withholding_tax_amount=4
+      and p.administrative_fee_amount=2
+      and p.net_payable_amount=34
+      and p.admin_fee_approval_reference='FIN-APPROVAL-001'
+      and p.disclosure_confirmed is true
+      and p.disclosed_by=admin_id
+      and p.paid_by=admin_id
+      and p.payout_reference='TEST-AGRO-PAYOUT-1'
+  ) then
+    raise exception 'BMC commission payout deductions, net amount or disclosure audit were not recorded';
+  end if;
+
+  perform set_config('request.jwt.claim.sub', partner_id::text, true);
+  if not exists (
+    select 1 from public.get_my_bmc_division_commission_details() d
+    where d.commission_id=v_commission_id
+      and d.withholding_tax_amount=4
+      and d.administrative_fee_amount=2
+      and d.net_payable_amount=34
+      and d.disclosure_confirmed is true
+  ) then
+    raise exception 'BMC partner cannot see the disclosed payout breakdown';
+  end if;
+  perform set_config('request.jwt.claim.sub', admin_id::text, true);
+  if not exists (
+    select 1 from public.admin_list_bmc_division_commissions_with_payouts(null) a
+    where a.commission_id=v_commission_id
+      and a.net_payable_amount=34
+      and a.admin_fee_approval_reference='FIN-APPROVAL-001'
+  ) then
+    raise exception 'BMC manager cannot see the recorded payout breakdown';
   end if;
 
   -- Travel bookings are enquiries, so commission is recorded only after a manager
@@ -370,12 +433,12 @@ begin
   perform set_config('test.permission', 'admin:manage_bmc_partners', true);
 
   -- A verified full refund reverses an unpaid Travels commission and its payment record.
-  select id into commission_id from public.bmc_division_commissions
+  select id into v_commission_id from public.bmc_division_commissions
   where source_type='travel_payment' and source_record_id=travel_payment_id;
-  perform public.admin_reverse_bmc_division_commission(commission_id, 'Verified full customer refund');
+  perform public.admin_reverse_bmc_division_commission(v_commission_id, 'Verified full customer refund');
   if not exists (
     select 1 from public.bmc_division_commissions
-    where id=commission_id and status='reversed'
+    where id=v_commission_id and status='reversed'
       and reversal_reason='Verified full customer refund'
   ) then
     raise exception 'Travels commission reversal was not recorded';

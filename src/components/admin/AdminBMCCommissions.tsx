@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -22,6 +23,12 @@ type Commission = {
   created_at: string;
   paid_at: string | null;
   payout_reference: string | null;
+  withholding_tax_amount: number | null;
+  administrative_fee_amount: number | null;
+  net_payable_amount: number | null;
+  deduction_note: string | null;
+  admin_fee_approval_reference: string | null;
+  disclosed_at: string | null;
 };
 
 const money = (value: number) => Number(value || 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 });
@@ -32,11 +39,16 @@ export default function AdminBMCCommissions() {
   const [division, setDivision] = useState('all');
   const [selected, setSelected] = useState<Commission | null>(null);
   const [payoutReference, setPayoutReference] = useState('');
+  const [withholdingTaxAmount, setWithholdingTaxAmount] = useState('');
+  const [administrativeFeeAmount, setAdministrativeFeeAmount] = useState('');
+  const [deductionNote, setDeductionNote] = useState('');
+  const [adminFeeApprovalReference, setAdminFeeApprovalReference] = useState('');
+  const [disclosureConfirmed, setDisclosureConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.rpc('admin_list_bmc_division_commissions' as never, {
+    const { data, error } = await supabase.rpc('admin_list_bmc_division_commissions_with_payouts' as never, {
       _division: division === 'all' ? null : division,
     } as never) as unknown as { data: Commission[] | null; error: { message: string } | null };
     if (error) {
@@ -61,19 +73,47 @@ export default function AdminBMCCommissions() {
       toast({ title: 'Payout reference required', description: 'Enter the bank or payment transaction reference.', variant: 'destructive' });
       return;
     }
+    const withholding = Number(withholdingTaxAmount || 0);
+    const adminFee = Number(administrativeFeeAmount || 0);
+    if (!Number.isFinite(withholding) || !Number.isFinite(adminFee) || withholding < 0 || adminFee < 0 || withholding + adminFee > Number(selected.commission_amount)) {
+      toast({ title: 'Invalid deduction amounts', description: 'Deductions must be non-negative and cannot exceed the gross commission.', variant: 'destructive' });
+      return;
+    }
+    if ((withholding > 0 || adminFee > 0) && deductionNote.trim().length < 5) {
+      toast({ title: 'Deduction explanation required', description: 'Explain the WHT treatment and/or approved administrative fee.', variant: 'destructive' });
+      return;
+    }
+    if (adminFee > 0 && adminFeeApprovalReference.trim().length < 3) {
+      toast({ title: 'Finance approval reference required', description: 'An administrative fee requires its Finance approval reference.', variant: 'destructive' });
+      return;
+    }
+    if (!disclosureConfirmed) {
+      toast({ title: 'Partner disclosure confirmation required', description: 'Confirm the breakdown was disclosed to the BMC partner before payout.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
-    const { error } = await supabase.rpc('admin_mark_bmc_commission_paid' as never, {
+    const { data, error } = await supabase.rpc('admin_record_bmc_commission_payout' as never, {
       _commission_id: selected.commission_id,
       _payout_reference: payoutReference.trim(),
+      _withholding_tax_amount: withholding,
+      _administrative_fee_amount: adminFee,
+      _deduction_note: deductionNote.trim() || null,
+      _admin_fee_approval_reference: adminFeeApprovalReference.trim() || null,
+      _disclosed_to_partner: disclosureConfirmed,
     } as never);
     setSaving(false);
     if (error) {
       toast({ title: 'Commission payout update failed', description: error.message, variant: 'destructive' });
       return;
     }
-    toast({ title: 'Commission marked as paid', description: 'The payout reference has been saved in the commission audit record.' });
+    toast({ title: 'Commission marked as paid', description: `Net payable recorded: ${money(Number(data || 0))}.` });
     setSelected(null);
     setPayoutReference('');
+    setWithholdingTaxAmount('');
+    setAdministrativeFeeAmount('');
+    setDeductionNote('');
+    setAdminFeeApprovalReference('');
+    setDisclosureConfirmed(false);
     await load();
   };
 
@@ -123,7 +163,7 @@ export default function AdminBMCCommissions() {
         {loading ? <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : rows.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">No BMC commission records found.</p> : (
           <table className="w-full min-w-[900px] text-sm">
             <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
-              <tr><th className="p-3 text-left">BMC</th><th className="p-3 text-left">Division</th><th className="p-3 text-left">Gross customer payment</th><th className="p-3 text-left">Rate</th><th className="p-3 text-left">Commission</th><th className="p-3 text-left">Status</th><th className="p-3 text-left">Payment / payout reference</th><th className="p-3 text-right">Action</th></tr>
+              <tr><th className="p-3 text-left">BMC</th><th className="p-3 text-left">Division</th><th className="p-3 text-left">Gross customer payment</th><th className="p-3 text-left">Rate</th><th className="p-3 text-left">Gross commission</th><th className="p-3 text-left">Net payout</th><th className="p-3 text-left">Status</th><th className="p-3 text-left">Payment / payout reference</th><th className="p-3 text-right">Action</th></tr>
             </thead>
             <tbody>
               {rows.map((row) => (
@@ -133,9 +173,10 @@ export default function AdminBMCCommissions() {
                   <td className="p-3 text-foreground">{money(row.gross_customer_payment)}</td>
                   <td className="p-3 text-foreground">{row.commission_rate}%</td>
                   <td className="p-3 font-semibold text-foreground">{money(row.commission_amount)}</td>
+                  <td className="p-3 text-foreground">{row.status === 'paid' && row.net_payable_amount !== null ? money(row.net_payable_amount) : '—'}</td>
                   <td className="p-3"><Badge variant="outline">{row.status}</Badge></td>
                   <td className="p-3 text-xs text-muted-foreground">{row.payout_reference || row.payment_reference || '—'}</td>
-                  <td className="p-3 text-right">{row.status === 'earned' ? <Button size="sm" onClick={() => { setSelected(row); setPayoutReference(''); }}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Mark paid</Button> : '—'}</td>
+                  <td className="p-3 text-right">{row.status === 'earned' ? <Button size="sm" onClick={() => { setSelected(row); setPayoutReference(''); setWithholdingTaxAmount(''); setAdministrativeFeeAmount(''); setDeductionNote(''); setAdminFeeApprovalReference(''); setDisclosureConfirmed(false); }}><CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Record payout</Button> : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,12 +188,23 @@ export default function AdminBMCCommissions() {
         <DialogContent>
           <DialogHeader><DialogTitle>Confirm BMC commission payout</DialogTitle></DialogHeader>
           {selected && <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">You are marking {money(selected.commission_amount)} for {selected.referrer_name || 'this BMC'} ({selected.division}) as paid. Enter the verified payout reference.</p>
-            <Input value={payoutReference} onChange={(event) => setPayoutReference(event.target.value)} maxLength={120} placeholder="Bank transfer / payout reference" />
+            <p className="text-sm text-muted-foreground">Gross commission: {money(selected.commission_amount)} for {selected.referrer_name || 'this BMC'} ({selected.division}). Enter only Finance-approved deductions and confirm that the full breakdown has already been disclosed to the partner.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input type="number" min="0" step="0.01" value={withholdingTaxAmount} onChange={(event) => setWithholdingTaxAmount(event.target.value)} placeholder="WHT amount (₦)" />
+              <Input type="number" min="0" step="0.01" value={administrativeFeeAmount} onChange={(event) => setAdministrativeFeeAmount(event.target.value)} placeholder="Approved admin fee (₦)" />
+              <Input value={adminFeeApprovalReference} onChange={(event) => setAdminFeeApprovalReference(event.target.value)} maxLength={120} placeholder="Admin fee Finance approval reference (if applicable)" />
+              <Input value={payoutReference} onChange={(event) => setPayoutReference(event.target.value)} maxLength={120} placeholder="Bank transfer / payout reference" />
+            </div>
+            <Textarea value={deductionNote} onChange={(event) => setDeductionNote(event.target.value)} maxLength={1000} rows={2} placeholder="Explain the WHT treatment and/or approved administrative fee (required when deductions apply)" />
+            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={disclosureConfirmed} onChange={(event) => setDisclosureConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 rounded border-border" />
+              I confirm the gross commission, WHT, approved admin fee and net payable breakdown was disclosed to the BMC partner before payout.
+            </label>
+            <p className="text-xs text-muted-foreground">No WHT rate or administrative-fee amount is assumed by the system. An administrative fee requires a Finance approval reference.</p>
           </div>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setSelected(null)} disabled={saving}>Cancel</Button>
-            <Button onClick={() => void markPaid()} disabled={saving || payoutReference.trim().length < 3}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Confirm payout</Button>
+            <Button onClick={() => void markPaid()} disabled={saving || payoutReference.trim().length < 3 || !disclosureConfirmed}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Record disclosed payout</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

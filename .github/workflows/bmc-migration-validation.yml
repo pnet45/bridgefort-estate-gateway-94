@@ -18,6 +18,7 @@ on:
       - 'supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql'
       - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
+      - 'supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql'
       - 'supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
@@ -80,7 +81,8 @@ jobs:
             supabase/migrations/20261127133000_bmc_signup_referral_order_attribution.sql \
             supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql \
             supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
-            supabase/migrations/20261203150000_bmc_network_tree.sql
+            supabase/migrations/20261203150000_bmc_network_tree.sql \
+            supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql
           do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
