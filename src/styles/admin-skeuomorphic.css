@@ -427,3 +427,191 @@ html[data-admin-font-size="small"] { font-size: 15px; }
 html[data-admin-font-size="medium"] { font-size: 16px; }
 html[data-admin-font-size="large"] { font-size: 17px; }
 html[data-admin-font-size="x-large"] { font-size: 18px; }
+
+
+/* Consistent per-administrator accent application and theme contrast.
+   Keep accent decoration separate from readable foreground text. */
+.admin-theme {
+  --admin-accent-strong: color-mix(in srgb, var(--admin-accent-color, #5b2a86) 82%, #000 18%);
+  --admin-accent-soft: color-mix(in srgb, var(--admin-accent-color, #5b2a86) 9%, transparent);
+  --admin-accent-border: color-mix(in srgb, var(--admin-accent-color, #5b2a86) 28%, transparent);
+}
+
+/* Filled actions use a dark enough shade of the selected accent for white text,
+   including palette choices such as Heritage Gold. */
+.admin-theme button.bg-primary,
+.admin-theme button[class*="bg-[#"],
+.admin-theme button[class*="bg-estate"],
+.admin-theme button[class*="bg-blue-"],
+.admin-theme button[class*="bg-violet-"],
+.admin-theme button[class*="bg-purple-"],
+.admin-theme button[class*="bg-indigo-"],
+.admin-theme button[class*="bg-teal-"],
+.admin-theme button[class*="bg-cyan-"],
+.admin-theme button[class*="bg-emerald-"],
+.admin-theme button[class*="bg-green-"],
+.admin-theme button[class*="bg-rose-"],
+.admin-theme button[class*="bg-pink-"],
+.admin-theme button[class*="bg-amber-"],
+.admin-theme button[class*="bg-yellow-"],
+.admin-theme button[class*="bg-orange-"],
+.admin-theme button[class*="bg-red-"] {
+  background-color: var(--admin-accent-strong) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme button.bg-primary *,
+.admin-theme button[class*="bg-[#"] *,
+.admin-theme button[class*="bg-estate"] *,
+.admin-theme button[class*="bg-blue-"] *,
+.admin-theme button[class*="bg-violet-"] *,
+.admin-theme button[class*="bg-purple-"] *,
+.admin-theme button[class*="bg-indigo-"] *,
+.admin-theme button[class*="bg-teal-"] *,
+.admin-theme button[class*="bg-cyan-"] *,
+.admin-theme button[class*="bg-emerald-"] *,
+.admin-theme button[class*="bg-green-"] *,
+.admin-theme button[class*="bg-rose-"] *,
+.admin-theme button[class*="bg-pink-"] *,
+.admin-theme button[class*="bg-amber-"] *,
+.admin-theme button[class*="bg-yellow-"] *,
+.admin-theme button[class*="bg-orange-"] *,
+.admin-theme button[class*="bg-red-"] * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme button.bg-primary svg,
+.admin-theme button[class*="bg-[#"] svg,
+.admin-theme button[class*="bg-estate"] svg,
+.admin-theme button[class*="bg-blue-"] svg,
+.admin-theme button[class*="bg-violet-"] svg,
+.admin-theme button[class*="bg-purple-"] svg,
+.admin-theme button[class*="bg-indigo-"] svg,
+.admin-theme button[class*="bg-teal-"] svg,
+.admin-theme button[class*="bg-cyan-"] svg,
+.admin-theme button[class*="bg-emerald-"] svg,
+.admin-theme button[class*="bg-green-"] svg,
+.admin-theme button[class*="bg-rose-"] svg,
+.admin-theme button[class*="bg-pink-"] svg,
+.admin-theme button[class*="bg-amber-"] svg,
+.admin-theme button[class*="bg-yellow-"] svg,
+.admin-theme button[class*="bg-orange-"] svg,
+.admin-theme button[class*="bg-red-"] svg {
+  stroke: currentColor !important;
+}
+
+/* Accent-aware icons, card tints, outlines, and selection indicators. */
+.admin-theme main [data-slot="card"] {
+  border-color: var(--admin-accent-border);
+}
+.admin-theme-light main [data-slot="card"] {
+  background-color: color-mix(in srgb, #fff 96%, var(--admin-accent-color, #5b2a86) 4%) !important;
+}
+.admin-theme-dark main [data-slot="card"] {
+  background-color: color-mix(in srgb, #252630 93%, var(--admin-accent-color, #5b2a86) 7%) !important;
+}
+.admin-theme main [data-slot="card-header"] > svg,
+.admin-theme main [data-slot="card-title"] > svg,
+.admin-theme main [data-slot="card-header"] [data-lucide],
+.admin-theme main [data-slot="card-title"] [data-lucide] {
+  color: var(--admin-accent-color, #5b2a86) !important;
+  stroke: currentColor !important;
+}
+.admin-theme .bg-primary\/10,
+.admin-theme [class~="bg-primary/10"] {
+  background-color: var(--admin-accent-soft) !important;
+}
+.admin-theme [class~="border-primary/20"],
+.admin-theme [class~="border-primary/30"] {
+  border-color: var(--admin-accent-border) !important;
+}
+.admin-theme [data-state="checked"],
+.admin-theme [data-state="active"]:not([role="tab"]) {
+  --tw-ring-color: var(--admin-accent-color, #5b2a86);
+}
+
+/* Light theme: subheaders, helper copy, muted labels and low-emphasis text
+   must remain dark enough on pale skeuomorphic surfaces. */
+.admin-theme-light main h1,
+.admin-theme-light main h2,
+.admin-theme-light main h3,
+.admin-theme-light main h4,
+.admin-theme-light main h5,
+.admin-theme-light main h6,
+.admin-theme-light main [data-slot="card-title"],
+.admin-theme-light main [data-slot="card-description"] {
+  color: #211a2b !important;
+}
+.admin-theme-light main .text-muted-foreground,
+.admin-theme-light main .text-slate-300,
+.admin-theme-light main .text-slate-400,
+.admin-theme-light main .text-slate-500,
+.admin-theme-light main .text-gray-300,
+.admin-theme-light main .text-gray-400,
+.admin-theme-light main .text-gray-500,
+.admin-theme-light main .text-zinc-400,
+.admin-theme-light main .text-zinc-500,
+.admin-theme-light main .text-neutral-400,
+.admin-theme-light main .text-neutral-500 {
+  color: #51485e !important;
+}
+.admin-theme-light main .text-slate-600,
+.admin-theme-light main .text-slate-700,
+.admin-theme-light main .text-gray-600,
+.admin-theme-light main .text-gray-700,
+.admin-theme-light main .text-zinc-600,
+.admin-theme-light main .text-neutral-600 {
+  color: #30283a !important;
+}
+.admin-theme-light main label,
+.admin-theme-light main [data-slot="label"] {
+  color: #30283a;
+}
+
+/* Dark theme: headings, subheaders and secondary text remain light throughout
+   nested workspaces, dialogs and dropdown content. */
+.admin-theme-dark main h1,
+.admin-theme-dark main h2,
+.admin-theme-dark main h3,
+.admin-theme-dark main h4,
+.admin-theme-dark main h5,
+.admin-theme-dark main h6,
+.admin-theme-dark main [data-slot="card-title"],
+.admin-theme-dark main [data-slot="card-description"],
+.admin-theme-dark main label,
+.admin-theme-dark main [data-slot="label"] {
+  color: #f4f6fb !important;
+}
+.admin-theme-dark main .text-muted-foreground,
+.admin-theme-dark main .text-slate-300,
+.admin-theme-dark main .text-slate-400,
+.admin-theme-dark main .text-slate-500,
+.admin-theme-dark main .text-gray-300,
+.admin-theme-dark main .text-gray-400,
+.admin-theme-dark main .text-gray-500,
+.admin-theme-dark main .text-zinc-400,
+.admin-theme-dark main .text-zinc-500,
+.admin-theme-dark main .text-neutral-400,
+.admin-theme-dark main .text-neutral-500 {
+  color: #d5d9e3 !important;
+}
+.admin-theme-dark main .text-slate-600,
+.admin-theme-dark main .text-slate-700,
+.admin-theme-dark main .text-gray-600,
+.admin-theme-dark main .text-gray-700,
+.admin-theme-dark main .text-zinc-600,
+.admin-theme-dark main .text-neutral-600 {
+  color: #e7eaf0 !important;
+}
+
+/* The active navigation item always uses the chosen accent and white contrast. */
+.admin-theme .admin-console-nav [role="tab"][data-state="active"] {
+  background: var(--admin-accent-strong) !important;
+  border-color: var(--admin-accent-color, #5b2a86) !important;
+  color: #fff !important;
+}
+.admin-theme .admin-console-nav [role="tab"][data-state="active"] svg,
+.admin-theme .admin-console-nav [role="tab"][data-state="active"] span {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
