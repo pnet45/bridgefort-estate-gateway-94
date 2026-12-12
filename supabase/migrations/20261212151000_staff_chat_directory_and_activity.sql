@@ -24,7 +24,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF auth.uid() IS NULL OR NOT public.admin_has_permission('admin:staff_chat', (SELECT auth.uid())) THEN
+  IF auth.uid() IS NULL OR NOT public.admin_has_permission('admin:staff_chat') THEN
     RAISE EXCEPTION 'Staff communications permission required' USING ERRCODE = '42501';
   END IF;
 
@@ -63,17 +63,15 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $staff_chat_target$
-  SELECT (SELECT auth.uid()) IS NOT NULL
-    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
-    AND EXISTS (
-      SELECT 1
-      FROM public.admin_roles ar
-      JOIN public.role_permissions rp ON rp.role = ar.role_name
-      WHERE ar.user_id = _target_user_id
-        AND rp.permission_key = 'admin:staff_chat'
-        AND rp.is_enabled IS NOT FALSE
-        AND (ar.expires_at IS NULL OR ar.expires_at > now())
-    );
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_roles ar
+    JOIN public.role_permissions rp ON rp.role = ar.role_name
+    WHERE ar.user_id = _target_user_id
+      AND rp.permission_key = 'admin:staff_chat'
+      AND rp.is_enabled IS NOT FALSE
+      AND (ar.expires_at IS NULL OR ar.expires_at > now())
+  );
 $staff_chat_target$;
 REVOKE ALL ON FUNCTION private.staff_chat_target_has_permission(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.staff_chat_target_has_permission(uuid) TO authenticated;
@@ -83,7 +81,7 @@ CREATE POLICY staff_chat_devices_directory_select ON public.staff_chat_devices
 FOR SELECT TO authenticated
 USING (
   revoked_at IS NULL
-  AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+  AND public.admin_has_permission('admin:staff_chat')
   AND private.staff_chat_target_has_permission(user_id)
 );
 
