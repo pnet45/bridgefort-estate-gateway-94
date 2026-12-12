@@ -39,6 +39,17 @@ BEGIN
   END IF;
 
   BEGIN
+    INSERT INTO public.staff_chat_device_backups(
+      user_id, device_key_id, public_key_jwk, encrypted_private_key, recovery_iv
+    ) VALUES (
+      '10000000-0000-0000-0000-000000000001', 'release-gate-insert-staff', '{}'::jsonb, 'ciphertext', 'test-iv'
+    );
+    RAISE EXCEPTION 'FAIL: ordinary staff can create encrypted device backups while release gate is closed';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  BEGIN
     INSERT INTO public.staff_chat_conversations(kind, created_by)
     VALUES ('direct', '10000000-0000-0000-0000-000000000001');
     RAISE EXCEPTION 'FAIL: ordinary staff can create conversations while release gate is closed';
@@ -79,6 +90,17 @@ BEGIN
   IF n <> 0 THEN
     RAISE EXCEPTION 'FAIL: Global Admin can update encrypted device backups before release verification';
   END IF;
+
+  BEGIN
+    INSERT INTO public.staff_chat_device_backups(
+      user_id, device_key_id, public_key_jwk, encrypted_private_key, recovery_iv
+    ) VALUES (
+      '10000000-0000-0000-0000-000000000005', 'release-gate-insert-admin', '{}'::jsonb, 'ciphertext', 'test-iv'
+    );
+    RAISE EXCEPTION 'FAIL: Global Admin can create encrypted device backups before release verification';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
 
   BEGIN
     INSERT INTO public.staff_chat_conversations(kind, created_by)
