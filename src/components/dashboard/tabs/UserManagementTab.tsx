@@ -56,7 +56,7 @@ const UserManagementTab = () => {
     setLoading(true);
     try {
       const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }, { data: userRoles, error: rolesError }, { data: adminRoles, error: adminRolesError }, { data: roleOptions, error: roleOptionsError }] = await Promise.all([
-        supabase.from('profiles').select('id, first_name, last_name, profile_picture_url, avatar_url, created_at, account_locked, account_locked_reason'),
+        supabase.from('profiles').select('id, first_name, last_name, profile_picture_url, created_at, account_locked, account_locked_reason'),
         supabase.from('users').select('id, email, role'),
         supabase.from('user_roles').select('user_id, role'),
         supabase.from('admin_roles').select('user_id, role_name, expires_at'),
