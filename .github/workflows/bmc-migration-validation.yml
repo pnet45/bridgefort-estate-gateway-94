@@ -25,6 +25,9 @@ on:
       - 'supabase/tests/bmc_profile_privacy_assertions.sql'
       - 'supabase/tests/bmc_legacy_bh_compatibility_assertions.sql'
       - 'supabase/tests/bmc_legacy_commission_schedule_assertions.sql'
+      - 'src/pages/BMCPartnerHub.tsx'
+      - 'src/pages/Auth.tsx'
+      - 'src/components/bmc/BMCIdentityKYC.tsx'
       - '.github/workflows/bmc-migration-validation.yml'
 
 permissions:
