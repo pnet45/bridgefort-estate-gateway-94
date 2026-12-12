@@ -163,7 +163,7 @@ BEGIN
   BEGIN
     INSERT INTO public.staff_chat_devices(user_id, device_key_id, device_label, public_key_jwk)
     VALUES (
-      '10000000-0000-0000-0000-000000000001',
+      '10000000-0000-0000-0000-000000000012',
       'release-gate-non-staff',
       'Test device',
       '{"kty":"EC","crv":"P-256","x":"AA","y":"AA"}'::jsonb
