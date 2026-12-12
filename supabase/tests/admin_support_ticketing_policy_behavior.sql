@@ -111,7 +111,7 @@ begin
   perform set_config('request.jwt.claim.sub', other_user::text, false);
   update public.support_tickets set status = 'closed' where id = own_ticket;
   get diagnostics n = row_count;
-  if n <> 0 then raise exception 'FAIL: non-IT user updated another user's ticket'; end if;
+  if n <> 0 then raise exception 'FAIL: non-IT user updated another account ticket'; end if;
 
   raise notice 'PASS: canonical IT role, own-ticket creation/read, cross-user isolation, public/internal messages, IT triage, resolution timestamp, and non-IT update denial';
 end $$;
