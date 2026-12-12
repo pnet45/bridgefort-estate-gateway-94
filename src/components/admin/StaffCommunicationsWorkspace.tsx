@@ -119,6 +119,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [search, setSearch] = useState('');
   const [showNewConversation, setShowNewConversation] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
+  const [showAddMembers, setShowAddMembers] = useState(false);
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   const [conversationTitle, setConversationTitle] = useState('');
   const [identity, setIdentity] = useState<StaffChatDeviceIdentity | null>(null);
@@ -129,6 +130,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingActive = useRef(false);
   const messageEndRef = useRef<HTMLDivElement>(null);
 
   const selectedConversation = conversations.find(item => item.id === selectedId) || null;
@@ -406,9 +408,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const handleMessageChange = (value: string) => {
     setNewMessage(value);
     if (!selectedId) return;
-    void sendTyping(true);
+    if (!typingActive.current) {
+      typingActive.current = true;
+      void sendTyping(true);
+    }
     if (typingTimer.current) clearTimeout(typingTimer.current);
-    typingTimer.current = setTimeout(() => { void sendTyping(false); }, 1800);
+    typingTimer.current = setTimeout(() => { typingActive.current = false; void sendTyping(false); }, 1800);
   };
 
   const sendTextMessage = async (event: React.FormEvent) => {
@@ -418,6 +423,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     setNewMessage('');
     setReplyTo(null);
     setSending(true);
+    typingActive.current = false;
     void sendTyping(false);
     try {
       const encrypted = await encryptStaffChatText(conversationKey, content);
@@ -557,7 +563,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       await rotateConversationKey(selectedId, nextIds, nextVersion);
       await loadConversations();
       setSelectedPeople([]);
-      setShowMembers(false);
+      setShowAddMembers(false);
+      setShowMembers(true);
       toast({ title: 'Members added', description: 'The conversation key was rotated. New members cannot decrypt earlier messages.' });
     } catch (error: any) {
       toast({ title: 'Could not add members', description: error?.message || 'Please try again.', variant: 'destructive' });
@@ -583,11 +590,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   const reactToMessage = async (messageId: string, emoji: string) => {
     if (!user) return;
-    const { error } = await db.from('staff_chat_reactions').upsert(
-      { message_id: messageId, user_id: user.id, emoji },
-      { onConflict: 'message_id,user_id,emoji' }
-    );
-    if (error) toast({ title: 'Reaction not saved', description: error.message, variant: 'destructive' });
+    const { error } = await db.from('staff_chat_reactions').insert({ message_id: messageId, user_id: user.id, emoji });
+    if (error && error.code !== '23505') toast({ title: 'Reaction not saved', description: error.message, variant: 'destructive' });
     else if (selectedId) await loadMessages(selectedId);
   };
 
@@ -821,8 +825,28 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               </div>;
             })}
           </div>
-          {canManageMembers && <Button className="w-full" onClick={() => { setShowMembers(false); setShowNewConversation(false); setSelectedPeople([]); setShowMembers(true); }} disabled><UserPlus className="mr-2 h-4 w-4" />Manage members</Button>}
+          {canManageMembers && <Button className="w-full" onClick={() => { setSelectedPeople([]); setShowAddMembers(true); }}><UserPlus className="mr-2 h-4 w-4" />Add staff member</Button>}
           <p className="text-[10px] leading-4 text-slate-500">The conversation owner can rotate keys and remove members. Removed members cannot read new messages after key rotation.</p>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showAddMembers} onOpenChange={setShowAddMembers}>
+        <DialogContent className="max-w-lg border-slate-700 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="text-white">Add staff to this conversation</DialogTitle></DialogHeader>
+          <p className="text-xs text-slate-400">Adding members rotates the conversation key. New members can read messages sent after they join, not earlier history.</p>
+          <ScrollArea className="h-64 rounded-lg border border-slate-800">
+            <div className="divide-y divide-slate-800">
+              {directory.filter(person => person.user_id !== user?.id && !activeMemberIds.includes(person.user_id)).map(person => (
+                <label key={person.user_id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-800">
+                  <input type="checkbox" checked={selectedPeople.includes(person.user_id)} onChange={e => setSelectedPeople(current => e.target.checked ? [...current, person.user_id] : current.filter(id => id !== person.user_id))} />
+                  <Avatar className="h-8 w-8"><AvatarImage src={person.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[10px]">{initials(person)}</AvatarFallback></Avatar>
+                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replaceAll('_', ' ')}</span></span>
+                  {presence[person.user_id] && <Badge className="bg-emerald-500/15 text-emerald-300">Online</Badge>}
+                </label>
+              ))}
+            </div>
+          </ScrollArea>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowAddMembers(false)}>Cancel</Button><Button onClick={() => void addPeople()} disabled={!selectedPeople.length}>Add and rotate key</Button></div>
         </DialogContent>
       </Dialog>
     </>
