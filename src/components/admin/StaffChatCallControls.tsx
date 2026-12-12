@@ -416,7 +416,19 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
 
   useEffect(() => {
     return () => {
-      void finishCallRef.current(true);
+      const call = activeCallRef.current;
+      if (call) {
+        const now = new Date().toISOString();
+        for (const recipientId of peerConnections.current.keys()) {
+          void db.from('staff_chat_call_signals').insert({
+            call_id: call.id, conversation_id: call.conversationId,
+            sender_id: userId, recipient_id: recipientId, signal_type: 'end',
+            payload: {}, expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          });
+        }
+        void db.from('staff_chat_call_participants').update({ left_at: now })
+          .eq('call_id', call.id).eq('user_id', userId);
+      }
       peerConnections.current.forEach(pc => pc.close());
       localStreamRef.current?.getTracks().forEach(track => track.stop());
       screenStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
