@@ -196,6 +196,9 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
           type,
           description: signal.payload.description as RTCSessionDescriptionInit,
         });
+      } else if (currentCall.id !== signal.call_id) {
+        const busyCall: CallState = { id: signal.call_id, conversationId: signal.conversation_id, type, initiatorId: signal.sender_id };
+        await sendSignal(busyCall, signal.sender_id, 'decline');
       }
       await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
