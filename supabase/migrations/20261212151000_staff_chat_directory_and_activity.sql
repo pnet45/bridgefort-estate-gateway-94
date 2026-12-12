@@ -62,7 +62,7 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $staff_chat_target$
   SELECT EXISTS (
     SELECT 1
     FROM public.admin_roles ar
@@ -72,7 +72,7 @@ AS $
       AND rp.is_enabled IS NOT FALSE
       AND (ar.expires_at IS NULL OR ar.expires_at > now())
   );
-$;
+$staff_chat_target$;
 REVOKE ALL ON FUNCTION private.staff_chat_target_has_permission(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.staff_chat_target_has_permission(uuid) TO authenticated;
 
