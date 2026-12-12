@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
-import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertCircle, Lightbulb } from 'lucide-react';
+import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, Lightbulb } from 'lucide-react';
 import { format } from 'date-fns';
 
 type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string; assigned_to: string | null };
