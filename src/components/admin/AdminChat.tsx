@@ -147,7 +147,7 @@ const AdminChat = () => {
 
   const getAdminAvatar = (senderId: string) => {
     const admin = admins.get(senderId);
-    return admin?.profile_picture_url || admin?.avatar_url || '';
+    return admin?.profile_picture_url || '';
   };
 
   return (
