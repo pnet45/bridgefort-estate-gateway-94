@@ -200,7 +200,6 @@ AS $$
     WHERE mine.user_id = (SELECT auth.uid())
       AND mine.removed_at IS NULL
       AND theirs.user_id = _target_user_id
-      AND theirs.removed_at IS NULL
   );
 $$;
 
