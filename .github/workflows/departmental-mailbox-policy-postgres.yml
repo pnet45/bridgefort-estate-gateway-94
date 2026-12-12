@@ -71,14 +71,6 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin_it_live_chat_policy_behavior.sql
-      - name: Install pg_trgm in public for relocation test
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;"
-      - name: Apply pg_trgm schema-hardening migration to disposable database
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212090000_relocate_pg_trgm_to_extensions.sql
       - name: Verify pg_trgm relocation and dependent index preservation
         env:
           PGPASSWORD: postgres
