@@ -235,7 +235,7 @@ const AdminOnlineUsers = () => {
 
   const getAdminAvatar = (userId: string) => {
     const admin = admins.get(userId);
-    return admin?.profile_picture_url || admin?.avatar_url || '';
+    return admin?.profile_picture_url || '';
   };
 
   const onlineCount = presences.filter(isEffectivelyOnline).length;
