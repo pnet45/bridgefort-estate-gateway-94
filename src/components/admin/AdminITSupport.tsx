@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
-import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, Lightbulb } from 'lucide-react';
+import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertTriangle, Lightbulb } from 'lucide-react';
 import { format } from 'date-fns';
 
 type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string; assigned_to: string | null };
@@ -63,11 +63,11 @@ const AdminITSupport: React.FC = () => {
     event.preventDefault();
     if (!migrationReady || !user?.id || !subject.trim() || !description.trim()) return;
     setSaving(true);
-    const { error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('id').single();
+    const { error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('ticket_number').single();
     setSaving(false);
     if (error) { toast({ title: 'Ticket could not be submitted', description: error.message, variant: 'destructive' }); return; }
     setSubject(''); setDescription(''); setCategory('help'); setPriority('normal');
-    toast({ title: 'Support ticket submitted', description: 'Your ticket has been recorded. Keep its reference number for follow-up.' });
+    toast({ title: 'Support ticket submitted', description: 'Reference: ' + (data?.ticket_number || 'pending') + '. Keep this reference for follow-up.' });
     await load();
   };
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || 'Administrator';
@@ -91,6 +91,7 @@ const AdminITSupport: React.FC = () => {
       </CardContent></Card>
     </div>
     <Card><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5"/> What to expect</CardTitle></CardHeader><CardContent className="grid gap-4 text-sm sm:grid-cols-2"><div><p className="font-semibold">1. Acknowledge</p><p className="text-muted-foreground">Your request receives a unique ticket reference and is queued for review.</p></div><div><p className="font-semibold">2. Assigned</p><p className="text-muted-foreground">IT Support reviews the request, sets priority and records progress.</p></div><div><p className="font-semibold">3. Updates</p><p className="text-muted-foreground">Status and support responses are recorded against the ticket.</p></div><div><p className="font-semibold">4. Resolution</p><p className="text-muted-foreground">The ticket is marked resolved or closed after the issue is addressed.</p></div></CardContent></Card>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5"/> Before submitting a ticket</CardTitle><CardDescription>These checks can help resolve common workplace technology issues faster.</CardDescription></CardHeader><CardContent className="grid gap-4 text-sm sm:grid-cols-2"><div><p className="font-semibold">Sign-in and access</p><p className="text-muted-foreground">Confirm your account email, check your connection, and record the exact error shown. Never share your password or one-time code.</p></div><div><p className="font-semibold">Uploads and documents</p><p className="text-muted-foreground">Check the file type and size, keep the page open during upload, and note whether the issue happens on mobile or desktop.</p></div><div><p className="font-semibold">Menus and display</p><p className="text-muted-foreground">Refresh once, confirm your browser is current, and include the page name and the menu item that did not respond.</p></div><div><p className="font-semibold">Network and performance</p><p className="text-muted-foreground">Try a stable connection and include the approximate time, device type and browser when reporting slow or interrupted service.</p></div></CardContent></Card>
   </div>;
 };
 export default AdminITSupport;
