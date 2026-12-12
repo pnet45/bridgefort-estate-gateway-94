@@ -1,0 +1,257 @@
+/**
+ * Client-side cryptography for Bridgefort staff communications.
+ *
+ * Message bodies and attachment bytes are encrypted in the browser before they
+ * are sent to Supabase. Device private keys and cached conversation keys are
+ * persisted only in IndexedDB; no private key is uploaded.
+ */
+export interface StaffChatDeviceIdentity {
+  userId: string;
+  deviceKeyId: string;
+  deviceLabel: string;
+  publicKeyJwk: JsonWebKey;
+  privateKey: CryptoKey;
+}
+
+export interface StaffChatKeyEnvelope {
+  wrapped_key: string;
+  iv: string;
+  salt: string;
+  sender_public_key_jwk: JsonWebKey;
+}
+
+const DB_NAME = 'bridgefort-staff-chat-keys-v1';
+const DB_VERSION = 1;
+const DEVICE_STORE = 'devices';
+const CONVERSATION_KEY_STORE = 'conversationKeys';
+
+function openKeyDatabase(): Promise<IDBDatabase> {
+  if (typeof indexedDB === 'undefined') {
+    return Promise.reject(new Error('Secure local key storage is unavailable in this browser.'));
+  }
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(DEVICE_STORE)) db.createObjectStore(DEVICE_STORE);
+      if (!db.objectStoreNames.contains(CONVERSATION_KEY_STORE)) db.createObjectStore(CONVERSATION_KEY_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error('Could not open secure key storage.'));
+  });
+}
+
+async function readStore<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
+  const db = await openKeyDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const request = tx.objectStore(storeName).get(key);
+    request.onsuccess = () => resolve(request.result as T | undefined);
+    request.onerror = () => reject(request.error || new Error('Could not read local key storage.'));
+    tx.oncomplete = () => db.close();
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+
+async function writeStore(storeName: string, key: IDBValidKey, value: unknown): Promise<void> {
+  const db = await openKeyDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(value, key);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error || new Error('Could not save local key storage.')); };
+    tx.onabort = () => { db.close(); reject(tx.error || new Error('Local key storage was interrupted.')); };
+  });
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(value: string): Uint8Array {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function randomBytes(length: number): Uint8Array {
+  return crypto.getRandomValues(new Uint8Array(length));
+}
+
+export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffChatDeviceIdentity> {
+  const existing = await readStore<StaffChatDeviceIdentity>(DEVICE_STORE, userId);
+  if (existing?.privateKey && existing.publicKeyJwk && existing.deviceKeyId) {
+    return existing;
+  }
+
+  const pair = await crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    ['deriveBits']
+  ) as CryptoKeyPair;
+  const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const identity: StaffChatDeviceIdentity = {
+    userId,
+    deviceKeyId: crypto.randomUUID(),
+    deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 90) : 'This device',
+    publicKeyJwk,
+    privateKey: pair.privateKey,
+  };
+  await writeStore(DEVICE_STORE, userId, identity);
+  return identity;
+}
+
+async function deriveEnvelopeKey(
+  privateKey: CryptoKey,
+  remotePublicJwk: JsonWebKey,
+  salt: Uint8Array,
+  context: string
+): Promise<CryptoKey> {
+  const remotePublicKey = await crypto.subtle.importKey(
+    'jwk',
+    remotePublicJwk,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    []
+  );
+  const sharedBits = await crypto.subtle.deriveBits(
+    { name: 'ECDH', public: remotePublicKey },
+    privateKey,
+    256
+  );
+  const hkdfKey = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt,
+      info: new TextEncoder().encode(context),
+    },
+    hkdfKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+export async function wrapStaffChatConversationKey(
+  rawConversationKey: Uint8Array,
+  sender: StaffChatDeviceIdentity,
+  recipientPublicKey: JsonWebKey,
+  conversationId: string,
+  keyVersion: number,
+  recipientDeviceId: string
+): Promise<StaffChatKeyEnvelope> {
+  const salt = randomBytes(32);
+  const iv = randomBytes(12);
+  const context = `bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipientDeviceId}`;
+  const wrappingKey = await deriveEnvelopeKey(sender.privateKey, recipientPublicKey, salt, context);
+  const wrapped = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrappingKey, rawConversationKey);
+  return {
+    wrapped_key: bytesToBase64(new Uint8Array(wrapped)),
+    iv: bytesToBase64(iv),
+    salt: bytesToBase64(salt),
+    sender_public_key_jwk: sender.publicKeyJwk,
+  };
+}
+
+export async function unwrapStaffChatConversationKey(
+  envelope: StaffChatKeyEnvelope,
+  recipient: StaffChatDeviceIdentity,
+  conversationId: string,
+  keyVersion: number
+): Promise<CryptoKey> {
+  const context = `bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipient.deviceKeyId}`;
+  const wrappingKey = await deriveEnvelopeKey(
+    recipient.privateKey,
+    envelope.sender_public_key_jwk,
+    base64ToBytes(envelope.salt),
+    context
+  );
+  const raw = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
+    wrappingKey,
+    base64ToBytes(envelope.wrapped_key)
+  );
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+}
+
+export async function cacheStaffChatConversationKey(
+  conversationId: string,
+  keyVersion: number,
+  key: CryptoKey
+): Promise<void> {
+  await writeStore(CONVERSATION_KEY_STORE, `${conversationId}:${keyVersion}`, key);
+}
+
+export async function getCachedStaffChatConversationKey(
+  conversationId: string,
+  keyVersion: number
+): Promise<CryptoKey | undefined> {
+  return readStore<CryptoKey>(CONVERSATION_KEY_STORE, `${conversationId}:${keyVersion}`);
+}
+
+export async function createStaffChatConversationKey(): Promise<{ raw: Uint8Array; key: CryptoKey }> {
+  const raw = randomBytes(32);
+  const key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+  return { raw, key };
+}
+
+export async function encryptStaffChatText(
+  key: CryptoKey,
+  plaintext: string
+): Promise<{ ciphertext: string; iv: string }> {
+  const iv = randomBytes(12);
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    new TextEncoder().encode(plaintext)
+  );
+  return { ciphertext: bytesToBase64(new Uint8Array(encrypted)), iv: bytesToBase64(iv) };
+}
+
+export async function decryptStaffChatText(
+  key: CryptoKey,
+  ciphertext: string,
+  iv: string
+): Promise<string> {
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(iv) },
+    key,
+    base64ToBytes(ciphertext)
+  );
+  return new TextDecoder().decode(decrypted);
+}
+
+export async function encryptStaffChatFile(
+  key: CryptoKey,
+  file: File
+): Promise<{ encryptedBlob: Blob; iv: string }> {
+  const iv = randomBytes(12);
+  const encrypted = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    await file.arrayBuffer()
+  );
+  return { encryptedBlob: new Blob([encrypted], { type: 'application/octet-stream' }), iv: bytesToBase64(iv) };
+}
+
+export async function decryptStaffChatFile(
+  key: CryptoKey,
+  encryptedBlob: Blob,
+  iv: string,
+  mimeType: string
+): Promise<Blob> {
+  const decrypted = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(iv) },
+    key,
+    await encryptedBlob.arrayBuffer()
+  );
+  return new Blob([decrypted], { type: mimeType || 'application/octet-stream' });
+}
