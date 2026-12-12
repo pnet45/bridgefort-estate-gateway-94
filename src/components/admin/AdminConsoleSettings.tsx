@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Palette, Bell, Volume2, LayoutDashboard, UserCircle, RotateCcw, Image as ImageIcon } from 'lucide-react';
+import { Palette, Bell, LayoutDashboard, UserCircle, RotateCcw, Image as ImageIcon } from 'lucide-react';
 
 type Preferences = { accent: string; density: 'comfortable' | 'compact'; sounds: boolean; notifications: boolean; reduceMotion: boolean };
 const defaults: Preferences = { accent: 'violet', density: 'comfortable', sounds: true, notifications: true, reduceMotion: false };
