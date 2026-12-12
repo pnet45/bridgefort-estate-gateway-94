@@ -362,7 +362,7 @@ begin
   end if;
   if not exists (
     select 1 from public.bmc_commission_payouts p
-    where p.v_commission_id=v_commission_id
+    where p.commission_id=v_commission_id
       and p.gross_commission_amount=40
       and p.withholding_tax_amount=4
       and p.administrative_fee_amount=2
@@ -379,7 +379,7 @@ begin
   perform set_config('request.jwt.claim.sub', partner_id::text, true);
   if not exists (
     select 1 from public.get_my_bmc_division_commission_details() d
-    where d.v_commission_id=v_commission_id
+    where d.commission_id=v_commission_id
       and d.withholding_tax_amount=4
       and d.administrative_fee_amount=2
       and d.net_payable_amount=34
@@ -390,7 +390,7 @@ begin
   perform set_config('request.jwt.claim.sub', admin_id::text, true);
   if not exists (
     select 1 from public.admin_list_bmc_division_commissions_with_payouts(null) a
-    where a.v_commission_id=v_commission_id
+    where a.commission_id=v_commission_id
       and a.net_payable_amount=34
       and a.admin_fee_approval_reference='FIN-APPROVAL-001'
   ) then
