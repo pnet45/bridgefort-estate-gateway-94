@@ -11,12 +11,7 @@ VALUES
   ('ffffffff-ffff-ffff-ffff-ffffffffffff','10000000-0000-0000-0000-000000000003','device-user-3','Test device 3','{"kty":"EC","crv":"P-256","x":"x3","y":"y3"}');
 
 -- User 1 creates a direct conversation and invites user 2.
-DO $
-DECLARE n integer;
-BEGIN
-END $;
-
-DO $
+DO $privilege_check$
 BEGIN
   IF has_table_privilege('anon', 'public.admin_chat_messages', 'SELECT')
      OR has_table_privilege('anon', 'public.admin_chat_messages', 'INSERT')
@@ -25,7 +20,7 @@ BEGIN
      OR has_table_privilege('authenticated', 'public.admin_chat_messages', 'DELETE') THEN
     RAISE EXCEPTION 'FAIL: legacy plaintext chat retained broad table privileges';
   END IF;
-END $;
+END $privilege_check$;
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
@@ -172,13 +167,13 @@ WHERE user_id='10000000-0000-0000-0000-000000000002';
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', false);
-DO $
+DO $permission_revocation$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.staff_chat_messages
   WHERE id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: staff-chat permission revocation did not block existing conversation access'; END IF;
-END $;
+END $permission_revocation$;
 
 RESET ROLE;
 UPDATE public.admin_roles SET role_name='admin_acct'
