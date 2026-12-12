@@ -24,7 +24,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  IF auth.uid() IS NULL OR NOT public.admin_has_permission('admin:staff_chat') THEN
+  IF auth.uid() IS NULL OR NOT public.admin_has_permission('admin:staff_chat', (SELECT auth.uid())) THEN
     RAISE EXCEPTION 'Staff communications permission required' USING ERRCODE = '42501';
   END IF;
 
@@ -81,7 +81,7 @@ CREATE POLICY staff_chat_devices_directory_select ON public.staff_chat_devices
 FOR SELECT TO authenticated
 USING (
   revoked_at IS NULL
-  AND public.admin_has_permission('admin:staff_chat')
+  AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
   AND private.staff_chat_target_has_permission(user_id)
 );
 
