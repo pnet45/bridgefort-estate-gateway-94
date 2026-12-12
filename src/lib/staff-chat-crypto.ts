@@ -21,9 +21,10 @@ export interface StaffChatKeyEnvelope {
 }
 
 const DB_NAME = 'bridgefort-staff-chat-keys-v1';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const DEVICE_STORE = 'devices';
 const CONVERSATION_KEY_STORE = 'conversationKeys';
+const TRUSTED_DEVICE_STORE = 'trustedDevices';
 
 function openKeyDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') {
@@ -35,6 +36,7 @@ function openKeyDatabase(): Promise<IDBDatabase> {
       const db = request.result;
       if (!db.objectStoreNames.contains(DEVICE_STORE)) db.createObjectStore(DEVICE_STORE);
       if (!db.objectStoreNames.contains(CONVERSATION_KEY_STORE)) db.createObjectStore(CONVERSATION_KEY_STORE);
+      if (!db.objectStoreNames.contains(TRUSTED_DEVICE_STORE)) db.createObjectStore(TRUSTED_DEVICE_STORE);
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error('Could not open secure key storage.'));
@@ -254,4 +256,33 @@ export async function decryptStaffChatFile(
     await encryptedBlob.arrayBuffer()
   );
   return new Blob([decrypted], { type: mimeType || 'application/octet-stream' });
+}
+
+export async function getStaffChatDeviceFingerprint(publicKeyJwk: JsonWebKey): Promise<string> {
+  const canonical = [publicKeyJwk.kty || '', publicKeyJwk.crv || '', publicKeyJwk.x || '', publicKeyJwk.y || ''].join('.');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  const hex = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return hex.match(/.{1,4}/g)?.join(' ') || hex;
+}
+
+export async function trustStaffChatDevice(
+  userId: string,
+  deviceKeyId: string,
+  fingerprint: string
+): Promise<void> {
+  await writeStore(TRUSTED_DEVICE_STORE, `${userId}:${deviceKeyId}`, {
+    userId,
+    deviceKeyId,
+    fingerprint,
+    verifiedAt: new Date().toISOString(),
+  });
+}
+
+export async function isStaffChatDeviceTrusted(
+  userId: string,
+  deviceKeyId: string,
+  fingerprint: string
+): Promise<boolean> {
+  const trusted = await readStore<{ fingerprint: string }>(TRUSTED_DEVICE_STORE, `${userId}:${deviceKeyId}`);
+  return trusted?.fingerprint === fingerprint;
 }
