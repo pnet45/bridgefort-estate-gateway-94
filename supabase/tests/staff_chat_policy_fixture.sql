@@ -55,7 +55,7 @@ SELECT id, 'Staff', right(id::text, 2), NULL
 FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
-CREATE OR REPLACE FUNCTION public.admin_has_permission(_permission text, _user_id uuid)
+CREATE OR REPLACE FUNCTION public.admin_has_permission(_permission text, _user_id uuid DEFAULT auth.uid())
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public
 AS $function$
