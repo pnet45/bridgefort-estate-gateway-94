@@ -1,9 +1,7 @@
 \set ON_ERROR_STOP on
 
--- Model the original Supabase migration: pg_trgm starts in public.
-CREATE SCHEMA IF NOT EXISTS public;
+-- The workflow has installed pg_trgm in public and applied the relocation migration.
 CREATE SCHEMA IF NOT EXISTS extensions;
-CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
 
 -- Prove an extension-owned opclass/index survives relocation in place.
 CREATE TABLE public.pg_trgm_relocation_probe (content text NOT NULL);
