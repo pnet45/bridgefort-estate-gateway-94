@@ -17,17 +17,33 @@ const AdminConsoleSettings: React.FC<Props> = ({ theme, onThemeChange, sidebarCo
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const storageKey = useMemo(() => 'bridgefort-admin-preferences:' + (user?.id || 'anonymous'), [user?.id]);
-  const [prefs, setPrefs] = useState<Preferences>(() => {
-    try { return { ...defaults, ...JSON.parse(localStorage.getItem('bridgefort-admin-preferences:' + (user?.id || 'anonymous')) || '{}') }; }
-    catch { return defaults; }
-  });
+  const [prefs, setPrefs] = useState<Preferences>(defaults);
+  const [preferencesLoadedFor, setPreferencesLoadedFor] = useState<string | null>(null);
+
+  // Wait for the authenticated identity before reading or writing personal settings.
+  // This prevents an initial anonymous render from overwriting a user's saved preferences.
   useEffect(() => {
+    if (!user?.id) {
+      setPreferencesLoadedFor(null);
+      return;
+    }
+    let next = defaults;
+    try {
+      const stored = localStorage.getItem('bridgefort-admin-preferences:' + user.id);
+      if (stored) next = { ...defaults, ...JSON.parse(stored) };
+    } catch { /* Ignore malformed or unavailable browser storage. */ }
+    setPrefs(next);
+    setPreferencesLoadedFor(user.id);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || preferencesLoadedFor !== user.id) return;
     try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch { /* Browser storage can be unavailable. */ }
     const selected = palettes.find(item => item.id === prefs.accent) || palettes[0];
     document.documentElement.style.setProperty('--admin-accent-color', selected.color);
     document.documentElement.dataset.adminDensity = prefs.density;
     document.documentElement.dataset.adminReducedMotion = String(prefs.reduceMotion);
-  }, [prefs, storageKey]);
+  }, [prefs, storageKey, user?.id, preferencesLoadedFor]);
   const update = <K extends keyof Preferences>(key: K, value: Preferences[K]) => setPrefs(current => ({ ...current, [key]: value }));
   const photo = profile?.profile_picture_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || '';
   return <div className="space-y-6">
