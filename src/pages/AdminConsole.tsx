@@ -128,7 +128,8 @@ const AdminConsole = () => {
   const [adminDepartment, setAdminDepartment] = useState('Not assigned');
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem('bridgefort-admin-sidebar-collapsed') === 'true'; } catch { return false; } });
+  useEffect(() => { try { window.localStorage.setItem('bridgefort-admin-sidebar-collapsed', String(sidebarCollapsed)); } catch { /* Keep the current layout for this session. */ } }, [sidebarCollapsed]);
   const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
     try {
       return window.localStorage.getItem('bridgefort-admin-theme') === 'light' ? 'light' : 'dark';
@@ -255,6 +256,8 @@ const AdminConsole = () => {
         {(hasPermission('admin:manage_permissions') || isGlobalAdmin) && <TabsTrigger data-value="permissions" value="permissions" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Settings className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Permissions</span></TabsTrigger>}
         {hasPermission('admin:manage_departments') && <TabsTrigger data-value="departments" value="departments" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Building2 className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Departments</span></TabsTrigger>}
         {hasPermission('admin:view_travels') && <TabsTrigger data-value="travels" value="travels" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Plane className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Travels</span>{isGlobalAdmin&&<span className="ml-1 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">Restricted</span>}</TabsTrigger>}
+        <TabsTrigger data-value="settings" value="settings" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Settings className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Settings</span></TabsTrigger>
+        <TabsTrigger data-value="it-support" value="it-support" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><CircleHelp className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>IT & Support</span></TabsTrigger>
       </TabsList>
       </div>
       <PersistentTabsContent visitedTabs={visitedTabs} value="overview" className="min-w-0 space-y-6"><AdminDashboardStats/><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><div className="lg:col-span-2 space-y-6"><AdminInbox/><AdminEstateViewsLeaderboard/></div><div className="space-y-6"><AdminOnlineUsers/><AdminChat/></div></div></PersistentTabsContent>
@@ -281,7 +284,7 @@ const AdminConsole = () => {
       <PersistentTabsContent visitedTabs={visitedTabs} value="permissions" className="min-w-0"><AdminRolePermissions/></PersistentTabsContent>
       {hasPermission('admin:manage_departments')&&<PersistentTabsContent visitedTabs={visitedTabs} value="departments" className="min-w-0"><AdminDepartmentManagement/></PersistentTabsContent>}
       {hasPermission('admin:view_travels')&&<PersistentTabsContent visitedTabs={visitedTabs} value="travels" className="min-w-0"><AdminTravelDashboard/></PersistentTabsContent>}
-      <PersistentTabsContent visitedTabs={visitedTabs} value="settings" className="min-w-0"><AdminConsoleSettings theme={adminTheme} onThemeChange={setAdminTheme}/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} value="settings" className="min-w-0"><AdminConsoleSettings theme={adminTheme} onThemeChange={setAdminTheme} sidebarCollapsed={sidebarCollapsed} onSidebarCollapsedChange={setSidebarCollapsed}/></PersistentTabsContent>
       <PersistentTabsContent visitedTabs={visitedTabs} value="it-support" className="min-w-0"><AdminITSupport/></PersistentTabsContent>
     </Tabs></main>
   </div>;
