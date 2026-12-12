@@ -10,7 +10,7 @@ VALUES
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','10000000-0000-0000-0000-000000000002','device-user-2','Test device 2','{"kty":"EC","crv":"P-256","x":"x2","y":"y2"}'),
   ('ffffffff-ffff-ffff-ffff-ffffffffffff','10000000-0000-0000-0000-000000000003','device-user-3','Test device 3','{"kty":"EC","crv":"P-256","x":"x3","y":"y3"}');
 
--- User 1 creates a direct conversation and invites user 2.
+-- Verify legacy plaintext table grants before using authenticated test roles.
 DO $privilege_check$
 BEGIN
   IF has_table_privilege('anon', 'public.admin_chat_messages', 'SELECT')
@@ -22,6 +22,12 @@ BEGIN
   END IF;
 END $privilege_check$;
 
+DO $role_permissions$
+DECLARE n integer;
+BEGIN
+END $role_permissions$;
+
+-- User 1 creates a direct conversation and invites user 2.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
 
