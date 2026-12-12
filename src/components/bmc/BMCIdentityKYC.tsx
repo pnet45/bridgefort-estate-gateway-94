@@ -31,7 +31,7 @@ const normalizeKycDocumentPath = (value: string | undefined, userId: string): st
     }
   } catch { return null; }
   if (candidate.startsWith('kyc-documents/')) candidate = candidate.slice('kyc-documents/'.length);
-  candidate = candidate.replace(/^\\/+/, '');
+  while (candidate.startsWith('/')) candidate = candidate.slice(1);
   return candidate.startsWith(userId + '/') && !candidate.split('/').includes('..') ? candidate : null;
 };
 
