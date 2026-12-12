@@ -1,0 +1,74 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/auth';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { toast } from '@/hooks/use-toast';
+import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertCircle, Lightbulb } from 'lucide-react';
+import { format } from 'date-fns';
+
+type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string };
+const db = supabase as any;
+const statusLabel: Record<string,string> = { open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
+const AdminITSupport: React.FC = () => {
+  const { user, profile } = useAuth();
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [category, setCategory] = useState('help');
+  const [priority, setPriority] = useState('normal');
+  const [description, setDescription] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    if (!user?.id) return;
+    setLoading(true);
+    let query = db.from('support_tickets').select('id,ticket_number,subject,category,description,priority,status,created_at,updated_at').order('created_at', { ascending: false }).limit(100);
+    if (filter !== 'all') query = query.eq('status', filter);
+    const { data, error } = await query;
+    if (error) toast({ title: 'Support tickets are not available yet', description: 'The support-ticket database migration must be reviewed and applied before tickets can be tracked.', variant: 'destructive' });
+    setTickets((data || []) as SupportTicket[]);
+    setLoading(false);
+  }, [user?.id, filter]);
+  useEffect(() => { void load(); }, [load]);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user?.id || !subject.trim() || !description.trim()) return;
+    setSaving(true);
+    const { error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('id').single();
+    setSaving(false);
+    if (error) { toast({ title: 'Ticket could not be submitted', description: error.message, variant: 'destructive' }); return; }
+    setSubject(''); setDescription(''); setCategory('help'); setPriority('normal');
+    toast({ title: 'Support ticket submitted', description: 'Your ticket has been recorded. Keep its reference number for follow-up.' });
+    await load();
+  };
+  const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || 'Administrator';
+  return <div className="space-y-6">
+    <div><h2 className="text-2xl font-bold">IT & Support Centre</h2><p className="mt-1 text-sm text-muted-foreground">Get technical assistance, report an issue, or send an improvement suggestion. Track every request from submission to resolution.</p></div>
+    <div className="grid gap-4 md:grid-cols-3">
+      <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-violet-100 p-3 text-violet-800"><Headset className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">IT Support Desk</p><p className="font-semibold">Bridgefort IT</p></div></CardContent></Card>
+      <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-emerald-100 p-3 text-emerald-800"><Phone className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Call IT Support</p><a className="font-semibold underline" href="tel:07067318720">07067318720</a></div></CardContent></Card>
+      <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-amber-100 p-3 text-amber-800"><Clock3 className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Ticket tracking</p><p className="font-semibold">Reference & status updates</p></div></CardContent></Card>
+    </div>
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Ticket className="h-5 w-5"/> Submit a support ticket</CardTitle><CardDescription>Requests are linked to your signed-in account: {name}.</CardDescription></CardHeader><CardContent><form className="space-y-4" onSubmit={submit}>
+        <div><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" value={subject} onChange={e=>setSubject(e.target.value)} required maxLength={160} placeholder="Briefly describe the issue"/></div>
+        <div className="grid gap-3 sm:grid-cols-2"><div><Label>Request type</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="inquiry">Inquiry</SelectItem><SelectItem value="complaint">Complaint</SelectItem><SelectItem value="help">Help / technical assistance</SelectItem><SelectItem value="suggestion">Suggestion</SelectItem></SelectContent></Select></div><div><Label>Priority</Label><Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="normal">Normal</SelectItem><SelectItem value="high">High</SelectItem><SelectItem value="urgent">Urgent</SelectItem></SelectContent></Select></div></div>
+        <div><Label htmlFor="support-description">Details</Label><Textarea id="support-description" value={description} onChange={e=>setDescription(e.target.value)} required minLength={10} maxLength={8000} rows={6} placeholder="Describe what happened, what you expected, the affected page/device, and any steps already tried."/></div>
+        <Button type="submit" disabled={saving || !subject.trim() || description.trim().length<10} className="w-full">{saving ? 'Submitting…' : 'Submit support ticket'}</Button>
+      </form></CardContent></Card>
+      <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5"/> My support tickets</CardTitle><CardDescription>Track your requests and their current status.</CardDescription></div><Button variant="outline" size="sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh</Button></div></CardHeader><CardContent className="space-y-3">
+        <Select value={filter} onValueChange={setFilter}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="in_progress">In progress</SelectItem><SelectItem value="waiting_on_user">Waiting for you</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent></Select>
+        {loading ? <p className="py-8 text-center text-sm text-muted-foreground">Loading tickets…</p> : tickets.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center"><Lightbulb className="mx-auto mb-2 h-8 w-8 text-muted-foreground"/><p className="font-medium">No tickets to display</p><p className="mt-1 text-xs text-muted-foreground">Once the ticket database is enabled, submitted requests will appear here.</p></div> : tickets.map(ticket=><div key={ticket.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{ticket.subject}</p><p className="mt-1 text-xs text-muted-foreground">{ticket.ticket_number} · {format(new Date(ticket.created_at),'dd MMM yyyy, h:mm a')}</p></div><Badge variant={ticket.status==='resolved'?'default':'outline'}>{statusLabel[ticket.status] || ticket.status}</Badge></div><div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground"><span className="capitalize">{ticket.category}</span><span>•</span><span className="capitalize">{ticket.priority} priority</span></div><button type="button" className="mt-3 text-sm font-semibold text-primary underline" onClick={()=>setExpanded(expanded===ticket.id?null:ticket.id)}>{expanded===ticket.id?'Hide details':'View details'}</button>{expanded===ticket.id&&<p className="mt-3 whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-sm">{ticket.description}</p>}</div>)}
+      </CardContent></Card>
+    </div>
+    <Card><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5"/> What to expect</CardTitle></CardHeader><CardContent className="grid gap-4 text-sm sm:grid-cols-2"><div><p className="font-semibold">1. Acknowledge</p><p className="text-muted-foreground">Your request receives a unique ticket reference and is queued for review.</p></div><div><p className="font-semibold">2. Assigned</p><p className="text-muted-foreground">IT Support reviews the request, sets priority and records progress.</p></div><div><p className="font-semibold">3. Updates</p><p className="text-muted-foreground">Status and support responses are recorded against the ticket.</p></div><div><p className="font-semibold">4. Resolution</p><p className="text-muted-foreground">The ticket is marked resolved or closed after the issue is addressed.</p></div></CardContent></Card>
+  </div>;
+};
+export default AdminITSupport;
