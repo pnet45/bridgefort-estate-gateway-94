@@ -124,7 +124,10 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     if (existing && existing.connectionState !== 'closed') return existing;
     const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
     const stream = localStreamRef.current;
-    stream?.getTracks().forEach(track => pc.addTrack(track, stream));
+    const screenStream = screenStreamRef.current;
+    stream?.getTracks().filter(track => !screenStream || track.kind !== 'video')
+      .forEach(track => pc.addTrack(track, stream));
+    screenStream?.getVideoTracks().forEach(track => pc.addTrack(track, screenStream));
     pc.onicecandidate = event => {
       if (event.candidate) void sendSignal(call, remoteId, 'ice-candidate', { candidate: event.candidate.toJSON() }).catch(error => {
         console.error('Staff call ICE signal failed:', error);
@@ -444,7 +447,14 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
           });
         }
         void db.from('staff_chat_call_participants').update({ left_at: now })
-          .eq('call_id', call.id).eq('user_id', userId);
+          .eq('call_id', call.id).eq('user_id', userId)
+          .then(async () => {
+            const { data: remaining } = await db.from('staff_chat_call_participants')
+              .select('user_id').eq('call_id', call.id).is('left_at', null);
+            if (!remaining?.length) {
+              await db.from('staff_chat_calls').update({ status: 'ended', ended_at: now }).eq('id', call.id);
+            }
+          });
       }
       peerConnections.current.forEach(pc => pc.close());
       localStreamRef.current?.getTracks().forEach(track => track.stop());
