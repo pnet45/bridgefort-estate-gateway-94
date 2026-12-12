@@ -138,7 +138,9 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT (SELECT auth.uid()) IS NOT NULL AND EXISTS (
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND public.admin_has_permission('admin:staff_chat')
+    AND EXISTS (
     SELECT 1 FROM public.staff_chat_members m
     WHERE m.conversation_id = _conversation_id
       AND m.user_id = (SELECT auth.uid())
@@ -151,7 +153,9 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT (SELECT auth.uid()) IS NOT NULL AND EXISTS (
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND public.admin_has_permission('admin:staff_chat')
+    AND EXISTS (
     SELECT 1 FROM public.staff_chat_conversations c
     WHERE c.id = _conversation_id AND c.created_by = (SELECT auth.uid())
   );
@@ -187,7 +191,9 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT (SELECT auth.uid()) IS NOT NULL AND EXISTS (
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND public.admin_has_permission('admin:staff_chat')
+    AND EXISTS (
     SELECT 1
     FROM public.staff_chat_members mine
     JOIN public.staff_chat_members theirs ON theirs.conversation_id = mine.conversation_id
