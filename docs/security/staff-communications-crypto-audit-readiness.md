@@ -42,6 +42,8 @@ The key-envelope insert path omitted the required `sender_device_id` column, alt
 
 The release gate also initially omitted the `staff_chat_device_backups` table. The follow-up migration applies the same closed-by-default gate and staff permission check to backup reads, inserts and updates, with isolated PostgreSQL tests for ordinary staff and Global Admins.
 
+A production policy inventory also found an older permissive `staff_chat_signals_insert` policy left alongside the stricter replacement. Because PostgreSQL OR-combines permissive policies, the older policy could allow expired call signals. The follow-up migration removes it and requires the `admin:staff_chat` permission for device registration and access; isolated tests assert the stale policy is absent and non-staff cannot register a device after the release flag is opened in the disposable test database.
+
 ## Required independent audit deliverables
 
 The independent reviewer should be a qualified cryptography/security specialist who did not author this implementation. Obtain a signed report that includes:
