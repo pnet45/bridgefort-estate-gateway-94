@@ -8,12 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Palette, Bell, Volume2, LayoutDashboard, UserCircle, RotateCcw, Image as ImageIcon } from 'lucide-react';
 
-type Preferences = { accent: string; density: 'comfortable' | 'compact'; sounds: boolean; notifications: boolean; reduceMotion: boolean; sidebarCollapsed: boolean };
-const defaults: Preferences = { accent: 'violet', density: 'comfortable', sounds: true, notifications: true, reduceMotion: false, sidebarCollapsed: false };
+type Preferences = { accent: string; density: 'comfortable' | 'compact'; sounds: boolean; notifications: boolean; reduceMotion: boolean };
+const defaults: Preferences = { accent: 'violet', density: 'comfortable', sounds: true, notifications: true, reduceMotion: false };
 const palettes = [{ id: 'violet', label: 'Bridgefort Violet', color: '#5b2a86' }, { id: 'gold', label: 'Heritage Gold', color: '#b88724' }, { id: 'blue', label: 'Executive Blue', color: '#2457a6' }, { id: 'teal', label: 'Modern Teal', color: '#087f8c' }, { id: 'rose', label: 'Rose', color: '#a83b65' }];
 
-interface Props { theme: 'light' | 'dark'; onThemeChange: (theme: 'light' | 'dark') => void; }
-const AdminConsoleSettings: React.FC<Props> = ({ theme, onThemeChange }) => {
+interface Props { theme: 'light' | 'dark'; onThemeChange: (theme: 'light' | 'dark') => void; sidebarCollapsed: boolean; onSidebarCollapsedChange: (collapsed: boolean) => void; }
+const AdminConsoleSettings: React.FC<Props> = ({ theme, onThemeChange, sidebarCollapsed, onSidebarCollapsedChange }) => {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const storageKey = useMemo(() => 'bridgefort-admin-preferences:' + (user?.id || 'anonymous'), [user?.id]);
@@ -45,7 +45,7 @@ const AdminConsoleSettings: React.FC<Props> = ({ theme, onThemeChange }) => {
         <p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">Browser and device notification permissions remain controlled by your browser. Sound is subject to device volume and browser autoplay rules.</p>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><LayoutDashboard className="h-5 w-5"/> Workspace behaviour</CardTitle><CardDescription>Set your preferred navigation layout.</CardDescription></CardHeader><CardContent className="space-y-5">
-        <PreferenceToggle title="Start with compact navigation" description="Keep the sidebar collapsed on desktop" checked={prefs.sidebarCollapsed} onChange={value => update('sidebarCollapsed', value)}/>
+        <PreferenceToggle title="Start with compact navigation" description="Keep the sidebar collapsed on desktop" checked={sidebarCollapsed} onChange={onSidebarCollapsedChange}/>
         <div className="flex items-center justify-between gap-3"><div><Label>Reset personal preferences</Label><p className="text-xs text-muted-foreground">Restore the default console experience</p></div><Button variant="outline" size="sm" onClick={() => setPrefs(defaults)}><RotateCcw className="mr-2 h-4 w-4"/> Reset</Button></div>
       </CardContent></Card>
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><UserCircle className="h-5 w-5"/> Profile picture</CardTitle><CardDescription>Your real account photo is displayed where available.</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center gap-4">
