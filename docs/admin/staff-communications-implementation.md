@@ -45,8 +45,9 @@ Apply in lexical order:
 3. `20261212150200_tighten_staff_chat_write_policies.sql`
 4. `20261212150300_staff_chat_device_recovery.sql`
 5. `20261212151000_staff_chat_directory_and_activity.sql`
+6. `20261212152000_archive_legacy_admin_chat.sql` — apply only after the secure workspace is enabled and verified.
 
-The migrations add dedicated conversation/member/device/key-envelope/message/attachment/reaction/receipt/typing/call/signal/recovery tables, a private schema for RLS helpers, a permission-gated staff directory, a private encrypted attachment bucket, and read-only restriction of legacy plaintext chat.
+The first five migrations add dedicated conversation/member/device/key-envelope/message/attachment/reaction/receipt/typing/call/signal/recovery tables, a private schema for RLS helpers, a permission-gated staff directory, and a private encrypted attachment bucket. They deliberately leave the legacy chat policy untouched during the staged rollout. The sixth migration restricts the old plaintext archive to Global Admin read-only access.
 
 ## Validation
 
@@ -64,6 +65,11 @@ The frontend quality gate type-checks, lints and builds the web application. Man
 - restore a device using its recovery code;
 - test audio/video, mute, camera, screen share, hang-up, incoming calls and network changes.
 
-## Release safety
+## Staged release safety
 
-No production migration has been applied by this PR. No production deployment or paid service has been provisioned. Keep the new workspace disabled until the isolated PostgreSQL tests pass, the Supabase migration plan is reconciled against production, and mobile/desktop manual tests are completed. Vercel's current build-rate-limit response is an infrastructure limit, not a code test result; do not bypass it with a paid upgrade.
+- `AdminChat` is feature-gated by `VITE_STAFF_CHAT_ENABLED`. If the variable is absent or not `true`, the existing legacy chat remains active. This allows the code to merge without exposing an uninitialized schema or interrupting staff chat.
+- First deploy the merged code with the flag off. The current Vercel build-rate-limit response may delay this; do not bypass it with a paid upgrade.
+- Reconcile the production migration ledger/schema and apply migrations 1–5 only after preflight. The legacy chat remains usable during this phase.
+- Enable `VITE_STAFF_CHAT_ENABLED=true` only after the first five migrations are present and the secure workspace has passed manual tests on desktop and Android.
+- Apply migration 6 (`20261212152000_archive_legacy_admin_chat.sql`) only after the new workspace is live and staff history/communications have been confirmed. It preserves old messages but makes the archive Global Admin read-only.
+- No production migration has been applied by this PR, and no paid service has been provisioned.
