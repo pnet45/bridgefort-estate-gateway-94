@@ -131,8 +131,17 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       });
     };
     pc.ontrack = event => {
-      const remoteStream = event.streams[0] || new MediaStream([event.track]);
-      setRemoteStreams(current => ({ ...current, [remoteId]: remoteStream }));
+      const incomingStream = event.streams[0] || new MediaStream([event.track]);
+      setRemoteStreams(current => {
+        const existingStream = current[remoteId];
+        if (existingStream) {
+          if (!existingStream.getTracks().some(track => track.id === event.track.id)) {
+            existingStream.addTrack(event.track);
+          }
+          return { ...current, [remoteId]: existingStream };
+        }
+        return { ...current, [remoteId]: incomingStream };
+      });
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
@@ -188,6 +197,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
           description: signal.payload.description as RTCSessionDescriptionInit,
         });
       }
+      await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
     if (signal.signal_type === 'answer') {
@@ -196,6 +206,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
         await pc.setRemoteDescription(new RTCSessionDescription(signal.payload.description as RTCSessionDescriptionInit));
         await flushCandidates(signal.sender_id, pc);
       }
+      await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
     if (signal.signal_type === 'ice-candidate') {
@@ -206,10 +217,12 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       } else {
         pendingCandidates.current.set(signal.sender_id, [...(pendingCandidates.current.get(signal.sender_id) || []), candidate]);
       }
+      await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
     if (signal.signal_type === 'accept' && currentCall?.id === signal.call_id) {
       if (userId < signal.sender_id) await createOfferTo(signal.sender_id, currentCall);
+      await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
     if (signal.signal_type === 'decline' || signal.signal_type === 'end') {
@@ -221,6 +234,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       if (activeCallRef.current?.id === signal.call_id && peerConnections.current.size === 0) {
         await finishCallRef.current(false);
       }
+      await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
   }, [answerOffer, flushCandidates, userId, createOfferTo, closePeer]);
