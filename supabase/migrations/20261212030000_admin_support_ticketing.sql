@@ -43,7 +43,7 @@ AS $$
         AND ur.role::text IN ('admin_it', 'admin_dir', 'super_admin', 'admin')
     )
   );
-$;
+$$;
 REVOKE ALL ON FUNCTION public.is_it_support_admin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_it_support_admin(uuid) TO authenticated;
 
