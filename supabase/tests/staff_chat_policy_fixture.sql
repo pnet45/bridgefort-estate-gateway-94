@@ -58,7 +58,7 @@ ON CONFLICT (id) DO NOTHING;
 CREATE OR REPLACE FUNCTION public.admin_has_permission(_permission text, _user_id uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public
-AS $
+AS $function$
   SELECT COALESCE(public.is_global_admin(_user_id), false)
     OR EXISTS (
       SELECT 1
@@ -69,7 +69,7 @@ AS $
         AND rp.is_enabled
         AND (ar.expires_at IS NULL OR ar.expires_at > now())
     );
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.is_super_admin()
 RETURNS boolean
