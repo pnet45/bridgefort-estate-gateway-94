@@ -67,10 +67,10 @@ The frontend quality gate type-checks, lints and builds the web application. Man
 
 ## Staged release safety
 
-- `AdminChat` is feature-gated by `VITE_STAFF_CHAT_ENABLED`. If the variable is absent or not `true`, the existing legacy chat remains active. This allows the code to merge without exposing an uninitialized schema or interrupting staff chat.
+- `AdminChat` is fail-closed behind both `VITE_STAFF_CHAT_ENABLED=true` and `VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED=true`. If either variable is absent or not `true`, the existing legacy chat remains active. The audit-approval flag must remain unset until an independent cryptographic reviewer has completed and signed off the audit; an internal code review is not a substitute.
 - First deploy the merged code with the flag off. The current Vercel build-rate-limit response may delay this; do not bypass it with a paid upgrade.
 - Reconcile the production migration ledger/schema and apply migrations 1–5 only after preflight. The legacy chat remains usable during this phase.
-- Enable `VITE_STAFF_CHAT_ENABLED=true` only after the first five migrations are present and the secure workspace has passed manual tests on desktop and Android.
+- Keep `VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED` unset until the independent cryptographic audit is complete. Only after that approval, the first five migrations are present, and the secure workspace has passed manual tests on desktop and Android may both feature-gate variables be set to `true`.
 - Migration 5 creates a locked `staff_chat_release_control` row with `secure_workspace_verified=false`. The final archive migration refuses to run until an operator explicitly sets this database flag to `true` after the secure workspace is live and staff history/communications have been confirmed.
 - Only then apply migration 6 (`20261212152000_archive_legacy_admin_chat.sql`). It preserves old messages but makes the archive Global Admin read-only.
 - No production migration has been applied by this PR, and no paid service has been provisioned.
