@@ -12,7 +12,7 @@ import { toast } from '@/hooks/use-toast';
 import { Headset, Phone, Ticket, RefreshCw, MessageSquare, Clock3, CheckCircle2, AlertCircle, Lightbulb } from 'lucide-react';
 import { format } from 'date-fns';
 
-type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string };
+type SupportTicket = { id: string; ticket_number: string; subject: string; category: string; description: string; priority: string; status: string; created_at: string; updated_at: string; assigned_to: string | null };
 const db = supabase as any;
 const statusLabel: Record<string,string> = { open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 const AdminITSupport: React.FC = () => {
@@ -33,7 +33,7 @@ const AdminITSupport: React.FC = () => {
   const load = useCallback(async () => {
     if (!user?.id) return;
     setLoading(true);
-    let query = db.from('support_tickets').select('id,ticket_number,subject,category,description,priority,status,created_at,updated_at').order('created_at', { ascending: false }).limit(100);
+    let query = db.from('support_tickets').select('id,ticket_number,subject,category,description,priority,status,created_at,updated_at,assigned_to').order('created_at', { ascending: false }).limit(100);
     if (filter !== 'all') query = query.eq('status', filter);
     const { data, error } = await query;
     setMigrationReady(!error);
