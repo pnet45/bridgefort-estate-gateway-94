@@ -12,10 +12,10 @@ import { toast } from '@/hooks/use-toast';
 import StaffChatCallControls from '@/components/admin/StaffChatCallControls';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
-  LockKeyhole, RefreshCw, Smile, Reply, Trash2, UserPlus, X, FileText,
-  Image as ImageIcon, CheckCheck, MoreVertical
+  LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
+  Image as ImageIcon
 } from 'lucide-react';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format } from 'date-fns';
 import {
   StaffChatDeviceIdentity,
   cacheStaffChatConversationKey,
@@ -560,6 +560,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         if (error && !String(error.message).includes('duplicate')) throw error;
       }
       const nextIds = [...new Set([...activeMemberIds, ...selectedPeople])];
+      if (selectedConversation?.kind === 'direct' && nextIds.length > 2) {
+        const { error: kindError } = await db.from('staff_chat_conversations')
+          .update({ kind: 'group', title: selectedConversation.title || 'Staff group' })
+          .eq('id', selectedId);
+        if (kindError) throw kindError;
+      }
       const nextVersion = keyVersion + 1;
       await rotateConversationKey(selectedId, nextIds, nextVersion);
       await loadConversations();
