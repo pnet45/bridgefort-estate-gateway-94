@@ -1,3 +1,14 @@
+CREATE TABLE IF NOT EXISTS public.staff_chat_release_control (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  secure_workspace_verified boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO public.staff_chat_release_control(singleton, secure_workspace_verified)
+VALUES (true, false)
+ON CONFLICT (singleton) DO NOTHING;
+ALTER TABLE public.staff_chat_release_control ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.staff_chat_release_control FROM PUBLIC, anon, authenticated;
+
 -- Staff-chat directory exposes only active staff identities and public device keys to authorized staff.
 CREATE OR REPLACE FUNCTION public.staff_chat_directory()
 RETURNS TABLE (
