@@ -26,7 +26,7 @@ BEGIN
     p.profile_picture_url
   FROM public.admin_roles ar
   LEFT JOIN public.profiles p ON p.id = ar.user_id
-  WHERE ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin')
+  WHERE ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin','associate','manager','team_leader')
     AND (ar.expires_at IS NULL OR ar.expires_at > now())
   ORDER BY ar.user_id, ar.granted_at DESC;
 END;
