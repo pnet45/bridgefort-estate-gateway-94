@@ -3,9 +3,15 @@ import StaffCommunicationsWorkspace from '@/components/admin/StaffCommunications
 import LegacyAdminChat from '@/components/admin/LegacyAdminChat';
 
 const AdminChat: React.FC = () => {
-  const staffChatEnabled = (import.meta.env as ImportMetaEnv & {
+  const staffChatEnv = import.meta.env as ImportMetaEnv & {
     VITE_STAFF_CHAT_ENABLED?: string;
-  }).VITE_STAFF_CHAT_ENABLED === 'true';
+    VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED?: string;
+  };
+  // Fail closed: the workspace remains unavailable until an independent
+  // cryptographic audit has been completed and explicitly approved.
+  const staffChatEnabled =
+    staffChatEnv.VITE_STAFF_CHAT_ENABLED === 'true' &&
+    staffChatEnv.VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED === 'true';
 
   return staffChatEnabled ? <StaffCommunicationsWorkspace /> : <LegacyAdminChat />;
 };

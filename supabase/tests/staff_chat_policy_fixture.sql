@@ -55,21 +55,21 @@ SELECT id, 'Staff', right(id::text, 2), NULL
 FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
-CREATE OR REPLACE FUNCTION public.admin_has_permission(_permission text)
+CREATE OR REPLACE FUNCTION public.admin_has_permission(_permission text, _user_id uuid DEFAULT auth.uid())
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public
-AS $$
-  SELECT COALESCE(public.is_global_admin(auth.uid()), false)
+AS $function$
+  SELECT COALESCE(public.is_global_admin(_user_id), false)
     OR EXISTS (
       SELECT 1
       FROM public.admin_roles ar
       JOIN public.role_permissions rp ON rp.role = ar.role_name
-      WHERE ar.user_id = auth.uid()
+      WHERE ar.user_id = _user_id
         AND rp.permission_key = _permission
         AND rp.is_enabled
         AND (ar.expires_at IS NULL OR ar.expires_at > now())
     );
-$$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.is_super_admin()
 RETURNS boolean
