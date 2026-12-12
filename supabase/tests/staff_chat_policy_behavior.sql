@@ -265,7 +265,10 @@ BEGIN
   WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
     AND user_id='10000000-0000-0000-0000-000000000002' AND removed_at IS NOT NULL;
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: conversation owner cannot remove a participant'; END IF;
-END $$;
+  SELECT count(*) INTO n FROM public.staff_chat_devices
+  WHERE id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
+  IF n <> 1 THEN RAISE EXCEPTION 'FAIL: active members cannot verify a former participant device used by historical key envelopes'; END IF;
+END $;
 
 RESET ROLE;
 SET ROLE authenticated;
