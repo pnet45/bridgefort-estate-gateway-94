@@ -63,15 +63,17 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $staff_chat_target$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.admin_roles ar
-    JOIN public.role_permissions rp ON rp.role = ar.role_name
-    WHERE ar.user_id = _target_user_id
-      AND rp.permission_key = 'admin:staff_chat'
-      AND rp.is_enabled IS NOT FALSE
-      AND (ar.expires_at IS NULL OR ar.expires_at > now())
-  );
+  SELECT (SELECT auth.uid()) IS NOT NULL
+    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+    AND EXISTS (
+      SELECT 1
+      FROM public.admin_roles ar
+      JOIN public.role_permissions rp ON rp.role = ar.role_name
+      WHERE ar.user_id = _target_user_id
+        AND rp.permission_key = 'admin:staff_chat'
+        AND rp.is_enabled IS NOT FALSE
+        AND (ar.expires_at IS NULL OR ar.expires_at > now())
+    );
 $staff_chat_target$;
 REVOKE ALL ON FUNCTION private.staff_chat_target_has_permission(uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION private.staff_chat_target_has_permission(uuid) TO authenticated;
