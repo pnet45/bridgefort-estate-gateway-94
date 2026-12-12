@@ -101,8 +101,70 @@ export default function AdminEmailCenter() {
   const threadEmails = useMemo(() => { if (!selectedEmail) return []; const tid = getThreadId(selectedEmail.subject); return deduped.filter(e => getThreadId(e.subject) === tid && (e.from_email === selectedEmail.from_email || e.to_email === selectedEmail.from_email || e.from_email === selectedEmail.to_email)).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()); }, [selectedEmail,deduped]);
   const counts = useMemo(() => ({ inbox: accountEmails.filter(e => e.folder === 'inbox').length, unread: accountEmails.filter(e => e.folder === 'inbox' && !e.is_read).length, starred: accountEmails.filter(e => e.is_starred).length, sent: accountEmails.filter(e => e.folder === 'sent').length, drafts: accountEmails.filter(e => e.folder === 'drafts').length, spam: accountEmails.filter(e => e.folder === 'spam').length, archive: accountEmails.filter(e => e.folder === 'archive').length, trash: accountEmails.filter(e => e.folder === 'trash').length, contacts: contacts.length }), [accountEmails,contacts]);
   const toggleStar = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) { toast.info('Star is available for admin emails'); return; } await supabase.from('admin_emails').update({ is_starred: !email.is_starred }).eq('id', email.id); fetchAllAdminEmails(); };
-  const moveToFolder = async (email: UnifiedEmail, folder: string) => { const trashedAt = folder === 'trash' ? new Date().toISOString() : null; if (email.id.startsWith('cm-')) { const { error } = await supabase.from('contact_messages').update({ folder, trashed_at: trashedAt }).eq('id', email._original.id); if (error) { toast.error(error.message); return; } toast.success(`Moved message to ${folder}`); fetchInboxMessages(); } else if (email.id.startsWith('log-')) { const { error } = await supabase.from('email_logs').update({ folder, trashed_at: trashedAt }).eq('id', email._original.id); if (error) { toast.error(error.message); return; } toast.success(`Moved email to ${folder}`); fetchSentEmails(); } else if (email.id.startsWith('resend-')) { toast.info('This provider message cannot be moved from Bridgefort'); return; } else { if (email.source === 'gmail' && (!activeMailbox || !email._original?.external_ref)) { toast.error('This Gmail message is missing its authorized mailbox or provider message reference'); return; } if (email.source === 'gmail' && activeMailbox && email._original?.external_ref) { let action: string | null = null; let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref }; if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message'; else if (folder !== 'trash' && email.folder === 'trash') action = 'untrash-message'; else if (folder === 'archive' && email.folder !== 'archive') { action = 'modify-message'; gmailPayload = { ...gmailPayload, removeLabelIds: ['INBOX'] }; } else if (folder === 'inbox' && email.folder === 'archive') { action = 'modify-message'; gmailPayload = { ...gmailPayload, addLabelIds: ['INBOX'] }; } if (action) { const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action, ...gmailPayload } }); if (error || !data?.success) { toast.error(error?.message || data?.error || 'Gmail could not move this message'); return; } } } const { error } = await supabase.from('admin_emails').update({ folder, trashed_at: trashedAt, updated_at: new Date().toISOString() }).eq('id', email.id); if (error) { toast.error(error.message); return; } toast.success(`Moved to ${folder}`); fetchAllAdminEmails(); } if (selectedEmailId === email.id) setSelectedEmailId(null); };
-  const handleBulkMove = async (folder: 'archive'|'trash') => { const selected = folderEmails.filter(email => checkedIds.has(email.id)); if (!selected.length) { toast.info('Select at least one message first'); return; } let moved = 0; let skipped = 0; for (const email of selected) { if (email.id.startsWith('resend-')) { skipped++; continue; } await moveToFolder(email, folder); moved++; } setCheckedIds(new Set()); if (skipped) toast.info(`${moved} message(s) moved. ${skipped} provider message(s) cannot be moved from this mailbox connection.`); };
+  const moveToFolder = async (email: UnifiedEmail, folder: string): Promise<boolean> => {
+    const trashedAt = folder === 'trash' ? new Date().toISOString() : null;
+    if (email.id.startsWith('cm-')) {
+      const { error } = await supabase.from('contact_messages')
+        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id);
+      if (error) { toast.error(error.message); return false; }
+      toast.success(`Moved message to ${folder}`);
+      fetchInboxMessages();
+    } else if (email.id.startsWith('log-')) {
+      const { error } = await supabase.from('email_logs')
+        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id);
+      if (error) { toast.error(error.message); return false; }
+      toast.success(`Moved email to ${folder}`);
+      fetchSentEmails();
+    } else if (email.id.startsWith('resend-')) {
+      toast.info('This provider message cannot be moved from Bridgefort');
+      return false;
+    } else {
+      if (email.source === 'gmail' && (!activeMailbox || !email._original?.external_ref)) {
+        toast.error('This Gmail message is missing its authorized mailbox or provider message reference');
+        return false;
+      }
+      if (email.source === 'gmail' && activeMailbox && email._original?.external_ref) {
+        let action: string | null = null;
+        let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref };
+        if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message';
+        else if (folder !== 'trash' && email.folder === 'trash') action = 'untrash-message';
+        else if (folder === 'archive' && email.folder !== 'archive') {
+          action = 'modify-message';
+          gmailPayload = { ...gmailPayload, removeLabelIds: ['INBOX'] };
+        } else if (folder === 'inbox' && email.folder === 'archive') {
+          action = 'modify-message';
+          gmailPayload = { ...gmailPayload, addLabelIds: ['INBOX'] };
+        }
+        if (action) {
+          const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action, ...gmailPayload } });
+          if (error || !data?.success) {
+            toast.error(error?.message || data?.error || 'Gmail could not move this message');
+            return false;
+          }
+        }
+      }
+      const { error } = await supabase.from('admin_emails')
+        .update({ folder, trashed_at: trashedAt, updated_at: new Date().toISOString() })
+        .eq('id', email.id);
+      if (error) { toast.error(error.message); return false; }
+      toast.success(`Moved to ${folder}`);
+      fetchAllAdminEmails();
+    }
+    if (selectedEmailId === email.id) setSelectedEmailId(null);
+    return true;
+  };
+  const handleBulkMove = async (folder: 'archive'|'trash') => {
+    const selected = folderEmails.filter(email => checkedIds.has(email.id));
+    if (!selected.length) { toast.info('Select at least one message first'); return; }
+    let moved = 0;
+    let skipped = 0;
+    for (const email of selected) {
+      if (await moveToFolder(email, folder)) moved++;
+      else skipped++;
+    }
+    setCheckedIds(new Set());
+    if (skipped) toast.info(`${moved} message(s) moved. ${skipped} could not be moved from this mailbox connection.`);
+  };
   const markRead = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) return; await supabase.from('admin_emails').update({ is_read: !email.is_read }).eq('id', email.id); fetchAllAdminEmails(); };
   const handleSelectEmail = (email: UnifiedEmail) => { setSelectedEmailId(email.id); if (!email.is_read && !email.id.startsWith('cm-') && !email.id.startsWith('log-')) supabase.from('admin_emails').update({ is_read: true }).eq('id', email.id).then(fetchAllAdminEmails); };
   const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string) => {
