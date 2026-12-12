@@ -31,6 +31,8 @@ import {
   getStaffChatDeviceFingerprint,
   isStaffChatDeviceTrusted,
   trustStaffChatDevice,
+  getStoredStaffChatDevice,
+  restoreStaffChatDeviceIdentity,
 } from '@/lib/staff-chat-crypto';
 
 type StaffMember = {
@@ -90,6 +92,13 @@ type DeviceRow = {
 };
 type DeviceTrustRow = DeviceRow & { fingerprint: string; trusted: boolean; memberName: string };
 type TypingRow = { user_id: string; is_typing: boolean; updated_at: string };
+type DeviceBackupRow = {
+  user_id: string;
+  device_key_id: string;
+  public_key_jwk: JsonWebKey;
+  encrypted_private_key: string;
+  recovery_iv: string;
+};
 
 const db = supabase as any;
 const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
@@ -132,6 +141,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [deviceTrustRows, setDeviceTrustRows] = useState<DeviceTrustRow[]>([]);
   const [deviceTrustLoading, setDeviceTrustLoading] = useState(false);
   const [showDeviceVerification, setShowDeviceVerification] = useState(false);
+  const [recoveryCodeOnce, setRecoveryCodeOnce] = useState<string | null>(null);
+  const [showRecoveryCode, setShowRecoveryCode] = useState(false);
+  const [availableRecoveryBackups, setAvailableRecoveryBackups] = useState<DeviceBackupRow[]>([]);
+  const [showRecoveryDialog, setShowRecoveryDialog] = useState(false);
+  const [recoveryCodeInput, setRecoveryCodeInput] = useState('');
+  const [recoveringDevice, setRecoveringDevice] = useState(false);
   const [conversationKey, setConversationKey] = useState<CryptoKey | null>(null);
   const [keyVersion, setKeyVersion] = useState(1);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -149,15 +164,57 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const unverifiedDevices = deviceTrustRows.filter(device => !device.trusted);
   const canManageMembers = !!selectedConversation && selectedConversation.created_by === user?.id;
 
+  const restoreDeviceBackup = async (backup: DeviceBackupRow) => {
+    if (!user || !recoveryCodeInput.trim()) return;
+    setRecoveringDevice(true);
+    try {
+      const restored = await restoreStaffChatDeviceIdentity(
+        user.id,
+        backup.device_key_id,
+        backup.public_key_jwk,
+        backup.encrypted_private_key,
+        backup.recovery_iv,
+        recoveryCodeInput
+      );
+      await saveDeviceIdentity(restored);
+      setShowRecoveryDialog(false);
+      setAvailableRecoveryBackups([]);
+      setRecoveryCodeInput('');
+      await loadDirectory();
+      await loadConversations();
+      await loadPresence();
+    } catch (error: any) {
+      toast({ title: 'Device recovery failed', description: error?.message || 'The recovery code may be incorrect.', variant: 'destructive' });
+    } finally {
+      setRecoveringDevice(false);
+    }
+  };
+
+  const createNewDeviceInstead = async () => {
+    setRecoveringDevice(true);
+    try {
+      const registered = await registerDevice(true);
+      if (registered) {
+        setShowRecoveryDialog(false);
+        await loadDirectory();
+        await loadConversations();
+        await loadPresence();
+      }
+    } catch (error: any) {
+      toast({ title: 'Could not create device key', description: error?.message || 'Please try again.', variant: 'destructive' });
+    } finally {
+      setRecoveringDevice(false);
+    }
+  };
+
   const loadDirectory = useCallback(async () => {
     const { data, error } = await db.rpc('staff_chat_directory');
     if (error) throw error;
     setDirectory((data || []) as StaffMember[]);
   }, []);
 
-  const registerDevice = useCallback(async () => {
+  const saveDeviceIdentity = useCallback(async (localIdentity: StaffChatDeviceIdentity) => {
     if (!user) return null;
-    const localIdentity = await getOrCreateStaffChatDevice(user.id);
     const { data, error } = await db
       .from('staff_chat_devices')
       .upsert({
@@ -171,10 +228,42 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
       .single();
     if (error) throw error;
+    if (localIdentity.recoveryBackup) {
+      const { error: backupError } = await db.from('staff_chat_device_backups').upsert({
+        user_id: user.id,
+        device_key_id: localIdentity.deviceKeyId,
+        public_key_jwk: localIdentity.publicKeyJwk,
+        encrypted_private_key: localIdentity.recoveryBackup.encryptedPrivateKey,
+        recovery_iv: localIdentity.recoveryBackup.recoveryIv,
+      }, { onConflict: 'user_id,device_key_id' });
+      if (backupError) throw backupError;
+    }
     setIdentity(localIdentity);
     setDeviceRow(data as DeviceRow);
+    if (localIdentity.recoveryCodeOnce) {
+      setRecoveryCodeOnce(localIdentity.recoveryCodeOnce);
+      setShowRecoveryCode(true);
+    }
     return { identity: localIdentity, row: data as DeviceRow };
   }, [user]);
+
+  const registerDevice = useCallback(async (forceNew = false) => {
+    if (!user) return null;
+    const existing = await getStoredStaffChatDevice(user.id);
+    if (!existing && !forceNew) {
+      const { data: backups, error: backupError } = await db.from('staff_chat_device_backups')
+        .select('user_id,device_key_id,public_key_jwk,encrypted_private_key,recovery_iv')
+        .eq('user_id', user.id);
+      if (backupError) throw backupError;
+      if (backups?.length) {
+        setAvailableRecoveryBackups(backups as DeviceBackupRow[]);
+        setShowRecoveryDialog(true);
+        return null;
+      }
+    }
+    const localIdentity = existing || await getOrCreateStaffChatDevice(user.id);
+    return saveDeviceIdentity(localIdentity);
+  }, [user, saveDeviceIdentity]);
 
   const loadConversations = useCallback(async () => {
     if (!user) return;
@@ -388,7 +477,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     if (!user) return;
     setLoading(true);
     try {
-      await registerDevice();
+      const registered = await registerDevice();
+      if (!registered) return;
       await loadDirectory();
       await loadConversations();
       await loadPresence();
