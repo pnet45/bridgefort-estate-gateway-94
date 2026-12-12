@@ -128,22 +128,28 @@ const AdminConsole = () => {
   const [adminDepartment, setAdminDepartment] = useState('Not assigned');
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem('bridgefort-admin-sidebar-collapsed:' + (user?.id || 'anonymous')) === 'true'; } catch { return false; } });
-  useEffect(() => { try { window.localStorage.setItem('bridgefort-admin-sidebar-collapsed:' + (user?.id || 'anonymous'), String(sidebarCollapsed)); } catch { /* Keep the current layout for this session. */ } }, [sidebarCollapsed, user?.id]);
-  const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
-    try {
-      return window.localStorage.getItem('bridgefort-admin-theme:' + (user?.id || 'anonymous')) === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>('dark');
+  const [adminPreferencesLoadedFor, setAdminPreferencesLoadedFor] = useState<string | null>(null);
   useEffect(() => {
+    if (!user?.id) return;
     try {
-      window.localStorage.setItem('bridgefort-admin-theme:' + (user?.id || 'anonymous'), adminTheme);
+      setSidebarCollapsed(window.localStorage.getItem('bridgefort-admin-sidebar-collapsed:' + user.id) === 'true');
+      setAdminTheme(window.localStorage.getItem('bridgefort-admin-theme:' + user.id) === 'light' ? 'light' : 'dark');
     } catch {
-      // Keep the selected theme active for this session if browser storage is unavailable.
+      setSidebarCollapsed(false);
+      setAdminTheme('dark');
     }
-  }, [adminTheme, user?.id]);
+    setAdminPreferencesLoadedFor(user.id);
+  }, [user?.id]);
+  useEffect(() => {
+    if (!user?.id || adminPreferencesLoadedFor !== user.id) return;
+    try { window.localStorage.setItem('bridgefort-admin-sidebar-collapsed:' + user.id, String(sidebarCollapsed)); } catch { /* Keep the current layout for this session. */ }
+  }, [sidebarCollapsed, user?.id, adminPreferencesLoadedFor]);
+  useEffect(() => {
+    if (!user?.id || adminPreferencesLoadedFor !== user.id) return;
+    try { window.localStorage.setItem('bridgefort-admin-theme:' + user.id, adminTheme); } catch { /* Keep the selected theme active for this session. */ }
+  }, [adminTheme, user?.id, adminPreferencesLoadedFor]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(() => { const requested = searchParams.get('tab'); return requested === 'content' || requested === 'gallery' ? 'cms' : requested || 'overview'; });
   const [visitedTabs, setVisitedTabs] = useState<string[]>([activeTab]);
