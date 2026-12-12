@@ -28,6 +28,9 @@ import {
   getOrCreateStaffChatDevice,
   unwrapStaffChatConversationKey,
   wrapStaffChatConversationKey,
+  getStaffChatDeviceFingerprint,
+  isStaffChatDeviceTrusted,
+  trustStaffChatDevice,
 } from '@/lib/staff-chat-crypto';
 
 type StaffMember = {
@@ -85,6 +88,7 @@ type DeviceRow = {
   public_key_jwk: JsonWebKey;
   revoked_at: string | null;
 };
+type DeviceTrustRow = DeviceRow & { fingerprint: string; trusted: boolean; memberName: string };
 type TypingRow = { user_id: string; is_typing: boolean; updated_at: string };
 
 const db = supabase as any;
@@ -125,6 +129,9 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [conversationTitle, setConversationTitle] = useState('');
   const [identity, setIdentity] = useState<StaffChatDeviceIdentity | null>(null);
   const [deviceRow, setDeviceRow] = useState<DeviceRow | null>(null);
+  const [deviceTrustRows, setDeviceTrustRows] = useState<DeviceTrustRow[]>([]);
+  const [deviceTrustLoading, setDeviceTrustLoading] = useState(false);
+  const [showDeviceVerification, setShowDeviceVerification] = useState(false);
   const [conversationKey, setConversationKey] = useState<CryptoKey | null>(null);
   const [keyVersion, setKeyVersion] = useState(1);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -138,6 +145,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const currentMembers = selectedId ? (membersByConversation[selectedId] || []) : [];
   const memberDirectory = useMemo(() => new Map(directory.map(item => [item.user_id, item])), [directory]);
   const activeMemberIds = currentMembers.filter(item => !item.removed_at).map(item => item.user_id);
+  const activeMemberIdsKey = activeMemberIds.join(',');
+  const unverifiedDevices = deviceTrustRows.filter(device => !device.trusted);
   const canManageMembers = !!selectedConversation && selectedConversation.created_by === user?.id;
 
   const loadDirectory = useCallback(async () => {
@@ -206,6 +215,40 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     setPresence(next);
   }, []);
 
+  const refreshDeviceTrust = useCallback(async (memberIds: string[]) => {
+    if (!user || !memberIds.length) {
+      setDeviceTrustRows([]);
+      return [];
+    }
+    setDeviceTrustLoading(true);
+    try {
+      const { data, error } = await db.from('staff_chat_devices')
+        .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
+        .in('user_id', memberIds).is('revoked_at', null);
+      if (error) throw error;
+      const rows = await Promise.all(((data || []) as DeviceRow[]).map(async device => {
+        const fingerprint = await getStaffChatDeviceFingerprint(device.public_key_jwk);
+        let trusted = device.user_id === user.id
+          ? true
+          : await isStaffChatDeviceTrusted(device.user_id, device.device_key_id, fingerprint);
+        if (device.user_id === user.id && !trusted) {
+          await trustStaffChatDevice(device.user_id, device.device_key_id, fingerprint);
+          trusted = true;
+        }
+        return {
+          ...device,
+          fingerprint,
+          trusted,
+          memberName: displayName(memberDirectory.get(device.user_id)),
+        };
+      }));
+      setDeviceTrustRows(rows);
+      return rows.filter(row => !row.trusted);
+    } finally {
+      setDeviceTrustLoading(false);
+    }
+  }, [user, memberDirectory]);
+
   const getKeyForVersion = useCallback(async (
     conversationId: string,
     version: number,
@@ -235,6 +278,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     version: number
   ) => {
     if (!identity || !user) throw new Error('Encryption identity is not ready.');
+    const untrusted = await refreshDeviceTrust(memberIds);
+    if (untrusted.length) {
+      setShowDeviceVerification(true);
+      throw new Error('Verify the selected staff device fingerprints through a separate trusted channel before creating or rotating this conversation key.');
+    }
     const { data: devices, error: devicesError } = await db
       .from('staff_chat_devices')
       .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
@@ -271,7 +319,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       setKeyVersion(version);
     }
     return key;
-  }, [identity, user, memberDirectory, selectedId]);
+  }, [identity, user, memberDirectory, selectedId, refreshDeviceTrust]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     if (!identity || !deviceRow) return;
@@ -372,6 +420,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           setMessages([]);
           return;
         }
+        await refreshDeviceTrust(activeMemberIds);
         const key = await getKeyForVersion(selectedId, envelope.key_version, identity, deviceRow);
         if (!active) return;
         setConversationKey(key);
@@ -393,7 +442,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping]);
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIdsKey]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -420,6 +469,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const sendTextMessage = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!newMessage.trim() || !selectedId || !conversationKey || !user) return;
+    if (deviceTrustLoading || unverifiedDevices.length) {
+      toast({ title: 'Verify staff devices first', description: 'Compare and verify every participant device fingerprint before sending encrypted content.', variant: 'destructive' });
+      return;
+    }
     const content = newMessage.trim();
     setNewMessage('');
     setReplyTo(null);
@@ -450,6 +503,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   const sendAttachment = async (file?: File) => {
     if (!file || !selectedId || !conversationKey || !user) return;
+    if (deviceTrustLoading || unverifiedDevices.length) {
+      toast({ title: 'Verify staff devices first', description: 'Compare and verify every participant device fingerprint before sending encrypted files.', variant: 'destructive' });
+      return;
+    }
     if (file.size > MAX_ATTACHMENT_BYTES) {
       toast({ title: 'File too large', description: 'Encrypted attachments are limited to 20 MB.', variant: 'destructive' });
       return;
@@ -509,6 +566,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const createConversation = async () => {
     if (!user || !selectedPeople.length) return;
     const participantIds = [...new Set([user.id, ...selectedPeople])];
+    const untrusted = await refreshDeviceTrust(participantIds);
+    if (untrusted.length) {
+      setShowDeviceVerification(true);
+      toast({ title: 'Verify device fingerprints', description: 'Compare each safety code with the staff member through a separate channel, mark it verified, then create the conversation.' });
+      return;
+    }
     const { data: devices, error: deviceError } = await db.from('staff_chat_devices')
       .select('id,user_id,device_key_id,public_key_jwk,revoked_at')
       .in('user_id', participantIds).is('revoked_at', null);
@@ -542,6 +605,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       setShowNewConversation(false);
       setSelectedPeople([]);
       setConversationTitle('');
+      setDeviceTrustRows([]);
       await loadConversations();
       setSelectedId(conversation.id);
       toast({ title: 'Secure conversation created', description: 'Messages and files are encrypted on this device before upload.' });
@@ -622,6 +686,13 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     } catch (error: any) {
       toast({ title: 'Could not rotate keys', description: error?.message || 'Please try again.', variant: 'destructive' });
     }
+  };
+
+  const verifyDevice = async (device: DeviceTrustRow) => {
+    await trustStaffChatDevice(device.user_id, device.device_key_id, device.fingerprint);
+    setDeviceTrustRows(current => current.map(row =>
+      row.id === device.id ? { ...row, trusted: true } : row
+    ));
   };
 
   const filteredMessages = messages.filter(message => !search.trim() || message.plaintext.toLowerCase().includes(search.toLowerCase()));
