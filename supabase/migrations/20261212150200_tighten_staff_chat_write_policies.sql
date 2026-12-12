@@ -93,3 +93,8 @@ FOR DELETE TO authenticated USING (
     WHERE m.id = message_id AND private.staff_chat_is_member(m.conversation_id)
   )
 );
+
+-- Remove any inherited PUBLIC/anon privileges from the legacy plaintext archive.
+ALTER TABLE public.admin_chat_messages ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.admin_chat_messages FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.admin_chat_messages TO authenticated;
