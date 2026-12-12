@@ -79,6 +79,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   const activeCallRef = useRef<CallState | null>(null);
   const incomingRef = useRef<IncomingCall | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
+  const finishCallRef = useRef<(notifyPeers?: boolean) => Promise<void>>(async () => undefined);
 
   useEffect(() => { activeCallRef.current = activeCall; }, [activeCall]);
   useEffect(() => { incomingRef.current = incomingCall; }, [incomingCall]);
@@ -213,6 +214,13 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     }
     if (signal.signal_type === 'decline' || signal.signal_type === 'end') {
       closePeer(signal.sender_id);
+      if (incomingRef.current?.callId === signal.call_id) {
+        setIncomingCall(null);
+        incomingRef.current = null;
+      }
+      if (activeCallRef.current?.id === signal.call_id && peerConnections.current.size === 0) {
+        await finishCallRef.current(false);
+      }
       return;
     }
   }, [answerOffer, flushCandidates, userId, createOfferTo, closePeer]);
@@ -328,18 +336,21 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     if (call && notifyPeers) {
       const peers = [...peerConnections.current.keys()];
       await Promise.all(peers.map(id => sendSignal(call, id, 'end').catch(() => undefined)));
-      await db.from('staff_chat_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', call.id);
     }
     if (call) {
-      await db.from('staff_chat_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', call.id);
       await db.from('staff_chat_call_participants').update({ left_at: new Date().toISOString() })
         .eq('call_id', call.id).eq('user_id', userId);
+      const { data: remaining } = await db.from('staff_chat_call_participants')
+        .select('user_id').eq('call_id', call.id).is('left_at', null);
+      if (!remaining?.length) {
+        await db.from('staff_chat_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', call.id);
+      }
     }
     peerConnections.current.forEach(pc => pc.close());
     peerConnections.current.clear();
     pendingCandidates.current.clear();
     localStreamRef.current?.getTracks().forEach(track => track.stop());
-    screenStreamRef.current?.getTracks().forEach(track => track.stop());
+    screenStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     localStreamRef.current = null;
     screenStreamRef.current = null;
     setLocalStream(null);
@@ -348,6 +359,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     setActiveCall(null);
     activeCallRef.current = null;
   }, [sendSignal, userId]);
+  finishCallRef.current = finishCall;
 
   const toggleMicrophone = () => {
     const next = !micEnabled;
@@ -387,7 +399,15 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
         if (sender) await sender.replaceTrack(track);
         else pc.addTrack(track, screen);
       }
-      track.onended = () => { if (sharingScreen) void toggleScreenShare(); };
+      track.onended = () => {
+        const cameraTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+        for (const pc of peerConnections.current.values()) {
+          const sender = pc.getSenders().find(item => item.track?.kind === 'video');
+          if (sender) void sender.replaceTrack(cameraTrack);
+        }
+        screenStreamRef.current = null;
+        setSharingScreen(false);
+      };
       setSharingScreen(true);
     } catch (error: any) {
       toast({ title: 'Screen share cancelled', description: error?.message || 'Screen sharing permission was not granted.' });
