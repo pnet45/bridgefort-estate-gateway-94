@@ -34,6 +34,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
+      - name: Install pg_trgm in disposable PostgreSQL service
+        run: |
+          container_id="$(docker ps --filter 'ancestor=postgres:15' --format '{{.ID}}' | head -n 1)"
+          test -n "$container_id"
+          docker exec -u root "$container_id" bash -lc 'apt-get update && apt-get install -y postgresql-contrib'
       - name: Build disposable policy fixture
         env:
           PGPASSWORD: postgres
@@ -66,3 +71,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin_it_live_chat_policy_behavior.sql
+      - name: Verify pg_trgm relocation and dependent index preservation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/pg_trgm_extension_relocation.sql
