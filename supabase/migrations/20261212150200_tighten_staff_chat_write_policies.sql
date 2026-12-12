@@ -23,11 +23,20 @@ GRANT UPDATE (read_at) ON public.staff_chat_read_receipts TO authenticated;
 REVOKE UPDATE ON public.staff_chat_typing FROM authenticated;
 GRANT UPDATE (is_typing, updated_at) ON public.staff_chat_typing TO authenticated;
 
+ALTER TABLE public.staff_chat_key_envelopes
+  ADD COLUMN IF NOT EXISTS sender_device_id uuid REFERENCES public.staff_chat_devices(id) ON DELETE RESTRICT;
+
 DROP POLICY IF EXISTS staff_chat_key_envelopes_insert ON public.staff_chat_key_envelopes;
 CREATE POLICY staff_chat_key_envelopes_insert ON public.staff_chat_key_envelopes
 FOR INSERT TO authenticated WITH CHECK (
   created_by = (SELECT auth.uid())
   AND private.staff_chat_is_member(conversation_id)
+  AND EXISTS (
+    SELECT 1 FROM public.staff_chat_devices sender_device
+    WHERE sender_device.id = staff_chat_key_envelopes.sender_device_id
+      AND sender_device.user_id = (SELECT auth.uid())
+      AND sender_device.revoked_at IS NULL
+  )
   AND EXISTS (
     SELECT 1
     FROM public.staff_chat_devices d
