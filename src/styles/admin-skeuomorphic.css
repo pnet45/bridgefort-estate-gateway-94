@@ -378,3 +378,52 @@ html[data-admin-reduced-motion="true"] .admin-theme *::after {
   scroll-behavior: auto !important;
   transition-duration: .01ms !important;
 }
+
+
+/* Admin workspace: exactly one visible panel at a time, including force-mounted
+   panels retained to preserve each workspace's local state. */
+.admin-theme main [role="tabpanel"][data-state="inactive"] {
+  display: none !important;
+}
+.admin-theme main [role="tabpanel"][data-state="active"] {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Per-administrator accent tokens are applied from the signed-in account's
+   local preferences and shared by navigation, buttons, links and indicators. */
+.admin-theme .admin-console-nav [role="tab"][data-state="active"],
+.admin-theme .admin-console-nav [role="tab"][data-state="active"]:hover {
+  background: var(--admin-accent-color, #5b2a86) !important;
+  border-color: var(--admin-accent-color, #5b2a86) !important;
+  color: #fff !important;
+}
+.admin-theme .bg-primary,
+.admin-theme [class~="bg-primary"] {
+  background-color: var(--admin-accent-color, #5b2a86) !important;
+}
+.admin-theme .text-primary,
+.admin-theme [class~="text-primary"] {
+  color: var(--admin-accent-color, #5b2a86) !important;
+}
+.admin-theme .border-primary,
+.admin-theme [class~="border-primary"] {
+  border-color: var(--admin-accent-color, #5b2a86) !important;
+}
+.admin-theme .ring-primary,
+.admin-theme [class~="ring-primary"] {
+  --tw-ring-color: var(--admin-accent-color, #5b2a86) !important;
+}
+.admin-theme .bg-primary\/10 {
+  background-color: color-mix(in srgb, var(--admin-accent-color, #5b2a86) 10%, transparent) !important;
+}
+.admin-theme .text-primary-foreground {
+  color: #fff !important;
+}
+
+/* Font scale is account-scoped and changes rem-based UI sizing consistently. */
+html[data-admin-font-size="small"] { font-size: 15px; }
+html[data-admin-font-size="medium"] { font-size: 16px; }
+html[data-admin-font-size="large"] { font-size: 17px; }
+html[data-admin-font-size="x-large"] { font-size: 18px; }
