@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/contexts/auth';
 import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Bell, Mail, UserCheck, X, Target } from 'lucide-react';
@@ -30,6 +31,28 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
   onNavigate,
   theme
 }) => {
+  const { user } = useAuth();
+  const notifyNewEvent = useCallback((title: string, description: string) => {
+    let preferences: { notifications?: boolean; sounds?: boolean } = {};
+    try { preferences = JSON.parse(localStorage.getItem('bridgefort-admin-preferences:' + (user?.id || 'anonymous')) || '{}'); } catch { /* Defaults remain enabled. */ }
+    if (preferences.notifications !== false) toast({ title, description });
+    if (preferences.sounds !== false) {
+      try {
+        const AudioContextClass = window.AudioContext;
+        if (AudioContextClass) {
+          const context = new AudioContextClass();
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = 'sine'; oscillator.frequency.value = 740;
+          gain.gain.setValueAtTime(0.08, context.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.16);
+          oscillator.connect(gain); gain.connect(context.destination);
+          oscillator.start(); oscillator.stop(context.currentTime + 0.16);
+          oscillator.onended = () => { void context.close(); };
+        }
+      } catch { /* Sound is optional and browser/device policies may block it. */ }
+    }
+  }, [user?.id]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -56,10 +79,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
         };
         setNotifications(prev => [newNotification, ...prev]);
         
-        toast({
-          title: "📬 New Contact Message",
-          description: `From ${newMessage.name}: ${newMessage.subject}`,
-        });
+        notifyNewEvent('New contact message', `From ${newMessage.name}: ${newMessage.subject}`);
       })
       .subscribe();
 
@@ -79,10 +99,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
         };
         setNotifications(prev => [newNotification, ...prev]);
         
-        toast({
-          title: "🔐 New Admin Request",
-          description: `${newRequest.email} is requesting admin access`,
-        });
+        notifyNewEvent('New admin request', `${newRequest.email} is requesting admin access`);
       })
       .subscribe();
 
@@ -99,7 +116,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
           read: false,
           entityId: lead.id,
         }, ...prev]);
-        toast({ title: 'New Property Inquiry', description: `${lead.name} entered the inquiry pipeline` });
+        notifyNewEvent('New property inquiry', `${lead.name} entered the inquiry pipeline`);
       })
       .subscribe();
 
@@ -108,7 +125,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
       supabase.removeChannel(adminChannel);
       supabase.removeChannel(inquiryChannel);
     };
-  }, []);
+  }, [notifyNewEvent]);
 
   const fetchNotifications = async () => {
     setLoading(true);
