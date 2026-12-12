@@ -124,3 +124,58 @@ RESET ROLE;
 -- Remove disposable fixture material after both role-boundary checks.
 DELETE FROM public.staff_chat_device_backups
 WHERE device_key_id IN ('release-gate-test-staff', 'release-gate-test-admin');
+
+DO $policy_hygiene$
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'staff_chat_call_signals'
+    AND policyname = 'staff_chat_signals_insert';
+  IF n <> 0 THEN
+    RAISE EXCEPTION 'FAIL: stale permissive call-signal insert policy remains installed';
+  END IF;
+
+  SELECT count(*) INTO n
+  FROM pg_policies
+  WHERE schemaname = 'public'
+    AND tablename = 'staff_chat_devices'
+    AND policyname = 'staff_chat_devices_insert'
+    AND with_check LIKE '%admin_has_permission%';
+  IF n <> 1 THEN
+    RAISE EXCEPTION 'FAIL: device registration policy does not require staff-chat permission';
+  END IF;
+END
+$policy_hygiene$;
+
+-- Prove a signed-in account without the staff-chat permission cannot enroll a
+-- device even when the release flag is temporarily enabled in this disposable DB.
+UPDATE public.staff_chat_release_control
+SET secure_workspace_verified = true
+WHERE singleton = true;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
+
+DO $non_staff_device$
+BEGIN
+  BEGIN
+    INSERT INTO public.staff_chat_devices(user_id, device_key_id, device_label, public_key_jwk)
+    VALUES (
+      '10000000-0000-0000-0000-000000000001',
+      'release-gate-non-staff',
+      'Test device',
+      '{"kty":"EC","crv":"P-256","x":"AA","y":"AA"}'::jsonb
+    );
+    RAISE EXCEPTION 'FAIL: authenticated non-staff account can register a Staff Communications device';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END
+$non_staff_device$;
+
+RESET ROLE;
+UPDATE public.staff_chat_release_control
+SET secure_workspace_verified = false
+WHERE singleton = true;
