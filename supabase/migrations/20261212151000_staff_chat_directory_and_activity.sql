@@ -49,7 +49,16 @@ DROP POLICY IF EXISTS staff_chat_devices_directory_select ON public.staff_chat_d
 CREATE POLICY staff_chat_devices_directory_select ON public.staff_chat_devices
 FOR SELECT TO authenticated
 USING (
-  revoked_at IS NULL AND public.admin_has_permission('admin:staff_chat')
+  revoked_at IS NULL
+  AND public.admin_has_permission('admin:staff_chat')
+  AND EXISTS (
+    SELECT 1 FROM public.admin_roles ar
+    JOIN public.role_permissions rp ON rp.role = ar.role_name
+    WHERE ar.user_id = staff_chat_devices.user_id
+      AND rp.permission_key = 'admin:staff_chat'
+      AND rp.is_enabled IS NOT FALSE
+      AND (ar.expires_at IS NULL OR ar.expires_at > now())
+  )
 );
 
 -- Keep conversation ordering current without allowing clients to write arbitrary conversation metadata.
