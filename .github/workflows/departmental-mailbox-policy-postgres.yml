@@ -99,3 +99,40 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/pg_trgm_extension_relocation.sql
+
+      - name: Build disposable Staff Communications fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/staff_chat_policy_fixture.sql
+      - name: Apply Staff Communications base schema and RLS
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212150000_secure_staff_communications.sql
+      - name: Add peer-to-peer call participant policies
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212150100_staff_chat_call_participants.sql
+      - name: Tighten Staff Communications write policies
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212150200_tighten_staff_chat_write_policies.sql
+      - name: Add encrypted device recovery backups
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212150300_staff_chat_device_recovery.sql
+      - name: Add permission-gated staff directory and realtime activity trigger
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212151000_staff_chat_directory_and_activity.sql
+      - name: Mark secure workspace verified in disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "UPDATE public.staff_chat_release_control SET secure_workspace_verified=true WHERE singleton=true"
+      - name: Archive legacy plaintext chat after secure workspace rollout
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212152000_archive_legacy_admin_chat.sql
+      - name: Verify Staff Communications RLS and membership boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/staff_chat_policy_behavior.sql
