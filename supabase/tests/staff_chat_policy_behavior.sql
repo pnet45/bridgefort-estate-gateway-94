@@ -25,6 +25,10 @@ END $privilege_check$;
 DO $role_permissions$
 DECLARE n integer;
 BEGIN
+  SELECT count(*) INTO n FROM public.role_permissions
+  WHERE role IN ('associate','manager','team_leader')
+    AND permission_key='admin:staff_chat' AND is_enabled;
+  IF n <> 3 THEN RAISE EXCEPTION 'FAIL: staff chat permission was not granted to all active staff roles'; END IF;
 END $role_permissions$;
 
 -- User 1 creates a direct conversation and invites user 2.
@@ -59,10 +63,6 @@ BEGIN
   WHERE role_name IN ('associate','manager','team_leader');
   IF n <> 3 THEN RAISE EXCEPTION 'FAIL: directory omitted associate, manager, or team_leader staff roles'; END IF;
 
-  SELECT count(*) INTO n FROM public.role_permissions
-  WHERE role IN ('associate','manager','team_leader')
-    AND permission_key='admin:staff_chat' AND is_enabled;
-  IF n <> 3 THEN RAISE EXCEPTION 'FAIL: staff chat permission was not granted to all active staff roles'; END IF;
 END $$;
 
 -- Authorized members can receive a key envelope; a non-member device cannot.
