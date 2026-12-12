@@ -460,7 +460,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       localStreamRef.current?.getTracks().forEach(track => track.stop());
       screenStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     };
-  }, []);
+  }, [userId]);
 
   return (
     <>
