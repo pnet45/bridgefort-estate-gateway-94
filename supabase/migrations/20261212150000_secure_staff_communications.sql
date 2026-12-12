@@ -171,9 +171,13 @@ AS $$
         AND m.removed_at IS NULL
     )
     AND EXISTS (
-      SELECT 1 FROM public.admin_roles ar
+      SELECT 1
+      FROM public.admin_roles ar
+      JOIN public.role_permissions rp ON rp.role = ar.role_name
       WHERE ar.user_id = _target_user_id
         AND ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin','associate','manager','team_leader')
+        AND rp.permission_key = 'admin:staff_chat'
+        AND rp.is_enabled IS NOT FALSE
         AND (ar.expires_at IS NULL OR ar.expires_at > now())
     );
 $$;
