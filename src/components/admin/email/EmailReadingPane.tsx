@@ -208,7 +208,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   };
 
   const content = (
-    <div className="email-reading-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+    <div className={`email-reading-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isFullView ? "email-reading-pane-full w-full max-w-full" : ""}`}>
       {/* Toolbar */}
       <div className="flex items-center gap-1 px-4 py-2.5 border-b border-black/5 shrink-0 flex-wrap bg-white/30">
         <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onBack} title="Back">
@@ -279,11 +279,11 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
               </div>
               {e.html ? (
                 <div
-                  className="email-html-content prose prose-sm dark:prose-invert max-w-none min-w-0 w-full overflow-hidden sm:ml-[52px]"
+                  className={`email-html-content prose prose-base dark:prose-invert max-w-none min-w-0 w-full overflow-hidden sm:ml-[52px] ${isFullView ? "lg:prose-lg" : ""}`}
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(e.html) }}
                 />
               ) : (
-                <pre className="min-w-0 max-w-full whitespace-pre-wrap break-words text-sm text-foreground font-sans [overflow-wrap:anywhere] sm:ml-[52px]">
+                <pre className={`min-w-0 max-w-full whitespace-pre-wrap break-words text-base leading-7 text-foreground font-sans [overflow-wrap:anywhere] sm:ml-[52px] ${isFullView ? "text-[17px] leading-8" : ""}`}>
                   {e.body}
                 </pre>
               )}
