@@ -144,7 +144,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const selectedConversation = conversations.find(item => item.id === selectedId) || null;
   const currentMembers = selectedId ? (membersByConversation[selectedId] || []) : [];
   const memberDirectory = useMemo(() => new Map(directory.map(item => [item.user_id, item])), [directory]);
-  const activeMemberIds = currentMembers.filter(item => !item.removed_at).map(item => item.user_id);
+  const activeMemberIds = useMemo(() => currentMembers.filter(item => !item.removed_at).map(item => item.user_id), [currentMembers]);
   const activeMemberIdsKey = activeMemberIds.join(',');
   const unverifiedDevices = deviceTrustRows.filter(device => !device.trusted);
   const canManageMembers = !!selectedConversation && selectedConversation.created_by === user?.id;
@@ -412,6 +412,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     let active = true;
     const load = async () => {
       try {
+        await refreshDeviceTrust(activeMemberIds);
         const { data: envelope } = await db.from('staff_chat_key_envelopes')
           .select('key_version').eq('conversation_id', selectedId).eq('device_id', deviceRow.id)
           .order('key_version', { ascending: false }).limit(1).maybeSingle();
@@ -420,7 +421,6 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           setMessages([]);
           return;
         }
-        await refreshDeviceTrust(activeMemberIds);
         const key = await getKeyForVersion(selectedId, envelope.key_version, identity, deviceRow);
         if (!active) return;
         setConversationKey(key);
@@ -442,7 +442,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIdsKey]);
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -566,10 +566,15 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const createConversation = async () => {
     if (!user || !selectedPeople.length) return;
     const participantIds = [...new Set([user.id, ...selectedPeople])];
-    const untrusted = await refreshDeviceTrust(participantIds);
-    if (untrusted.length) {
-      setShowDeviceVerification(true);
-      toast({ title: 'Verify device fingerprints', description: 'Compare each safety code with the staff member through a separate channel, mark it verified, then create the conversation.' });
+    try {
+      const untrusted = await refreshDeviceTrust(participantIds);
+      if (untrusted.length) {
+        setShowDeviceVerification(true);
+        toast({ title: 'Verify device fingerprints', description: 'Compare each safety code with the staff member through a separate channel, mark it verified, then create the conversation.' });
+        return;
+      }
+    } catch (error: any) {
+      toast({ title: 'Could not verify staff devices', description: error?.message || 'Try again.', variant: 'destructive' });
       return;
     }
     const { data: devices, error: deviceError } = await db.from('staff_chat_devices')
@@ -793,11 +798,13 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
                       </div>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className={`h-8 w-8 ${unverifiedDevices.length ? 'text-amber-300' : 'text-emerald-300'}`} onClick={() => setShowDeviceVerification(true)} title="Verify device safety codes"><ShieldCheck className="h-4 w-4" /></Button>
 
                       {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
                       <div className="relative w-36 max-sm:w-full"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-8 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
                     </div>
 
+                    {unverifiedDevices.length > 0 && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-2"><p className="text-[11px] text-amber-200">{unverifiedDevices.length} device key(s) are not verified. Sending is paused until safety codes are checked.</p><Button size="sm" variant="outline" className="h-7 border-amber-500/30 text-amber-100" onClick={() => setShowDeviceVerification(true)}>Verify</Button></div>}
                     <ScrollArea className="min-h-0 flex-1 px-3 py-4 sm:px-5">
                       {!conversationKey ? (
                         <div className="mx-auto mt-10 max-w-md rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-center">
@@ -856,7 +863,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
                         <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
                       </form>
-                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encrypted message and file content · verify device fingerprints independently for trusted E2EE</p>
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encryption · device fingerprints must be verified on this device before sending
                     </div>
                   </>
                 ) : (
@@ -907,6 +914,34 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           </div>
           {canManageMembers && <Button className="w-full" onClick={() => { setSelectedPeople([]); setShowAddMembers(true); }}><UserPlus className="mr-2 h-4 w-4" />Add staff member</Button>}
           <p className="text-[10px] leading-4 text-slate-500">The conversation owner can rotate keys and remove members. Removed members cannot read new messages after key rotation.</p>
+        </DialogContent>
+      </Dialog>
+
+
+      <Dialog open={showDeviceVerification} onOpenChange={setShowDeviceVerification}>
+        <DialogContent className="max-w-xl border-slate-700 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="flex items-center gap-2 text-white"><ShieldCheck className="h-5 w-5 text-emerald-300" /> Verify device safety codes</DialogTitle></DialogHeader>
+          <p className="text-xs leading-5 text-slate-400">Compare each code with the staff member using a separate trusted channel (for example, an in-person check or a phone call to a number you already know). Only mark a device verified after the codes match. Verification is stored on this device.</p>
+          <ScrollArea className="max-h-72 rounded-lg border border-slate-800">
+            <div className="divide-y divide-slate-800">
+              {deviceTrustRows.map(device => (
+                <div key={device.id} className="space-y-2 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium">{device.memberName}</span>
+                    <Badge className={device.trusted ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}>{device.trusted ? 'Verified on this device' : 'Not verified'}</Badge>
+                  </div>
+                  <p className="text-[10px] text-slate-500">{device.device_label || 'Staff device'} · {device.device_key_id.slice(0, 8)}</p>
+                  <p className="break-all rounded-md bg-slate-950 p-2 font-mono text-[11px] leading-5 text-slate-200">{device.fingerprint}</p>
+                  {!device.trusted && <Button size="sm" variant="outline" className="border-slate-700 text-slate-200" onClick={() => void verifyDevice(device)}>I compared this code and it matches</Button>}
+                </div>
+              ))}
+              {!deviceTrustRows.length && <p className="p-4 text-xs text-slate-500">No active device keys found for these participants.</p>}
+            </div>
+          </ScrollArea>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[10px] text-slate-500">{unverifiedDevices.length} device(s) still need verification.</p>
+            <Button onClick={() => setShowDeviceVerification(false)} disabled={deviceTrustLoading || unverifiedDevices.length > 0}>Done</Button>
+          </div>
         </DialogContent>
       </Dialog>
 
