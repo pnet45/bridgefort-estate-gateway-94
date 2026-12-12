@@ -43,7 +43,6 @@ type Client = {
   name: string;
   email: string;
   profile_picture_url?: string | null;
-  avatar_url?: string | null;
 };
 
 type Estate = {
@@ -160,7 +159,7 @@ const AdminClientAllocations: React.FC = () => {
     try {
       const [allocationsResult, profilesResult, usersResult, estatesResult] = await Promise.all([
         supabase.from('client_allocations').select('*').order('updated_at', { ascending: false }),
-        supabase.from('profiles').select('id,first_name,last_name,profile_picture_url,avatar_url').order('first_name'),
+        supabase.from('profiles').select('id,first_name,last_name,profile_picture_url').order('first_name'),
         supabase.from('users').select('id,email'),
         supabase.from('estate').select('id,name,location,phase,scheme').order('name'),
       ]);
