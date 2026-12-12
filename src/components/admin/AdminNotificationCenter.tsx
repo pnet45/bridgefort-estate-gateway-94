@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
+import { playAdminNotificationSound, readAdminPreferences } from '@/lib/adminConsolePreferences';
 
 interface Notification {
   id: string;
@@ -33,25 +34,9 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
 }) => {
   const { user } = useAuth();
   const notifyNewEvent = useCallback((title: string, description: string) => {
-    let preferences: { notifications?: boolean; sounds?: boolean } = {};
-    try { preferences = JSON.parse(localStorage.getItem('bridgefort-admin-preferences:' + (user?.id || 'anonymous')) || '{}'); } catch { /* Defaults remain enabled. */ }
+    const preferences = readAdminPreferences(user?.id);
     if (preferences.notifications !== false) toast({ title, description });
-    if (preferences.sounds !== false) {
-      try {
-        const AudioContextClass = window.AudioContext;
-        if (AudioContextClass) {
-          const context = new AudioContextClass();
-          const oscillator = context.createOscillator();
-          const gain = context.createGain();
-          oscillator.type = 'sine'; oscillator.frequency.value = 740;
-          gain.gain.setValueAtTime(0.08, context.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.16);
-          oscillator.connect(gain); gain.connect(context.destination);
-          oscillator.start(); oscillator.stop(context.currentTime + 0.16);
-          oscillator.onended = () => { void context.close(); };
-        }
-      } catch { /* Sound is optional and browser/device policies may block it. */ }
-    }
+    if (preferences.sounds !== false) playAdminNotificationSound(preferences.sound || 'chime');
   }, [user?.id]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
