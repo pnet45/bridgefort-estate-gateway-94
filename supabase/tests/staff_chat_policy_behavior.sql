@@ -73,7 +73,7 @@ INSERT INTO public.staff_chat_key_envelopes(
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
   'dddddddd-dddd-dddd-dddd-dddddddddddd',
   1, 'ciphertext-envelope', 'iv', 'salt',
-  '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+  '{"kty":"EC","crv":"P-256","x":"x1","y":"y1"}',
   '10000000-0000-0000-0000-000000000001'
 );
 
@@ -85,7 +85,7 @@ INSERT INTO public.staff_chat_key_envelopes(
   'dddddddd-dddd-dddd-dddd-dddddddddddd',
   'dddddddd-dddd-dddd-dddd-dddddddddddd',
   1, 'ciphertext-envelope-user-1', 'iv', 'salt',
-  '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+  '{"kty":"EC","crv":"P-256","x":"x1","y":"y1"}',
   '10000000-0000-0000-0000-000000000001'
 );
 
@@ -99,7 +99,7 @@ BEGIN
       'ffffffff-ffff-ffff-ffff-ffffffffffff',
       'dddddddd-dddd-dddd-dddd-dddddddddddd',
       1, 'must-not-be-shared', 'iv', 'salt',
-      '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+      '{"kty":"EC","crv":"P-256","x":"x1","y":"y1"}',
       '10000000-0000-0000-0000-000000000001'
     );
     RAISE EXCEPTION 'FAIL: conversation key envelope was allowed for a non-member device';
@@ -298,7 +298,7 @@ BEGIN
       'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
       'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
       2, 'must-not-be-rotated-to-removed-device', 'iv', 'salt',
-      '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+      '{"kty":"EC","crv":"P-256","x":"x2","y":"y2"}',
       '10000000-0000-0000-0000-000000000002'
     );
     RAISE EXCEPTION 'FAIL: removed member can still receive a new conversation key';
