@@ -43,6 +43,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/departmental_mailbox_policy_fixture.sql
+      - name: Build internal automation table privilege fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/automation_internal_tables_privilege_fixture.sql
+      - name: Apply internal automation table privilege hardening
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212133000_revoke_client_access_internal_automation_tables.sql
+      - name: Verify internal automation table privilege boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/automation_internal_tables_privilege_behavior.sql
       - name: Apply candidate migration to disposable database
         env:
           PGPASSWORD: postgres
