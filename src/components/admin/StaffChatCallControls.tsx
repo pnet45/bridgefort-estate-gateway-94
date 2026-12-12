@@ -240,7 +240,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       await db.from('staff_chat_call_signals').delete().eq('id', signal.id);
       return;
     }
-  }, [answerOffer, flushCandidates, userId, createOfferTo, closePeer]);
+  }, [answerOffer, flushCandidates, userId, createOfferTo, closePeer, sendSignal]);
 
   useEffect(() => {
     const channel = supabase.channel(`staff-call-signals-${userId}`)
