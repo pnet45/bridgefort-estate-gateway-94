@@ -39,7 +39,7 @@ const AdminITLiveChat: React.FC = () => {
     let active = true;
     if (!user?.id) return;
     (async () => {
-      const { data, error } = await supabase.rpc('is_live_chat_support_agent', { _user_id: user.id });
+      const { data, error } = await db.rpc('is_live_chat_support_agent', { _user_id: user.id });
       if (!active) return;
       setIsSupportAgent(!error && data === true);
       await loadConversations();
