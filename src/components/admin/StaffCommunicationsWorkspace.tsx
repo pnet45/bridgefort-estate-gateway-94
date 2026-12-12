@@ -1099,7 +1099,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                     <span className="text-sm font-medium">{device.memberName}</span>
                     <Badge className={device.trusted ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-200'}>{device.trusted ? 'Verified on this device' : 'Not verified'}</Badge>
                   </div>
-                  <p className="text-[10px] text-slate-500">{device.device_label || 'Staff device'} · {device.device_key_id.slice(0, 8)}</p>
+                  <p className="text-[10px] text-slate-500">{device.device_label || 'Staff device'} · {device.device_key_id.slice(0, 8)}{device.revoked_at ? ' · revoked historical key' : ''}</p>
                   <p className="break-all rounded-md bg-slate-950 p-2 font-mono text-[11px] leading-5 text-slate-200">{device.fingerprint}</p>
                   {!device.trusted && <Button size="sm" variant="outline" className="border-slate-700 text-slate-200" onClick={() => void verifyDevice(device)}>I compared this code and it matches</Button>}
                 </div>
