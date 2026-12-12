@@ -87,7 +87,7 @@ INSERT INTO public.staff_chat_key_envelopes(
   '10000000-0000-0000-0000-000000000001'
 );
 
-DO $
+DO $nonmember_envelope$
 BEGIN
   BEGIN
     INSERT INTO public.staff_chat_key_envelopes(
@@ -103,7 +103,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
-END $$;
+END $nonmember_envelope$;
 
 INSERT INTO public.staff_chat_messages(id, conversation_id, sender_id, ciphertext, iv, key_version, message_type)
 VALUES ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
