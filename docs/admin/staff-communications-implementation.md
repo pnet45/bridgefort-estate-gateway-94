@@ -46,7 +46,7 @@ Apply in lexical order:
 4. `20261212150300_staff_chat_device_recovery.sql`
 5. `20261212151000_staff_chat_directory_and_activity.sql`
 6. `20261212154500_staff_chat_release_gate.sql` — installs a database-side fail-closed gate. All Staff Communications access remains blocked while `staff_chat_release_control.secure_workspace_verified=false`, including for Global Admins.
-7. `20261212152000_archive_legacy_admin_chat.sql` — apply only after independent cryptographic review, real-device verification and explicit release approval.
+7. `20261212230000_archive_legacy_admin_chat.sql` — apply only after independent cryptographic review, real-device verification and explicit release approval.
 
 The first five migrations add dedicated conversation/member/device/key-envelope/message/attachment/reaction/receipt/typing/call/signal/recovery tables, a private schema for RLS helpers, a permission-gated staff directory, and a private encrypted attachment bucket. They deliberately leave the legacy chat policy untouched during the staged rollout. Migration 6 installs a database-side release gate: no Staff Communications data access or writes are allowed until the verification flag is explicitly enabled, including for Global Admins. Migration 7 restricts the old plaintext archive to Global Admin read-only access.
 
@@ -73,5 +73,5 @@ The frontend quality gate type-checks, lints and builds the web application. Man
 - Reconcile the production migration ledger/schema and apply migrations 1–5 only after preflight. The legacy chat remains usable during this phase.
 - Keep `VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED` unset until the independent cryptographic audit is complete. The database-side release gate also blocks all access while `secure_workspace_verified=false`. Only after independent audit approval, first six migrations are present, and the secure workspace has passed manual tests on desktop and Android may the verification flag and both frontend feature-gate variables be enabled.
 - Migration 5 creates a locked `staff_chat_release_control` row with `secure_workspace_verified=false`. The final archive migration refuses to run until an operator explicitly sets this database flag to `true` after the secure workspace is live and staff history/communications have been confirmed.
-- Only then apply migration 6 (`20261212152000_archive_legacy_admin_chat.sql`). It preserves old messages but makes the archive Global Admin read-only.
+- Only then apply migration 6 (`20261212230000_archive_legacy_admin_chat.sql`). It preserves old messages but makes the archive Global Admin read-only.
 - No production migration has been applied by this PR, and no paid service has been provisioned.
