@@ -11,6 +11,11 @@ VALUES
   ('ffffffff-ffff-ffff-ffff-ffffffffffff','10000000-0000-0000-0000-000000000003','device-user-3','Test device 3','{"kty":"EC","crv":"P-256","x":"x3","y":"y3"}');
 
 -- User 1 creates a direct conversation and invites user 2.
+DO $
+DECLARE n integer;
+BEGIN
+END $;
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
 
