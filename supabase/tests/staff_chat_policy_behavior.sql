@@ -14,6 +14,16 @@ VALUES
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
 
+INSERT INTO public.staff_chat_device_backups(
+  user_id, device_key_id, public_key_jwk, encrypted_private_key, recovery_iv
+) VALUES (
+  '10000000-0000-0000-0000-000000000001',
+  'device-user-1',
+  '{"kty":"EC","crv":"P-256","x":"x1","y":"y1"}',
+  'encrypted-pkcs8-backup',
+  'MDAwMDAwMDAwMDAw'
+);
+
 INSERT INTO public.staff_chat_conversations(id, kind, title, created_by)
 VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'direct', NULL, '10000000-0000-0000-0000-000000000001');
 
@@ -134,6 +144,8 @@ BEGIN
   SELECT count(*) INTO n FROM public.staff_chat_call_signals
   WHERE call_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: call recipient cannot receive their signal'; END IF;
+  SELECT count(*) INTO n FROM public.staff_chat_device_backups;
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: another staff member can read a private device recovery backup'; END IF;
   SELECT count(*) INTO n FROM public.admin_chat_messages;
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff can still read legacy plaintext chat'; END IF;
 END $$;
@@ -201,6 +213,9 @@ BEGIN
   SELECT count(*) INTO n FROM public.staff_chat_messages
   WHERE id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: removed member can still read private messages'; END IF;
+  SELECT count(*) INTO n FROM public.staff_chat_key_envelopes
+  WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: removed member can still read conversation key envelopes'; END IF;
   SELECT count(*) INTO n FROM storage.objects WHERE bucket_id='staff-chat-attachments';
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: removed member can still access private attachments'; END IF;
   BEGIN
@@ -208,6 +223,20 @@ BEGIN
     VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
       '10000000-0000-0000-0000-000000000002', 'no', 'iv', 1);
     RAISE EXCEPTION 'FAIL: removed member can still send messages';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+  BEGIN
+    INSERT INTO public.staff_chat_key_envelopes(
+      conversation_id, device_id, key_version, wrapped_key, iv, salt, sender_public_key_jwk, created_by
+    ) VALUES (
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+      2, 'must-not-be-rotated-to-removed-device', 'iv', 'salt',
+      '{"kty":"EC","crv":"P-256","x":"sender-x","y":"sender-y"}',
+      '10000000-0000-0000-0000-000000000002'
+    );
+    RAISE EXCEPTION 'FAIL: removed member can still receive a new conversation key';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
