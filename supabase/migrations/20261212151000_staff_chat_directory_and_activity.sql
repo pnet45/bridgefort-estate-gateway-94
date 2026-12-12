@@ -28,6 +28,12 @@ BEGIN
   LEFT JOIN public.profiles p ON p.id = ar.user_id
   WHERE ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin','associate','manager','team_leader')
     AND (ar.expires_at IS NULL OR ar.expires_at > now())
+    AND EXISTS (
+      SELECT 1 FROM public.role_permissions rp
+      WHERE rp.role = ar.role_name
+        AND rp.permission_key = 'admin:staff_chat'
+        AND rp.is_enabled IS NOT FALSE
+    )
   ORDER BY ar.user_id, ar.granted_at DESC;
 END;
 $$;
