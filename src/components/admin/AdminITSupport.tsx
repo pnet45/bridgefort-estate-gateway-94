@@ -20,6 +20,7 @@ const AdminITSupport: React.FC = () => {
   const isSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '') || hasPermission('admin:all');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
+  const [migrationReady, setMigrationReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('help');
@@ -35,13 +36,14 @@ const AdminITSupport: React.FC = () => {
     let query = db.from('support_tickets').select('id,ticket_number,subject,category,description,priority,status,created_at,updated_at').order('created_at', { ascending: false }).limit(100);
     if (filter !== 'all') query = query.eq('status', filter);
     const { data, error } = await query;
-    if (error) toast({ title: 'Support tickets are not available yet', description: 'The support-ticket database migration must be reviewed and applied before tickets can be tracked.', variant: 'destructive' });
+    setMigrationReady(!error);
+    if (error) toast({ title: 'Ticket tracking is not enabled yet', description: 'The support-ticket database migration must be reviewed and applied before tickets can be tracked.', variant: 'destructive' });
     setTickets((data || []) as SupportTicket[]);
     setLoading(false);
   }, [user?.id, filter]);
   useEffect(() => { void load(); }, [load]);
   const updateStatus = async (ticket: SupportTicket, status: string) => {
-    const { error } = await db.from('support_tickets').update({ status }).eq('id', ticket.id);
+    const { error } = await db.from('support_tickets').update({ status, assigned_to: ticket.assigned_to || user?.id }).eq('id', ticket.id);
     if (error) { toast({ title: 'Ticket status could not be updated', description: error.message, variant: 'destructive' }); return; }
     toast({ title: 'Ticket status updated' });
     await load();
@@ -59,7 +61,7 @@ const AdminITSupport: React.FC = () => {
   };
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!user?.id || !subject.trim() || !description.trim()) return;
+    if (!migrationReady || !user?.id || !subject.trim() || !description.trim()) return;
     setSaving(true);
     const { error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('id').single();
     setSaving(false);
@@ -77,11 +79,11 @@ const AdminITSupport: React.FC = () => {
       <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-amber-100 p-3 text-amber-800"><Clock3 className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Ticket tracking</p><p className="font-semibold">Reference & status updates</p></div></CardContent></Card>
     </div>
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Ticket className="h-5 w-5"/> Submit a support ticket</CardTitle><CardDescription>Requests are linked to your signed-in account: {name}.</CardDescription></CardHeader><CardContent><form className="space-y-4" onSubmit={submit}>
+      <Card><CardHeader><CardTitle className="flex items-center gap-2"><Ticket className="h-5 w-5"/> Submit a support ticket</CardTitle><CardDescription>Requests are linked to your signed-in account: {name}.</CardDescription>{!migrationReady&&<p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">Ticket tracking will activate after the database migration passes review and is safely enabled. You can call IT Support on 07067318720 in the meantime.</p>}</CardHeader><CardContent><form className="space-y-4" onSubmit={submit}>
         <div><Label htmlFor="support-subject">Subject</Label><Input id="support-subject" value={subject} onChange={e=>setSubject(e.target.value)} required maxLength={160} placeholder="Briefly describe the issue"/></div>
         <div className="grid gap-3 sm:grid-cols-2"><div><Label>Request type</Label><Select value={category} onValueChange={setCategory}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="inquiry">Inquiry</SelectItem><SelectItem value="complaint">Complaint</SelectItem><SelectItem value="help">Help / technical assistance</SelectItem><SelectItem value="suggestion">Suggestion</SelectItem></SelectContent></Select></div><div><Label>Priority</Label><Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="normal">Normal</SelectItem><SelectItem value="high">High</SelectItem><SelectItem value="urgent">Urgent</SelectItem></SelectContent></Select></div></div>
         <div><Label htmlFor="support-description">Details</Label><Textarea id="support-description" value={description} onChange={e=>setDescription(e.target.value)} required minLength={10} maxLength={8000} rows={6} placeholder="Describe what happened, what you expected, the affected page/device, and any steps already tried."/></div>
-        <Button type="submit" disabled={saving || !subject.trim() || description.trim().length<10} className="w-full">{saving ? 'Submitting…' : 'Submit support ticket'}</Button>
+        <Button type="submit" disabled={!migrationReady || saving || !subject.trim() || description.trim().length<10} className="w-full">{!migrationReady ? 'Ticket tracking awaiting activation' : saving ? 'Submitting…' : 'Submit support ticket'}</Button>
       </form></CardContent></Card>
       <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><div><CardTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5"/> My support tickets</CardTitle><CardDescription>Track your requests and their current status.</CardDescription></div><Button variant="outline" size="sm" onClick={()=>void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4"/> Refresh</Button></div></CardHeader><CardContent className="space-y-3">
         <Select value={filter} onValueChange={setFilter}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="in_progress">In progress</SelectItem><SelectItem value="waiting_on_user">Waiting for you</SelectItem><SelectItem value="resolved">Resolved</SelectItem><SelectItem value="closed">Closed</SelectItem></SelectContent></Select>
