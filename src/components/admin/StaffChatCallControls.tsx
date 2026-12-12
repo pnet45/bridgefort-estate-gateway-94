@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
-import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, MonitorUp, MonitorOff, Users, X } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff, MonitorUp, X } from 'lucide-react';
 
 const db = supabase as any;
 
@@ -275,7 +275,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       }
     } catch (error: any) {
       toast({ title: 'Could not start call', description: error?.message || 'Check camera and microphone permissions.', variant: 'destructive' });
-      await finishCall(false);
+      await finishCallRef.current(false);
     } finally {
       setCallBusy(false);
     }
@@ -315,7 +315,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       incomingRef.current = null;
     } catch (error: any) {
       toast({ title: 'Could not join call', description: error?.message || 'Check microphone and camera permissions.', variant: 'destructive' });
-      await finishCall(false);
+      await finishCallRef.current(false);
     } finally {
       setCallBusy(false);
     }
@@ -416,9 +416,10 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
 
   useEffect(() => {
     return () => {
+      void finishCallRef.current(true);
       peerConnections.current.forEach(pc => pc.close());
       localStreamRef.current?.getTracks().forEach(track => track.stop());
-      screenStreamRef.current?.getTracks().forEach(track => track.stop());
+      screenStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     };
   }, []);
 
