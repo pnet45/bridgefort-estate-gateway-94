@@ -45,7 +45,7 @@ Apply in lexical order:
 3. `20261212150200_tighten_staff_chat_write_policies.sql`
 4. `20261212150300_staff_chat_device_recovery.sql`
 5. `20261212151000_staff_chat_directory_and_activity.sql`
-6. `20261212154500_staff_chat_release_gate.sql` — installs a database-side fail-closed gate. All Staff Communications access remains blocked while `staff_chat_release_control.secure_workspace_verified=false`, including for Global Admins.
+6. `20261212154856_staff_chat_release_gate.sql` — installs a database-side fail-closed gate. All Staff Communications access remains blocked while `staff_chat_release_control.secure_workspace_verified=false`, including for Global Admins.
 7. `20261212230000_archive_legacy_admin_chat.sql` — apply only after independent cryptographic review, real-device verification and explicit release approval.
 
 The first five migrations add dedicated conversation/member/device/key-envelope/message/attachment/reaction/receipt/typing/call/signal/recovery tables, a private schema for RLS helpers, a permission-gated staff directory, and a private encrypted attachment bucket. They deliberately leave the legacy chat policy untouched during the staged rollout. Migration 6 installs a database-side release gate: no Staff Communications data access or writes are allowed until the verification flag is explicitly enabled, including for Global Admins. Migration 7 restricts the old plaintext archive to Global Admin read-only access.
