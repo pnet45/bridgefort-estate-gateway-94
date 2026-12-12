@@ -11,6 +11,8 @@ export interface StaffChatDeviceIdentity {
   deviceLabel: string;
   publicKeyJwk: JsonWebKey;
   privateKey: CryptoKey;
+  recoveryBackup?: { encryptedPrivateKey: string; recoveryIv: string };
+  recoveryCodeOnce?: string;
 }
 
 export interface StaffChatKeyEnvelope {
@@ -94,19 +96,31 @@ export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffC
 
   const pair = await crypto.subtle.generateKey(
     { name: 'ECDH', namedCurve: 'P-256' },
-    false,
+    true,
     ['deriveBits']
   ) as CryptoKeyPair;
   const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const privateKeyBytes = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+  const recoveryBytes = randomBytes(32);
+  const recoveryIv = randomBytes(12);
+  const recoveryKey = await crypto.subtle.importKey('raw', recoveryBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+  const encryptedPrivateKey = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: recoveryIv }, recoveryKey, privateKeyBytes);
+  const privateKey = await crypto.subtle.importKey(
+    'pkcs8', privateKeyBytes, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']
+  );
   const identity: StaffChatDeviceIdentity = {
     userId,
     deviceKeyId: crypto.randomUUID(),
     deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 90) : 'This device',
     publicKeyJwk,
-    privateKey: pair.privateKey,
+    privateKey,
+    recoveryBackup: {
+      encryptedPrivateKey: bytesToBase64(new Uint8Array(encryptedPrivateKey)),
+      recoveryIv: bytesToBase64(recoveryIv),
+    },
   };
   await writeStore(DEVICE_STORE, userId, identity);
-  return identity;
+  return { ...identity, recoveryCodeOnce: bytesToBase64(recoveryBytes) };
 }
 
 async function deriveEnvelopeKey(
@@ -285,4 +299,48 @@ export async function isStaffChatDeviceTrusted(
 ): Promise<boolean> {
   const trusted = await readStore<{ fingerprint: string }>(TRUSTED_DEVICE_STORE, `${userId}:${deviceKeyId}`);
   return trusted?.fingerprint === fingerprint;
+}
+
+export async function getStoredStaffChatDevice(userId: string): Promise<StaffChatDeviceIdentity | undefined> {
+  return readStore<StaffChatDeviceIdentity>(DEVICE_STORE, userId);
+}
+
+export async function restoreStaffChatDeviceIdentity(
+  userId: string,
+  deviceKeyId: string,
+  publicKeyJwk: JsonWebKey,
+  encryptedPrivateKey: string,
+  recoveryIv: string,
+  recoveryCode: string,
+  deviceLabel = 'Restored staff device'
+): Promise<StaffChatDeviceIdentity> {
+  const recoveryKey = await crypto.subtle.importKey(
+    'raw',
+    base64ToBytes(recoveryCode.trim()),
+    { name: 'AES-GCM' },
+    false,
+    ['decrypt']
+  );
+  const privateKeyBytes = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(recoveryIv) },
+    recoveryKey,
+    base64ToBytes(encryptedPrivateKey)
+  );
+  const privateKey = await crypto.subtle.importKey(
+    'pkcs8',
+    privateKeyBytes,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    ['deriveBits']
+  );
+  const identity: StaffChatDeviceIdentity = {
+    userId,
+    deviceKeyId,
+    deviceLabel,
+    publicKeyJwk,
+    privateKey,
+    recoveryBackup: { encryptedPrivateKey, recoveryIv },
+  };
+  await writeStore(DEVICE_STORE, userId, identity);
+  return identity;
 }
