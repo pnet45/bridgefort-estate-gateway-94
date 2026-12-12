@@ -45,20 +45,33 @@ REVOKE SELECT ON public.staff_chat_devices FROM authenticated;
 GRANT SELECT (id, user_id, device_key_id, device_label, public_key_jwk, created_at, last_seen_at, revoked_at)
   ON public.staff_chat_devices TO authenticated;
 
+CREATE OR REPLACE FUNCTION private.staff_chat_target_has_permission(_target_user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.admin_roles ar
+    JOIN public.role_permissions rp ON rp.role = ar.role_name
+    WHERE ar.user_id = _target_user_id
+      AND rp.permission_key = 'admin:staff_chat'
+      AND rp.is_enabled IS NOT FALSE
+      AND (ar.expires_at IS NULL OR ar.expires_at > now())
+  );
+$;
+REVOKE ALL ON FUNCTION private.staff_chat_target_has_permission(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.staff_chat_target_has_permission(uuid) TO authenticated;
+
 DROP POLICY IF EXISTS staff_chat_devices_directory_select ON public.staff_chat_devices;
 CREATE POLICY staff_chat_devices_directory_select ON public.staff_chat_devices
 FOR SELECT TO authenticated
 USING (
   revoked_at IS NULL
   AND public.admin_has_permission('admin:staff_chat')
-  AND EXISTS (
-    SELECT 1 FROM public.admin_roles ar
-    JOIN public.role_permissions rp ON rp.role = ar.role_name
-    WHERE ar.user_id = staff_chat_devices.user_id
-      AND rp.permission_key = 'admin:staff_chat'
-      AND rp.is_enabled IS NOT FALSE
-      AND (ar.expires_at IS NULL OR ar.expires_at > now())
-  )
+  AND private.staff_chat_target_has_permission(user_id)
 );
 
 -- Keep conversation ordering current without allowing clients to write arbitrary conversation metadata.
