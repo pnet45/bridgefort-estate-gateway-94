@@ -16,8 +16,8 @@ type SupportTicket = { id: string; ticket_number: string; subject: string; categ
 const db = supabase as any;
 const statusLabel: Record<string,string> = { open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 const AdminITSupport: React.FC = () => {
-  const { user, profile, roles, userRole, hasPermission } = useAuth();
-  const isSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '') || hasPermission('admin:all');
+  const { user, profile, roles, userRole } = useAuth();
+  const isSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [migrationReady, setMigrationReady] = useState(false);
