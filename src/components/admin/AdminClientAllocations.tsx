@@ -43,7 +43,6 @@ type Client = {
   name: string;
   email: string;
   profile_picture_url?: string | null;
-  avatar_url?: string | null;
 };
 
 type Estate = {
@@ -160,7 +159,7 @@ const AdminClientAllocations: React.FC = () => {
     try {
       const [allocationsResult, profilesResult, usersResult, estatesResult] = await Promise.all([
         supabase.from('client_allocations').select('*').order('updated_at', { ascending: false }),
-        supabase.from('profiles').select('id,first_name,last_name,profile_picture_url,avatar_url').order('first_name'),
+        supabase.from('profiles').select('id,first_name,last_name,profile_picture_url').order('first_name'),
         supabase.from('users').select('id,email'),
         supabase.from('estate').select('id,name,location,phase,scheme').order('name'),
       ]);
@@ -175,7 +174,6 @@ const AdminClientAllocations: React.FC = () => {
         name: [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unnamed Client',
         email: emails.get(p.id) || '',
         profile_picture_url: p.profile_picture_url || null,
-        avatar_url: p.avatar_url || null,
       })).filter((c: Client) => c.email));
       setAllocations((allocationsResult.data || []) as Allocation[]);
       setEstates((estatesResult.data || []) as Estate[]);
@@ -391,7 +389,7 @@ const AdminClientAllocations: React.FC = () => {
                   filtered.map(a => {
                     const c = clientMap.get(a.user_id);
                     return <TableRow key={a.id}>
-                      <TableCell><div className="flex min-w-0 items-center gap-2.5"><Avatar className="h-9 w-9 shrink-0"><AvatarImage src={c?.profile_picture_url || c?.avatar_url || undefined} alt="Client profile picture" /><AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{(c?.name?.[0] || 'C').toUpperCase()}</AvatarFallback></Avatar><div className="min-w-0"><div className="truncate font-medium">{c?.name || 'Unknown client'}</div><div className="truncate text-xs text-muted-foreground">{c?.email || a.user_id}</div></div></div></TableCell>
+                      <TableCell><div className="flex min-w-0 items-center gap-2.5"><Avatar className="h-9 w-9 shrink-0"><AvatarImage src={c?.profile_picture_url || undefined} alt="Client profile picture" /><AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{(c?.name?.[0] || 'C').toUpperCase()}</AvatarFallback></Avatar><div className="min-w-0"><div className="truncate font-medium">{c?.name || 'Unknown client'}</div><div className="truncate text-xs text-muted-foreground">{c?.email || a.user_id}</div></div></div></TableCell>
                       <TableCell><div className="font-medium">{a.estate_name_snapshot}</div><div className="text-xs text-muted-foreground">{a.plot_id}{a.plot_label ? ` • ${a.plot_label}` : ''}</div></TableCell>
                       <TableCell><Badge variant={statusVariant(a.allocation_status) as any}>{statusLabel[a.allocation_status]}</Badge></TableCell>
                       <TableCell>{a.allocation_date ? new Date(a.allocation_date).toLocaleDateString('en-NG') : '—'}</TableCell>

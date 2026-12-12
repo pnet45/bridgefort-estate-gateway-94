@@ -25,7 +25,6 @@ interface AdminProfile {
   first_name: string | null;
   last_name: string | null;
   profile_picture_url: string | null;
-  avatar_url?: string | null;
 }
 
 const AdminChat = () => {
@@ -67,7 +66,7 @@ const AdminChat = () => {
       if (adminIds.length > 0) {
         const { data: profiles } = await supabase
           .from('profiles')
-          .select('id, first_name, last_name, profile_picture_url, avatar_url')
+          .select('id, first_name, last_name, profile_picture_url')
           .in('id', adminIds);
         
         const adminMap = new Map<string, AdminProfile>();
@@ -148,7 +147,7 @@ const AdminChat = () => {
 
   const getAdminAvatar = (senderId: string) => {
     const admin = admins.get(senderId);
-    return admin?.profile_picture_url || admin?.avatar_url || '';
+    return admin?.profile_picture_url || '';
   };
 
   return (

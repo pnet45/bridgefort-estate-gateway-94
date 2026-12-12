@@ -21,12 +21,14 @@ interface AdminNotificationCenterProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (tab: string) => void;
+  theme: 'light' | 'dark';
 }
 
 const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
   isOpen,
   onClose,
-  onNavigate
+  onNavigate,
+  theme
 }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -191,11 +193,11 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
 
   return createPortal(
     <div className="admin-notification-portal pointer-events-none fixed inset-0 z-[100000]">
-      <div className="admin-notification-popover pointer-events-auto absolute right-2 top-16 mt-2 w-[min(92vw,24rem)] sm:right-4 sm:w-96 max-w-sm max-h-[min(78dvh,40rem)] overflow-hidden bg-slate-800 border border-slate-700 rounded-xl shadow-2xl">
-      <div className="p-4 border-b border-slate-700 flex items-center justify-between">
+      <div className={`admin-notification-popover pointer-events-auto absolute right-2 top-16 mt-2 w-[min(92vw,24rem)] sm:right-4 sm:w-96 max-w-sm max-h-[min(78dvh,40rem)] overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-2xl ${theme === "dark" ? "bg-slate-900/75 border-white/15 text-white shadow-black/40" : "bg-white/75 border-white/70 text-slate-900 shadow-slate-900/15"}`}>
+      <div className={`p-4 border-b flex items-center justify-between ${theme === "dark" ? "border-white/10" : "border-slate-200/70"}`}>
         <div className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold text-white">Notifications</h3>
+          <h3 className={`font-semibold ${theme === "dark" ? "text-white" : "text-slate-900"}`}>Notifications</h3>
           {unreadCount > 0 && (
             <span className="px-2 py-0.5 bg-red-500 text-white text-xs rounded-full">
               {unreadCount}
@@ -213,7 +215,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
             <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
+          <div className={`p-8 text-center ${theme === "dark" ? "text-slate-300" : "text-slate-600"}`}>
             <Bell className="h-8 w-8 mx-auto mb-2 opacity-50" />
             <p>No notifications</p>
           </div>
@@ -223,9 +225,7 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
               <button
                 key={notification.id}
                 onClick={() => handleNotificationClick(notification)}
-                className={`w-full p-3 rounded-lg text-left hover:bg-slate-700/50 transition-colors flex items-start gap-3 ${
-                  !notification.read ? 'bg-slate-700/30' : ''
-                }`}
+                className={`w-full p-3 rounded-lg text-left transition-colors flex items-start gap-3 ${theme === 'dark' ? 'hover:bg-white/10' : 'hover:bg-slate-900/5'} ${!notification.read ? (theme === 'dark' ? 'bg-white/5' : 'bg-slate-900/5') : ''}`}
               >
                 <div className={`p-2 rounded-lg ${
                   notification.type === 'contact_message' 
@@ -241,13 +241,13 @@ const AdminNotificationCenter: React.FC<AdminNotificationCenterProps> = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className={`text-sm font-medium truncate ${theme === "dark" ? "text-white" : "text-slate-900"}`}>
                     {notification.title}
                   </p>
-                  <p className="text-xs text-slate-400 truncate mt-0.5">
+                  <p className={`text-xs truncate mt-0.5 ${theme === "dark" ? "text-slate-300" : "text-slate-600"}`}>
                     {notification.message}
                   </p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className={`text-xs mt-1 ${theme === "dark" ? "text-slate-400" : "text-slate-500"}`}>
                     {format(new Date(notification.created_at), 'MMM d, h:mm a')}
                   </p>
                 </div>

@@ -104,10 +104,10 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
       const userIds = [...new Set(nextRows.map(row => row.user_id))];
       if (userIds.length) {
         const { data: pictures, error: pictureError } = await supabase.from('profiles')
-          .select('id,profile_picture_url,avatar_url')
+          .select('id,profile_picture_url')
           .in('id', userIds);
         if (pictureError) console.warn('BMC profile pictures could not be loaded:', pictureError.message);
-        else setProfilePictures(Object.fromEntries((pictures || []).map(profile => [profile.id, profile.profile_picture_url || profile.avatar_url || ''])));
+        else setProfilePictures(Object.fromEntries((pictures || []).map(profile => [profile.id, profile.profile_picture_url || ''])));
       } else setProfilePictures({});
     }
     if (canManage) {

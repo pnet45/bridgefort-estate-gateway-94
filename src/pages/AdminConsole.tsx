@@ -31,7 +31,6 @@ import AdminActivityLogs from '@/components/admin/AdminActivityLogs';
 import AdminDailyReports from '@/components/admin/AdminDailyReports';
 import AdminHRWorkspace from '@/components/admin/AdminHRWorkspace';
 import AdminNotificationCenter from '@/components/admin/AdminNotificationCenter';
-import NotificationBell from '@/components/notifications/NotificationBell';
 import AdminPropertyAnalytics from '@/components/admin/AdminPropertyAnalytics';
 import AdminMlmFunnelDashboard from '@/components/admin/AdminMlmFunnelDashboard';
 import AdminUnifiedCMSHub from '@/components/admin/AdminUnifiedCMSHub';
@@ -124,6 +123,7 @@ const AdminConsole = () => {
   const [pendingCount, setPendingCount] = useState(0);
   const [adminDepartment, setAdminDepartment] = useState('Not assigned');
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -173,43 +173,55 @@ const AdminConsole = () => {
   };
   if (authLoading || loading) return <div className="admin-theme min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" /></div>;
   return <div className={`admin-theme admin-theme-${adminTheme} min-h-screen overflow-x-hidden`}>
-    <header className="bg-slate-800 border-b border-slate-700 sticky top-0 z-[10000]"><div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8"><div className="flex items-center justify-between min-h-16 py-2 gap-2"><div className="flex items-center gap-3 min-w-0"><Button type="button" variant="ghost" size="icon" onClick={() => setMobileMenuOpen(value => !value)} className="lg:hidden shrink-0 text-white hover:bg-slate-700" aria-label={mobileMenuOpen ? 'Close admin menu' : 'Open admin menu'}>{mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button><div className="p-2 bg-primary/10 rounded-lg shrink-0"><Shield className="h-6 w-6 text-primary" /></div><div className="min-w-0"><h1 className="text-base sm:text-lg font-bold text-white truncate">Admin Console</h1><p className="text-[11px] sm:text-xs text-slate-400 truncate">Bridgefort Homes Development Ltd</p></div></div><div className="flex items-center gap-1 sm:gap-2"><div className="relative"><Button variant="ghost" size="icon" onClick={() => setNotificationOpen(!notificationOpen)} className="text-slate-400 hover:text-white relative" aria-label="Open admin notifications"><Bell className="h-5 w-5" />{pendingCount > 0 && <span className="absolute -top-1 -right-1 h-5 min-w-5 px-1 bg-red-500 rounded-full text-[10px] flex items-center justify-center text-white">{pendingCount > 99 ? '99+' : pendingCount}</span>}</Button><AdminNotificationCenter isOpen={notificationOpen} onClose={() => setNotificationOpen(false)} onNavigate={handleTabChange} /></div><NotificationBell audience="admin" triggerClassName="text-slate-400 hover:text-white hidden sm:inline-flex" /><DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" className="h-auto min-w-0 max-w-[min(52vw,19rem)] gap-2 rounded-xl px-2 py-1.5 text-white hover:bg-slate-700/80 focus-visible:ring-2 focus-visible:ring-amber-400" aria-label="Open administrator profile menu">
-                <Avatar className="h-9 w-9 shrink-0 border border-white/30">
-                  <AvatarImage src={profile?.profile_picture_url || profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined} alt={adminName + ' profile picture'} />
-                  <AvatarFallback className="bg-violet-500/25 text-white"><UserCircle className="h-6 w-6" /></AvatarFallback>
-                </Avatar>
-                <span className="hidden sm:block min-w-0 text-left">
-                  <span className="block truncate text-sm font-semibold text-white">{adminName}</span>
-                  <span className="block truncate text-xs text-slate-300">{user?.email || 'Administrator account'}</span>
-                </span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-white" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className={`z-[10001] w-72 rounded-xl p-2 shadow-2xl ${adminTheme === 'dark' ? 'border border-slate-600 bg-[#24242d] text-white' : 'border border-slate-200 bg-white text-slate-900'}`}>
-              <DropdownMenuLabel className="px-3 py-2">
-                <span className={`block truncate text-sm font-semibold ${adminTheme === 'dark' ? 'text-white' : 'text-slate-900'}`}>{adminName}</span>
-                <span className={`mt-0.5 block break-all text-xs font-normal ${adminTheme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>{user?.email || 'Email unavailable'}</span>
-                <span className={`mt-1 block text-xs font-normal ${adminTheme === 'dark' ? 'text-slate-300' : 'text-slate-600'}`}>Department: {adminDepartment}</span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator className={adminTheme === 'dark' ? 'bg-slate-600' : 'bg-slate-200'} />
-              <DropdownMenuItem onSelect={() => navigate('/profile')} className={`cursor-pointer gap-2 py-2.5 focus:text-inherit ${adminTheme === 'dark' ? 'text-white focus:bg-slate-700' : 'text-slate-900 focus:bg-slate-100'}`}>
-                <UserCircle className="h-4 w-4" /> Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => navigate('/profile')} className={`cursor-pointer gap-2 py-2.5 focus:text-inherit ${adminTheme === 'dark' ? 'text-white focus:bg-slate-700' : 'text-slate-900 focus:bg-slate-100'}`}>
-                <Settings className="h-4 w-4" /> Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => navigate('/contact')} className={`cursor-pointer gap-2 py-2.5 focus:text-inherit ${adminTheme === 'dark' ? 'text-white focus:bg-slate-700' : 'text-slate-900 focus:bg-slate-100'}`}>
-                <CircleHelp className="h-4 w-4" /> Help & IT Support
-              </DropdownMenuItem>
-              <p className={`px-3 pb-1 pt-1 text-[11px] leading-relaxed ${adminTheme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>Contact IT Support or the System Administrator for assistance.</p>
-              <DropdownMenuSeparator className={adminTheme === 'dark' ? 'bg-slate-600' : 'bg-slate-200'} />
-              <DropdownMenuItem onSelect={() => void handleSignOut()} className={`cursor-pointer gap-2 py-2.5 focus:text-inherit ${adminTheme === 'dark' ? 'text-red-300 focus:bg-red-950/50 focus:text-red-200' : 'text-red-600 focus:bg-red-50 focus:text-red-700'}`}>
-                <LogOut className="h-4 w-4" /> Log Out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu><Button type="button" variant="ghost" size="icon" onClick={() => setAdminTheme(value => value === 'dark' ? 'light' : 'dark')} className="admin-theme-toggle shrink-0" aria-label={`Switch to ${adminTheme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${adminTheme === 'dark' ? 'light' : 'dark'} theme`}>{adminTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}<span className="sr-only">{adminTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span></Button><Button variant="ghost" size="icon" onClick={() => navigate('/')} className="text-slate-400 hover:text-white sm:w-auto sm:px-3" aria-label="Main site"><Home className="h-4 w-4 sm:mr-1" /><span className="hidden sm:inline">Main Site</span></Button></div></div></div></header>
+    <header className="bg-slate-800 border-b border-slate-700 sticky top-0 z-[10000]">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between min-h-16 py-2 gap-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button type="button" variant="ghost" size="icon" onClick={() => setMobileMenuOpen(value => !value)} className="lg:hidden shrink-0 text-white hover:bg-slate-700" aria-label={mobileMenuOpen ? 'Close admin menu' : 'Open admin menu'}>{mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</Button>
+            <div className="p-2 bg-primary/10 rounded-lg shrink-0"><Shield className="h-6 w-6 text-primary" /></div>
+            <div className="min-w-0"><h1 className="text-base sm:text-lg font-bold text-white truncate">Admin Console</h1><p className="text-[11px] sm:text-xs text-slate-400 truncate">Bridgefort Homes Development Ltd</p></div>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <Button type="button" variant="ghost" size="icon" onClick={() => setAdminTheme(value => value === 'dark' ? 'light' : 'dark')} className="admin-theme-toggle shrink-0" aria-label={adminTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} title={adminTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>{adminTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}<span className="sr-only">{adminTheme === 'dark' ? 'Light theme' : 'Dark theme'}</span></Button>
+            <DropdownMenu open={profileMenuOpen} onOpenChange={open => { setProfileMenuOpen(open); if (open) setNotificationOpen(false); }}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" className="h-auto min-w-0 max-w-[min(52vw,19rem)] gap-2 rounded-xl px-2 py-1.5 text-white hover:bg-slate-700/80 focus-visible:ring-2 focus-visible:ring-amber-400" aria-label="Open administrator profile menu">
+                  <Avatar className="h-9 w-9 shrink-0 border border-white/30">
+                    <AvatarImage src={profile?.profile_picture_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined} alt={adminName + ' profile picture'} />
+                    <AvatarFallback className="bg-violet-500/25 text-white"><UserCircle className="h-6 w-6" /></AvatarFallback>
+                  </Avatar>
+                  <span className="hidden sm:block min-w-0 text-left"><span className="block truncate text-sm font-semibold text-white">{adminName}</span><span className="block truncate text-xs text-slate-300">{user?.email || 'Administrator account'}</span></span>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-white" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={8} className={adminTheme === 'dark' ? 'z-[10001] w-72 rounded-2xl border border-white/15 bg-slate-900/75 p-2 text-white shadow-2xl shadow-black/40 backdrop-blur-2xl' : 'z-[10001] w-72 rounded-2xl border border-white/70 bg-white/75 p-2 text-slate-900 shadow-2xl shadow-slate-900/15 backdrop-blur-2xl'}>
+                <DropdownMenuLabel className="px-3 py-2">
+                  <div className="mb-2 flex items-center gap-3">
+                    <Avatar className="h-10 w-10 shrink-0 border border-white/25"><AvatarImage src={profile?.profile_picture_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined} alt={adminName + ' profile picture'} /><AvatarFallback className="bg-violet-500/25"><UserCircle className="h-6 w-6" /></AvatarFallback></Avatar>
+                    <div className="min-w-0"><span className={adminTheme === 'dark' ? 'block truncate text-sm font-semibold text-white' : 'block truncate text-sm font-semibold text-slate-900'}>{adminName}</span><span className={adminTheme === 'dark' ? 'mt-0.5 block break-all text-xs font-normal text-slate-300' : 'mt-0.5 block break-all text-xs font-normal text-slate-600'}>{user?.email || 'Email unavailable'}</span></div>
+                  </div>
+                  <span className={adminTheme === 'dark' ? 'block text-xs font-normal text-slate-300' : 'block text-xs font-normal text-slate-600'}>Department: {adminDepartment}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className={adminTheme === 'dark' ? 'bg-white/15' : 'bg-slate-200/80'} />
+                <DropdownMenuItem onSelect={() => navigate('/profile')} className={adminTheme === 'dark' ? 'cursor-pointer gap-2 py-2.5 text-white focus:bg-white/10 focus:text-white' : 'cursor-pointer gap-2 py-2.5 text-slate-900 focus:bg-slate-900/5 focus:text-slate-900'}><UserCircle className="h-4 w-4" /> Profile</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate('/profile')} className={adminTheme === 'dark' ? 'cursor-pointer gap-2 py-2.5 text-white focus:bg-white/10 focus:text-white' : 'cursor-pointer gap-2 py-2.5 text-slate-900 focus:bg-slate-900/5 focus:text-slate-900'}><Settings className="h-4 w-4" /> Settings</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => navigate('/contact')} className={adminTheme === 'dark' ? 'cursor-pointer gap-2 py-2.5 text-white focus:bg-white/10 focus:text-white' : 'cursor-pointer gap-2 py-2.5 text-slate-900 focus:bg-slate-900/5 focus:text-slate-900'}><CircleHelp className="h-4 w-4" /> Help & IT Support</DropdownMenuItem>
+                <p className={adminTheme === 'dark' ? 'px-3 pb-1 pt-1 text-[11px] leading-relaxed text-slate-400' : 'px-3 pb-1 pt-1 text-[11px] leading-relaxed text-slate-500'}>Contact IT Support or the System Administrator for assistance.</p>
+                <DropdownMenuSeparator className={adminTheme === 'dark' ? 'bg-white/15' : 'bg-slate-200/80'} />
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <DropdownMenuItem onSelect={() => void handleSignOut()} className={adminTheme === 'dark' ? 'cursor-pointer gap-2 text-red-300 focus:bg-red-950/40 focus:text-red-200' : 'cursor-pointer gap-2 text-red-600 focus:bg-red-50 focus:text-red-700'}><LogOut className="h-4 w-4" /> Log Out</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => navigate('/')} className={adminTheme === 'dark' ? 'ml-auto cursor-pointer gap-2 text-white focus:bg-white/10 focus:text-white' : 'ml-auto cursor-pointer gap-2 text-slate-900 focus:bg-slate-900/5 focus:text-slate-900'}><Home className="h-4 w-4" /><span className="sr-only">Main site</span></DropdownMenuItem>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="ghost" size="icon" onClick={() => { setProfileMenuOpen(false); setNotificationOpen(open => !open); }} className="text-slate-400 hover:text-white relative" aria-label="Open admin notifications" aria-expanded={notificationOpen}>
+              <Bell className="h-5 w-5" />{pendingCount > 0 && <span className="absolute -top-1 -right-1 h-5 min-w-5 px-1 bg-red-500 rounded-full text-[10px] flex items-center justify-center text-white">{pendingCount > 99 ? '99+' : pendingCount}</span>}
+            </Button>
+          </div>
+        </div>
+      </div>
+      <AdminNotificationCenter isOpen={notificationOpen} onClose={() => setNotificationOpen(false)} onNavigate={handleTabChange} theme={adminTheme} />
+    </header>
     <main className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 lg:py-8 [&_*]:min-w-0"><Tabs value={activeTab} onValueChange={handleTabChange} orientation="vertical" className={`space-y-5 lg:grid lg:items-start lg:gap-6 lg:space-y-0 ${sidebarCollapsed ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]" : "lg:grid-cols-[15rem_minmax(0,1fr)]"}`}>
       {mobileMenuOpen && <button type="button" aria-label="Close admin navigation" onClick={() => setMobileMenuOpen(false)} className="lg:hidden fixed inset-0 top-16 z-[55] bg-slate-950/60 backdrop-blur-[2px]" />}
       <div className="min-w-0">
