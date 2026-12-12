@@ -11,9 +11,13 @@ DECLARE
   other_conversation uuid;
   n integer;
 BEGIN
+  PERFORM set_config('request.jwt.claim.sub', it_admin::text, false);
   IF NOT public.is_live_chat_support_agent(it_admin) THEN RAISE EXCEPTION 'FAIL: admin_it must access live support'; END IF;
+  PERFORM set_config('request.jwt.claim.sub', global_admin::text, false);
   IF NOT public.is_live_chat_support_agent(global_admin) THEN RAISE EXCEPTION 'FAIL: Global Admin must access live support'; END IF;
+  PERFORM set_config('request.jwt.claim.sub', generic_admin::text, false);
   IF public.is_live_chat_support_agent(generic_admin) THEN RAISE EXCEPTION 'FAIL: generic admin must not access live support'; END IF;
+  PERFORM set_config('request.jwt.claim.sub', director::text, false);
   IF public.is_live_chat_support_agent(director) THEN RAISE EXCEPTION 'FAIL: non-IT director must not access live support'; END IF;
 
   PERFORM set_config('request.jwt.claim.sub', requester::text, false);
