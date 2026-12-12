@@ -128,22 +128,22 @@ const AdminConsole = () => {
   const [adminDepartment, setAdminDepartment] = useState('Not assigned');
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem('bridgefort-admin-sidebar-collapsed') === 'true'; } catch { return false; } });
-  useEffect(() => { try { window.localStorage.setItem('bridgefort-admin-sidebar-collapsed', String(sidebarCollapsed)); } catch { /* Keep the current layout for this session. */ } }, [sidebarCollapsed]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem('bridgefort-admin-sidebar-collapsed:' + (user?.id || 'anonymous')) === 'true'; } catch { return false; } });
+  useEffect(() => { try { window.localStorage.setItem('bridgefort-admin-sidebar-collapsed:' + (user?.id || 'anonymous'), String(sidebarCollapsed)); } catch { /* Keep the current layout for this session. */ } }, [sidebarCollapsed, user?.id]);
   const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
     try {
-      return window.localStorage.getItem('bridgefort-admin-theme') === 'light' ? 'light' : 'dark';
+      return window.localStorage.getItem('bridgefort-admin-theme:' + (user?.id || 'anonymous')) === 'light' ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
   });
   useEffect(() => {
     try {
-      window.localStorage.setItem('bridgefort-admin-theme', adminTheme);
+      window.localStorage.setItem('bridgefort-admin-theme:' + (user?.id || 'anonymous'), adminTheme);
     } catch {
       // Keep the selected theme active for this session if browser storage is unavailable.
     }
-  }, [adminTheme]);
+  }, [adminTheme, user?.id]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(() => { const requested = searchParams.get('tab'); return requested === 'content' || requested === 'gallery' ? 'cms' : requested || 'overview'; });
   const [visitedTabs, setVisitedTabs] = useState<string[]>([activeTab]);
