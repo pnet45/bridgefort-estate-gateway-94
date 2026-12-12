@@ -1008,6 +1008,44 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Dialog>
 
 
+
+      <Dialog open={showRecoveryCode} onOpenChange={next => { if (next) setShowRecoveryCode(true); }}>
+        <DialogContent className="max-w-lg border-amber-500/40 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="text-white">Save your staff-chat recovery code</DialogTitle></DialogHeader>
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+            <p className="text-xs leading-5 text-amber-100">This is the only time this recovery code will be displayed. Save it in a secure password manager or offline location. It can restore this device's private key and unlock conversations. Bridgefort does not receive or store the recovery code.</p>
+          </div>
+          <p className="break-all rounded-lg border border-slate-700 bg-slate-950 p-4 font-mono text-sm leading-6 text-white">{recoveryCodeOnce}</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" className="border-slate-700 text-slate-200" onClick={() => {
+              if (recoveryCodeOnce && navigator.clipboard?.writeText) {
+                void navigator.clipboard.writeText(recoveryCodeOnce).then(() => toast({ title: 'Recovery code copied' })).catch(() => toast({ title: 'Copy unavailable', description: 'Select and copy the code manually.' }));
+              }
+            }}>Copy recovery code</Button>
+            <Button onClick={() => { setRecoveryCodeOnce(null); setShowRecoveryCode(false); }}>I have saved it</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showRecoveryDialog} onOpenChange={next => { if (next) setShowRecoveryDialog(true); }}>
+        <DialogContent className="max-w-xl border-slate-700 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="text-white">Restore your encrypted chat device</DialogTitle></DialogHeader>
+          <p className="text-xs leading-5 text-slate-400">An encrypted backup for this account was found. Enter the recovery code you saved when the device key was created. The code is used only in this browser to decrypt the backup; it is never sent to the server.</p>
+          <Input type="password" value={recoveryCodeInput} onChange={e => setRecoveryCodeInput(e.target.value)} placeholder="Enter your recovery code" className="border-slate-700 bg-slate-950 text-white" />
+          <div className="space-y-2">
+            {availableRecoveryBackups.map(backup => (
+              <div key={backup.device_key_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 p-3">
+                <div><p className="text-sm font-medium">Saved device key</p><p className="text-[10px] text-slate-500">{backup.device_key_id.slice(0, 12)} · encrypted private-key backup</p></div>
+                <Button size="sm" onClick={() => void restoreDeviceBackup(backup)} disabled={!recoveryCodeInput.trim() || recoveringDevice}>Restore this key</Button>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-slate-800 pt-3">
+            <p className="mb-2 text-[10px] leading-4 text-slate-500">If you do not have the recovery code, create a new device key. An existing conversation owner will then need to rotate keys before this device can read new messages.</p>
+            <Button variant="outline" className="w-full border-slate-700 text-slate-200" onClick={() => void createNewDeviceInstead()} disabled={recoveringDevice}>Create a new device key instead</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={showDeviceVerification} onOpenChange={setShowDeviceVerification}>
         <DialogContent className="max-w-xl border-slate-700 bg-slate-900 text-white">
           <DialogHeader><DialogTitle className="flex items-center gap-2 text-white"><ShieldCheck className="h-5 w-5 text-emerald-300" /> Verify device safety codes</DialogTitle></DialogHeader>
