@@ -61,7 +61,7 @@ const PersistentTabsContent = ({ value, visitedTabs, children, ...props }: Persi
 );
 
 const AdminConsole = () => {
-  const { user, userRole, signOut, permissions, hasPermission, profile, loading: authLoading } = useAuth();
+  const { user, userRole, roles, signOut, permissions, hasPermission, profile, loading: authLoading } = useAuth();
   useLayoutEffect(() => {
     const key = `bridgefort-admin-scroll:${user?.id || 'anonymous'}`;
     const savePosition = () => {
@@ -122,6 +122,7 @@ const AdminConsole = () => {
   }, [isGlobalAdmin, canReviewReports, canManageHR, hasPermission]);
   const [loading, setLoading] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
+  const [adminDepartment, setAdminDepartment] = useState('Not assigned');
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
@@ -147,7 +148,19 @@ const AdminConsole = () => {
   useEffect(() => { const checkAdminAccess = async () => { if (authLoading || globalAdminLoading) return; if (!user) { navigate('/admin-login'); return; } const isAllowed = isGlobalAdmin || hasPermission('admin:view_dashboard') || hasPermission('admin:all') || isAdminRole(userRole); if (!isAllowed) { toast({ title: 'Access Denied', description: "You don't have permission to access the admin console", variant: 'destructive' }); navigate('/dashboard'); return; } const { count } = await supabase.from('pending_admin_requests').select('*', { count: 'exact', head: true }).eq('status', 'pending'); setPendingCount(count || 0); setLoading(false); }; checkAdminAccess(); }, [user, navigate, userRole, hasPermission, permissions, authLoading, globalAdminLoading, isGlobalAdmin]);
   useEffect(() => { const w = window as TawkWindow; const hideTawk = () => w.Tawk_API?.hideWidget?.(); hideTawk(); const previousOnLoad = w.Tawk_API?.onLoad; w.Tawk_API = w.Tawk_API || {}; w.Tawk_API.onLoad = () => { previousOnLoad?.(); hideTawk(); }; return () => w.Tawk_API?.showWidget?.(); }, []);
   const adminName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Administrator';
-  const adminDepartment = profile?.department || profile?.department_name || user?.user_metadata?.department || 'Not assigned';
+  useEffect(() => {
+    let active = true;
+    const departmentRoles = roles.filter(role => role.startsWith('admin_') && !['admin_dir'].includes(role));
+    if (!user || departmentRoles.length === 0) { setAdminDepartment('Not assigned'); return () => { active = false; }; }
+    void supabase.from('admin_departments').select('name,role_name').in('role_name', departmentRoles)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) { console.warn('Unable to load administrator department:', error.message); setAdminDepartment('Not assigned'); return; }
+        const names = Array.from(new Set((data || []).map(row => row.name).filter(Boolean)));
+        setAdminDepartment(names.length ? names.join(', ') : 'Not assigned');
+      });
+    return () => { active = false; };
+  }, [user?.id, roles]);
   const handleSignOut = async () => {
     if (user) await supabase.from('admin_presence').update({ is_online: false, status: 'offline', last_seen: new Date().toISOString() }).eq('user_id', user.id);
     try {
@@ -164,7 +177,7 @@ const AdminConsole = () => {
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" className="h-auto min-w-0 max-w-[min(52vw,19rem)] gap-2 rounded-xl px-2 py-1.5 text-white hover:bg-slate-700/80 focus-visible:ring-2 focus-visible:ring-amber-400" aria-label="Open administrator profile menu">
                 <Avatar className="h-9 w-9 shrink-0 border border-white/30">
-                  <AvatarImage src={profile?.profile_picture_url || profile?.avatar_url || user?.user_metadata?.avatar_url || undefined} alt={adminName + ' profile picture'} />
+                  <AvatarImage src={profile?.profile_picture_url || profile?.avatar_url || user?.user_metadata?.avatar_url || user?.user_metadata?.picture || undefined} alt={adminName + ' profile picture'} />
                   <AvatarFallback className="bg-violet-500/25 text-white"><UserCircle className="h-6 w-6" /></AvatarFallback>
                 </Avatar>
                 <span className="hidden sm:block min-w-0 text-left">
