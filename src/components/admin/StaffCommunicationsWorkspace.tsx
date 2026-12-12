@@ -1,0 +1,832 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/auth';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { toast } from '@/hooks/use-toast';
+import {
+  MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
+  LockKeyhole, RefreshCw, Smile, Reply, Trash2, UserPlus, X, FileText,
+  Image as ImageIcon, CheckCheck, MoreVertical
+} from 'lucide-react';
+import { format, formatDistanceToNow } from 'date-fns';
+import {
+  StaffChatDeviceIdentity,
+  cacheStaffChatConversationKey,
+  createStaffChatConversationKey,
+  decryptStaffChatFile,
+  decryptStaffChatText,
+  encryptStaffChatFile,
+  encryptStaffChatText,
+  getCachedStaffChatConversationKey,
+  getOrCreateStaffChatDevice,
+  unwrapStaffChatConversationKey,
+  wrapStaffChatConversationKey,
+} from '@/lib/staff-chat-crypto';
+
+type StaffMember = {
+  user_id: string;
+  role_name: string;
+  first_name: string | null;
+  last_name: string | null;
+  profile_picture_url: string | null;
+};
+type Conversation = {
+  id: string;
+  kind: 'direct' | 'group';
+  title: string | null;
+  created_by: string;
+  created_at: string;
+  last_message_at: string;
+};
+type ConversationMember = {
+  conversation_id: string;
+  user_id: string;
+  role: string;
+  removed_at?: string | null;
+};
+type ChatMessage = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  ciphertext: string;
+  iv: string;
+  key_version: number;
+  message_type: 'text' | 'image' | 'file' | 'audio' | 'system';
+  reply_to_id: string | null;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+  plaintext: string;
+  attachments?: ChatAttachment[];
+  reactions?: { emoji: string; count: number; mine: boolean }[];
+};
+type ChatAttachment = {
+  id: string;
+  message_id: string;
+  conversation_id: string;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  iv: string;
+};
+type DeviceRow = {
+  id: string;
+  user_id: string;
+  device_key_id: string;
+  device_label: string;
+  public_key_jwk: JsonWebKey;
+  revoked_at: string | null;
+};
+type TypingRow = { user_id: string; is_typing: boolean; updated_at: string };
+
+const db = supabase as any;
+const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+const COMMON_REACTIONS = ['👍', '❤️', '👏', '😂', '🙏'];
+
+function displayName(member?: StaffMember | null) {
+  if (!member) return 'Staff member';
+  return `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Staff member';
+}
+
+function initials(member?: StaffMember | null) {
+  if (!member) return 'S';
+  return ((member.first_name?.[0] || '') + (member.last_name?.[0] || '')).toUpperCase() || 'S';
+}
+
+function bytesLabel(bytes: number) {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const StaffCommunicationsWorkspace: React.FC = () => {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [directory, setDirectory] = useState<StaffMember[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [membersByConversation, setMembersByConversation] = useState<Record<string, ConversationMember[]>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [typingUsers, setTypingUsers] = useState<string[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const [showNewConversation, setShowNewConversation] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
+  const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
+  const [conversationTitle, setConversationTitle] = useState('');
+  const [identity, setIdentity] = useState<StaffChatDeviceIdentity | null>(null);
+  const [deviceRow, setDeviceRow] = useState<DeviceRow | null>(null);
+  const [conversationKey, setConversationKey] = useState<CryptoKey | null>(null);
+  const [keyVersion, setKeyVersion] = useState(1);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [presence, setPresence] = useState<Record<string, boolean>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const messageEndRef = useRef<HTMLDivElement>(null);
+
+  const selectedConversation = conversations.find(item => item.id === selectedId) || null;
+  const currentMembers = selectedId ? (membersByConversation[selectedId] || []) : [];
+  const memberDirectory = useMemo(() => new Map(directory.map(item => [item.user_id, item])), [directory]);
+  const activeMemberIds = currentMembers.filter(item => !item.removed_at).map(item => item.user_id);
+  const canManageMembers = !!selectedConversation && selectedConversation.created_by === user?.id;
+
+  const loadDirectory = useCallback(async () => {
+    const { data, error } = await db.rpc('staff_chat_directory');
+    if (error) throw error;
+    setDirectory((data || []) as StaffMember[]);
+  }, []);
+
+  const registerDevice = useCallback(async () => {
+    if (!user) return null;
+    const localIdentity = await getOrCreateStaffChatDevice(user.id);
+    const { data, error } = await db
+      .from('staff_chat_devices')
+      .upsert({
+        user_id: user.id,
+        device_key_id: localIdentity.deviceKeyId,
+        device_label: localIdentity.deviceLabel,
+        public_key_jwk: localIdentity.publicKeyJwk,
+        last_seen_at: new Date().toISOString(),
+        revoked_at: null,
+      }, { onConflict: 'user_id,device_key_id' })
+      .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
+      .single();
+    if (error) throw error;
+    setIdentity(localIdentity);
+    setDeviceRow(data as DeviceRow);
+    return { identity: localIdentity, row: data as DeviceRow };
+  }, [user]);
+
+  const loadConversations = useCallback(async () => {
+    if (!user) return;
+    const { data: memberships, error: membershipError } = await db
+      .from('staff_chat_members')
+      .select('conversation_id,user_id,role,removed_at')
+      .eq('user_id', user.id)
+      .is('removed_at', null);
+    if (membershipError) throw membershipError;
+    const ids = (memberships || []).map((row: ConversationMember) => row.conversation_id);
+    if (!ids.length) {
+      setConversations([]);
+      setMembersByConversation({});
+      setSelectedId(null);
+      return;
+    }
+    const [{ data: convs, error: convError }, { data: members, error: membersError }] = await Promise.all([
+      db.from('staff_chat_conversations').select('*').in('id', ids).order('last_message_at', { ascending: false }),
+      db.from('staff_chat_members').select('conversation_id,user_id,role,removed_at').in('conversation_id', ids).is('removed_at', null),
+    ]);
+    if (convError) throw convError;
+    if (membersError) throw membersError;
+    setConversations((convs || []) as Conversation[]);
+    const grouped: Record<string, ConversationMember[]> = {};
+    (members || []).forEach((member: ConversationMember) => {
+      grouped[member.conversation_id] = [...(grouped[member.conversation_id] || []), member];
+    });
+    setMembersByConversation(grouped);
+    setSelectedId(current => current && ids.includes(current) ? current : (convs?.[0]?.id || null));
+  }, [user]);
+
+  const loadPresence = useCallback(async () => {
+    const { data } = await db.from('admin_presence').select('user_id,is_online,last_seen');
+    const next: Record<string, boolean> = {};
+    (data || []).forEach((row: any) => {
+      next[row.user_id] = !!row.is_online && Date.now() - new Date(row.last_seen).getTime() < 75000;
+    });
+    setPresence(next);
+  }, []);
+
+  const getKeyForVersion = useCallback(async (
+    conversationId: string,
+    version: number,
+    localIdentity = identity,
+    localDevice = deviceRow
+  ) => {
+    if (!localIdentity || !localDevice) throw new Error('This device has not registered its encryption key yet.');
+    const cached = await getCachedStaffChatConversationKey(conversationId, version);
+    if (cached) return cached;
+    const { data, error } = await db
+      .from('staff_chat_key_envelopes')
+      .select('wrapped_key,iv,salt,sender_public_key_jwk')
+      .eq('conversation_id', conversationId)
+      .eq('device_id', localDevice.id)
+      .eq('key_version', version)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('This device does not have the encryption key for this conversation. Ask the conversation owner to rotate the keys.');
+    const key = await unwrapStaffChatConversationKey(data, localIdentity, conversationId, version);
+    await cacheStaffChatConversationKey(conversationId, version, key);
+    return key;
+  }, [identity, deviceRow]);
+
+  const rotateConversationKey = useCallback(async (
+    conversationId: string,
+    memberIds: string[],
+    version: number
+  ) => {
+    if (!identity || !user) throw new Error('Encryption identity is not ready.');
+    const { data: devices, error: devicesError } = await db
+      .from('staff_chat_devices')
+      .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
+      .in('user_id', memberIds)
+      .is('revoked_at', null);
+    if (devicesError) throw devicesError;
+    const available = new Set((devices || []).map((device: DeviceRow) => device.user_id));
+    const missing = memberIds.filter(id => !available.has(id));
+    if (missing.length) {
+      const names = missing.map(id => displayName(memberDirectory.get(id))).join(', ');
+      throw new Error(`These staff members must open Staff Communications once to register this device: ${names}`);
+    }
+    const { raw, key } = await createStaffChatConversationKey();
+    const envelopes = await Promise.all((devices as DeviceRow[]).map(async device => {
+      const envelope = await wrapStaffChatConversationKey(
+        raw, identity, device.public_key_jwk, conversationId, version, device.device_key_id
+      );
+      return {
+        conversation_id: conversationId,
+        device_id: device.id,
+        key_version: version,
+        wrapped_key: envelope.wrapped_key,
+        iv: envelope.iv,
+        salt: envelope.salt,
+        sender_public_key_jwk: envelope.sender_public_key_jwk,
+        created_by: user.id,
+      };
+    }));
+    const { error: insertError } = await db.from('staff_chat_key_envelopes').insert(envelopes);
+    if (insertError) throw insertError;
+    await cacheStaffChatConversationKey(conversationId, version, key);
+    if (conversationId === selectedId) {
+      setConversationKey(key);
+      setKeyVersion(version);
+    }
+    return key;
+  }, [identity, user, memberDirectory, selectedId]);
+
+  const loadMessages = useCallback(async (conversationId: string) => {
+    if (!identity || !deviceRow) return;
+    const { data, error } = await db
+      .from('staff_chat_messages')
+      .select('*')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .limit(250);
+    if (error) throw error;
+    const rows = (data || []) as Omit<ChatMessage, 'plaintext'>[];
+    const versions = [...new Set(rows.map(row => row.key_version))];
+    const keys = new Map<number, CryptoKey>();
+    for (const version of versions) {
+      keys.set(version, await getKeyForVersion(conversationId, version, identity, deviceRow));
+    }
+    const ids = rows.map(row => row.id);
+    const [attachmentsResult, reactionsResult] = ids.length ? await Promise.all([
+      db.from('staff_chat_attachments').select('*').in('message_id', ids),
+      db.from('staff_chat_reactions').select('message_id,user_id,emoji').in('message_id', ids),
+    ]) : [{ data: [], error: null }, { data: [], error: null }];
+    if (attachmentsResult.error) throw attachmentsResult.error;
+    if (reactionsResult.error) throw reactionsResult.error;
+    const attachmentMap: Record<string, ChatAttachment[]> = {};
+    (attachmentsResult.data || []).forEach((item: ChatAttachment) => {
+      attachmentMap[item.message_id] = [...(attachmentMap[item.message_id] || []), item];
+    });
+    const reactionMap: Record<string, ChatMessage['reactions']> = {};
+    (reactionsResult.data || []).forEach((item: any) => {
+      const existing = reactionMap[item.message_id] || [];
+      const match = existing.find(row => row.emoji === item.emoji);
+      if (match) {
+        match.count += 1;
+        match.mine = match.mine || item.user_id === user?.id;
+      } else {
+        existing.push({ emoji: item.emoji, count: 1, mine: item.user_id === user?.id });
+      }
+      reactionMap[item.message_id] = existing;
+    });
+    const decrypted: ChatMessage[] = await Promise.all(rows.map(async row => ({
+      ...row,
+      plaintext: row.deleted_at
+        ? 'This message was deleted'
+        : await decryptStaffChatText(keys.get(row.key_version)!, row.ciphertext, row.iv),
+      attachments: attachmentMap[row.id] || [],
+      reactions: reactionMap[row.id] || [],
+    })));
+    setMessages(decrypted);
+    const unread = rows.filter(row => row.sender_id !== user?.id);
+    if (unread.length && user) {
+      await db.from('staff_chat_read_receipts').upsert(
+        unread.map(row => ({ message_id: row.id, user_id: user.id, read_at: new Date().toISOString() })),
+        { onConflict: 'message_id,user_id' }
+      );
+    }
+  }, [identity, deviceRow, getKeyForVersion, user]);
+
+  const loadTyping = useCallback(async (conversationId: string) => {
+    const cutoff = new Date(Date.now() - 10000).toISOString();
+    const { data } = await db.from('staff_chat_typing').select('user_id,is_typing,updated_at')
+      .eq('conversation_id', conversationId).eq('is_typing', true).gt('updated_at', cutoff);
+    setTypingUsers((data || []).map((row: TypingRow) => row.user_id).filter((id: string) => id !== user?.id));
+  }, [user]);
+
+  const initialize = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    try {
+      await registerDevice();
+      await loadDirectory();
+      await loadConversations();
+      await loadPresence();
+    } catch (error: any) {
+      toast({ title: 'Staff Communications unavailable', description: error?.message || 'Could not initialize secure chat.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [user, registerDevice, loadDirectory, loadConversations, loadPresence]);
+
+  useEffect(() => {
+    if (open && user) void initialize();
+  }, [open, user, initialize]);
+
+  useEffect(() => {
+    if (!selectedId || !identity || !deviceRow) {
+      setMessages([]);
+      setConversationKey(null);
+      return;
+    }
+    let active = true;
+    const load = async () => {
+      try {
+        const { data: envelope } = await db.from('staff_chat_key_envelopes')
+          .select('key_version').eq('conversation_id', selectedId).eq('device_id', deviceRow.id)
+          .order('key_version', { ascending: false }).limit(1).maybeSingle();
+        if (!envelope) {
+          setConversationKey(null);
+          setMessages([]);
+          return;
+        }
+        const key = await getKeyForVersion(selectedId, envelope.key_version, identity, deviceRow);
+        if (!active) return;
+        setConversationKey(key);
+        setKeyVersion(envelope.key_version);
+        await loadMessages(selectedId);
+        await loadTyping(selectedId);
+      } catch (error: any) {
+        toast({ title: 'Unable to unlock conversation', description: error?.message || 'The encryption key is not available on this device.', variant: 'destructive' });
+        setConversationKey(null);
+      }
+    };
+    void load();
+    const channel = supabase.channel(`staff-chat-${selectedId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_typing', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadTyping(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_reactions' }, () => { if (active) void loadMessages(selectedId); })
+      .subscribe();
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping]);
+
+  useEffect(() => {
+    messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages.length, selectedId]);
+
+  const sendTyping = async (typing: boolean) => {
+    if (!selectedId || !user) return;
+    await db.from('staff_chat_typing').upsert({
+      conversation_id: selectedId, user_id: user.id, is_typing: typing, updated_at: new Date().toISOString()
+    }, { onConflict: 'conversation_id,user_id' });
+  };
+
+  const handleMessageChange = (value: string) => {
+    setNewMessage(value);
+    if (!selectedId) return;
+    void sendTyping(true);
+    if (typingTimer.current) clearTimeout(typingTimer.current);
+    typingTimer.current = setTimeout(() => { void sendTyping(false); }, 1800);
+  };
+
+  const sendTextMessage = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!newMessage.trim() || !selectedId || !conversationKey || !user) return;
+    const content = newMessage.trim();
+    setNewMessage('');
+    setReplyTo(null);
+    setSending(true);
+    void sendTyping(false);
+    try {
+      const encrypted = await encryptStaffChatText(conversationKey, content);
+      const { error } = await db.from('staff_chat_messages').insert({
+        conversation_id: selectedId,
+        sender_id: user.id,
+        ciphertext: encrypted.ciphertext,
+        iv: encrypted.iv,
+        key_version: keyVersion,
+        message_type: 'text',
+        reply_to_id: replyTo?.id || null,
+      });
+      if (error) throw error;
+      await loadMessages(selectedId);
+      await loadConversations();
+    } catch (error: any) {
+      setNewMessage(content);
+      toast({ title: 'Message not sent', description: error?.message || 'Please try again.', variant: 'destructive' });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const sendAttachment = async (file?: File) => {
+    if (!file || !selectedId || !conversationKey || !user) return;
+    if (file.size > MAX_ATTACHMENT_BYTES) {
+      toast({ title: 'File too large', description: 'Encrypted attachments are limited to 20 MB.', variant: 'destructive' });
+      return;
+    }
+    setSending(true);
+    try {
+      const encryptedFile = await encryptStaffChatFile(conversationKey, file);
+      const messageId = crypto.randomUUID();
+      const messageText = await encryptStaffChatText(conversationKey, file.name);
+      const messageType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : 'file';
+      const { error: messageError } = await db.from('staff_chat_messages').insert({
+        id: messageId, conversation_id: selectedId, sender_id: user.id,
+        ciphertext: messageText.ciphertext, iv: messageText.iv, key_version: keyVersion, message_type: messageType,
+      });
+      if (messageError) throw messageError;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'attachment';
+      const storagePath = `${selectedId}/${messageId}/${safeName}.enc`;
+      const { error: uploadError } = await supabase.storage.from('staff-chat-attachments').upload(storagePath, encryptedFile.encryptedBlob, {
+        contentType: 'application/octet-stream', upsert: false,
+      });
+      if (uploadError) throw uploadError;
+      const { error: metadataError } = await db.from('staff_chat_attachments').insert({
+        message_id: messageId, conversation_id: selectedId, storage_path: storagePath,
+        file_name: file.name, mime_type: file.type || 'application/octet-stream',
+        size_bytes: file.size, iv: encryptedFile.iv,
+      });
+      if (metadataError) throw metadataError;
+      await loadMessages(selectedId);
+      await loadConversations();
+    } catch (error: any) {
+      toast({ title: 'Attachment not sent', description: error?.message || 'Please try again.', variant: 'destructive' });
+    } finally {
+      setSending(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const downloadAttachment = async (attachment: ChatAttachment) => {
+    if (!conversationKey) return;
+    try {
+      const { data, error } = await supabase.storage.from('staff-chat-attachments').download(attachment.storage_path);
+      if (error || !data) throw error || new Error('Attachment could not be downloaded.');
+      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type);
+      const url = URL.createObjectURL(decrypted);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = attachment.file_name;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch (error: any) {
+      toast({ title: 'Could not open attachment', description: error?.message || 'The file may belong to an older encryption key.', variant: 'destructive' });
+    }
+  };
+
+  const createConversation = async () => {
+    if (!user || !selectedPeople.length) return;
+    const participantIds = [...new Set([user.id, ...selectedPeople])];
+    const { data: devices, error: deviceError } = await db.from('staff_chat_devices')
+      .select('id,user_id,device_key_id,public_key_jwk,revoked_at')
+      .in('user_id', participantIds).is('revoked_at', null);
+    if (deviceError) {
+      toast({ title: 'Could not verify staff devices', description: deviceError.message, variant: 'destructive' });
+      return;
+    }
+    const registered = new Set((devices || []).map((device: DeviceRow) => device.user_id));
+    const missing = participantIds.filter(id => !registered.has(id));
+    if (missing.length) {
+      toast({ title: 'Device registration required', description: missing.map(id => displayName(memberDirectory.get(id))).join(', ') + ' must open Staff Communications once before joining an encrypted conversation.', variant: 'destructive' });
+      return;
+    }
+    try {
+      const kind = participantIds.length > 2 ? 'group' : 'direct';
+      const title = kind === 'group' ? conversationTitle.trim() || 'Staff group' : null;
+      const { data: conversation, error } = await db.from('staff_chat_conversations')
+        .insert({ kind, title, created_by: user.id }).select('*').single();
+      if (error) throw error;
+      const { error: ownerError } = await db.from('staff_chat_members').insert({
+        conversation_id: conversation.id, user_id: user.id, role: 'owner', added_by: user.id,
+      });
+      if (ownerError) throw ownerError;
+      for (const targetId of selectedPeople) {
+        const { error: inviteError } = await db.from('staff_chat_members').insert({
+          conversation_id: conversation.id, user_id: targetId, role: 'member', added_by: user.id,
+        });
+        if (inviteError) throw inviteError;
+      }
+      await rotateConversationKey(conversation.id, participantIds, 1);
+      setShowNewConversation(false);
+      setSelectedPeople([]);
+      setConversationTitle('');
+      await loadConversations();
+      setSelectedId(conversation.id);
+      toast({ title: 'Secure conversation created', description: 'Messages and files are encrypted on this device before upload.' });
+    } catch (error: any) {
+      toast({ title: 'Could not create conversation', description: error?.message || 'Please try again.', variant: 'destructive' });
+    }
+  };
+
+  const addPeople = async () => {
+    if (!selectedId || !user || !selectedPeople.length || !canManageMembers) return;
+    try {
+      for (const targetId of selectedPeople) {
+        const { error } = await db.from('staff_chat_members').insert({
+          conversation_id: selectedId, user_id: targetId, role: 'member', added_by: user.id,
+        });
+        if (error && !String(error.message).includes('duplicate')) throw error;
+      }
+      const nextIds = [...new Set([...activeMemberIds, ...selectedPeople])];
+      const nextVersion = keyVersion + 1;
+      await rotateConversationKey(selectedId, nextIds, nextVersion);
+      await loadConversations();
+      setSelectedPeople([]);
+      setShowMembers(false);
+      toast({ title: 'Members added', description: 'The conversation key was rotated. New members cannot decrypt earlier messages.' });
+    } catch (error: any) {
+      toast({ title: 'Could not add members', description: error?.message || 'Please try again.', variant: 'destructive' });
+    }
+  };
+
+  const removeMember = async (memberId: string) => {
+    if (!selectedId || !user || !canManageMembers || memberId === user.id) return;
+    try {
+      const { error } = await db.from('staff_chat_members')
+        .update({ removed_at: new Date().toISOString() })
+        .eq('conversation_id', selectedId).eq('user_id', memberId);
+      if (error) throw error;
+      const nextIds = activeMemberIds.filter(id => id !== memberId);
+      const nextVersion = keyVersion + 1;
+      await rotateConversationKey(selectedId, nextIds, nextVersion);
+      await loadConversations();
+      toast({ title: 'Staff member removed', description: 'The conversation key was rotated to protect future messages.' });
+    } catch (error: any) {
+      toast({ title: 'Could not remove member', description: error?.message || 'Please try again.', variant: 'destructive' });
+    }
+  };
+
+  const reactToMessage = async (messageId: string, emoji: string) => {
+    if (!user) return;
+    const { error } = await db.from('staff_chat_reactions').upsert(
+      { message_id: messageId, user_id: user.id, emoji },
+      { onConflict: 'message_id,user_id,emoji' }
+    );
+    if (error) toast({ title: 'Reaction not saved', description: error.message, variant: 'destructive' });
+    else if (selectedId) await loadMessages(selectedId);
+  };
+
+  const deleteMessage = async (message: ChatMessage) => {
+    if (!user || message.sender_id !== user.id) return;
+    const { error } = await db.from('staff_chat_messages')
+      .update({ deleted_at: new Date().toISOString() })
+      .eq('id', message.id);
+    if (error) toast({ title: 'Could not delete message', description: error.message, variant: 'destructive' });
+    else if (selectedId) await loadMessages(selectedId);
+  };
+
+  const rekeyConversation = async () => {
+    if (!selectedId || !user || !canManageMembers) return;
+    try {
+      const { data: members, error } = await db.from('staff_chat_members').select('user_id')
+        .eq('conversation_id', selectedId).is('removed_at', null);
+      if (error) throw error;
+      await rotateConversationKey(selectedId, (members || []).map((row: any) => row.user_id), keyVersion + 1);
+      toast({ title: 'Encryption keys rotated', description: 'All active devices received a fresh conversation key.' });
+    } catch (error: any) {
+      toast({ title: 'Could not rotate keys', description: error?.message || 'Please try again.', variant: 'destructive' });
+    }
+  };
+
+  const filteredMessages = messages.filter(message => !search.trim() || message.plaintext.toLowerCase().includes(search.toLowerCase()));
+  const conversationLabel = (conversation: Conversation) => {
+    if (conversation.kind === 'group') return conversation.title || 'Staff group';
+    const otherId = (membersByConversation[conversation.id] || []).find(member => member.user_id !== user?.id)?.user_id;
+    return displayName(memberDirectory.get(otherId || ''));
+  };
+
+  return (
+    <>
+      <Card className="bg-slate-900 border-slate-700 text-white">
+        <CardHeader className="border-b border-slate-700 py-3">
+          <CardTitle className="flex items-center justify-between gap-3 text-white text-base">
+            <span className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Staff Communications</span>
+            <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15">Private workspace</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex -space-x-2">
+              {directory.slice(0, 4).map(person => (
+                <Avatar key={person.user_id} className="h-8 w-8 border-2 border-slate-900">
+                  <AvatarImage src={person.profile_picture_url || ''} />
+                  <AvatarFallback className="bg-slate-700 text-xs">{initials(person)}</AvatarFallback>
+                </Avatar>
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">Team messaging and files</p>
+              <p className="text-xs text-slate-400">{Object.values(presence).filter(Boolean).length} staff online · encrypted messages</p>
+            </div>
+          </div>
+          <Button className="mt-4 w-full bg-primary text-primary-foreground" onClick={() => setOpen(true)}>
+            Open communications <MessageSquare className="ml-2 h-4 w-4" />
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex h-[92dvh] w-[98vw] max-w-7xl flex-col gap-0 overflow-hidden border-slate-700 bg-slate-950 p-0 text-white">
+          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-slate-800 px-4 py-3 pr-12">
+            <div>
+              <DialogTitle className="flex items-center gap-2 text-base text-white">
+                <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
+                <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"><LockKeyhole className="mr-1 h-3 w-3" /> Encrypted</Badge>
+              </DialogTitle>
+              <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+          </DialogHeader>
+
+          {loading ? (
+            <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
+          ) : (
+            <div className="flex min-h-0 flex-1">
+              <aside className="flex w-[280px] shrink-0 flex-col border-r border-slate-800 bg-slate-900/70 max-sm:w-[42%]">
+                <div className="flex items-center justify-between border-b border-slate-800 p-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Conversations</span>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-300 hover:bg-slate-800" onClick={() => setShowNewConversation(true)} title="New conversation"><Plus className="h-4 w-4" /></Button>
+                </div>
+                <ScrollArea className="min-h-0 flex-1">
+                  {conversations.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-slate-500">No conversations yet. Start a direct message or create a group.</div>
+                  ) : conversations.map(conversation => (
+                    <button key={conversation.id} onClick={() => { setSelectedId(conversation.id); setSearch(''); }}
+                      className={`flex w-full items-center gap-3 border-b border-slate-800/70 px-3 py-3 text-left transition-colors ${selectedId === conversation.id ? 'bg-primary/15' : 'hover:bg-slate-800/70'}`}>
+                      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200">
+                        {conversation.kind === 'group' ? <Users className="h-4 w-4" /> : <Avatar className="h-10 w-10"><AvatarImage src={memberDirectory.get((membersByConversation[conversation.id] || []).find(m => m.user_id !== user?.id)?.user_id || '')?.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-xs">{initials(memberDirectory.get((membersByConversation[conversation.id] || []).find(m => m.user_id !== user?.id)?.user_id || ''))}</AvatarFallback></Avatar>}
+                      </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-slate-100">{conversationLabel(conversation)}</span>
+                        <span className="block truncate text-[11px] text-slate-500">{conversation.kind === 'group' ? `${(membersByConversation[conversation.id] || []).length} members` : 'Direct message'}</span>
+                      </span>
+                      {presence[(membersByConversation[conversation.id] || []).find(m => m.user_id !== user?.id)?.user_id || ''] && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
+                    </button>
+                  ))}
+                </ScrollArea>
+                <div className="border-t border-slate-800 p-3">
+                  <div className="mb-2 flex items-center justify-between"><span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Staff online</span><span className="text-[10px] text-emerald-400">{Object.values(presence).filter(Boolean).length} online</span></div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {directory.filter(person => presence[person.user_id]).slice(0, 8).map(person => (
+                      <Avatar key={person.user_id} className="h-7 w-7 border border-slate-700" title={displayName(person)}>
+                        <AvatarImage src={person.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[9px]">{initials(person)}</AvatarFallback>
+                      </Avatar>
+                    ))}
+                  </div>
+                </div>
+              </aside>
+
+              <main className="flex min-w-0 flex-1 flex-col bg-slate-950">
+                {selectedConversation ? (
+                  <>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-sm font-semibold">{conversationLabel(selectedConversation)}</h3>
+                        <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
+                      {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
+                      <div className="relative w-36 max-sm:w-full"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-8 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
+                    </div>
+
+                    <ScrollArea className="min-h-0 flex-1 px-3 py-4 sm:px-5">
+                      {!conversationKey ? (
+                        <div className="mx-auto mt-10 max-w-md rounded-xl border border-amber-500/30 bg-amber-500/5 p-5 text-center">
+                          <LockKeyhole className="mx-auto mb-3 h-7 w-7 text-amber-300" />
+                          <p className="text-sm font-semibold text-amber-100">Conversation key unavailable</p>
+                          <p className="mt-2 text-xs leading-5 text-slate-400">This device has not received a key for this conversation. Ask the owner to rotate the conversation keys from a device that already has access.</p>
+                        </div>
+                      ) : filteredMessages.length === 0 ? (
+                        <div className="flex h-full min-h-[220px] items-center justify-center text-center">
+                          <div><ShieldCheck className="mx-auto mb-3 h-9 w-9 text-emerald-400" /><p className="text-sm font-medium text-slate-200">Your conversation is private</p><p className="mt-1 text-xs text-slate-500">Messages are encrypted on your device before being stored.</p></div>
+                        </div>
+                      ) : (
+                        <div className="mx-auto flex max-w-4xl flex-col gap-4">
+                          {filteredMessages.map(message => {
+                            const own = message.sender_id === user?.id;
+                            const sender = memberDirectory.get(message.sender_id);
+                            return (
+                              <div key={message.id} className={`group flex gap-2.5 ${own ? 'flex-row-reverse' : ''}`}>
+                                {!own && <Avatar className="mt-1 h-8 w-8 shrink-0"><AvatarImage src={sender?.profile_picture_url || ''} /><AvatarFallback className="bg-slate-800 text-[10px]">{initials(sender)}</AvatarFallback></Avatar>}
+                                <div className={`flex max-w-[82%] flex-col ${own ? 'items-end' : 'items-start'}`}>
+                                  <div className={`mb-1 flex items-center gap-2 text-[10px] text-slate-500 ${own ? 'flex-row-reverse' : ''}`}>
+                                    <span className="font-medium text-slate-300">{own ? 'You' : displayName(sender)}</span>
+                                    <span>{format(new Date(message.created_at), 'MMM d, h:mm a')}</span>
+                                    {message.edited_at && <span>edited</span>}
+                                  </div>
+                                  <div className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${own ? 'rounded-tr-sm bg-primary text-primary-foreground' : 'rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100'}`}>
+                                    <p className="whitespace-pre-wrap break-words">{message.plaintext}</p>
+                                    {(message.attachments || []).map(attachment => (
+                                      <button key={attachment.id} onClick={() => void downloadAttachment(attachment)} className="mt-2 flex max-w-full items-center gap-2 rounded-lg border border-white/15 bg-black/10 px-3 py-2 text-left">
+                                        {attachment.mime_type.startsWith('image/') ? <ImageIcon className="h-4 w-4 shrink-0" /> : <FileText className="h-4 w-4 shrink-0" />}
+                                        <span className="min-w-0"><span className="block truncate text-xs font-medium">{attachment.file_name}</span><span className="block text-[10px] opacity-70">{bytesLabel(attachment.size_bytes)} · encrypted</span></span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="mt-1 flex items-center gap-1 opacity-70 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+                                    {(message.reactions || []).map(reaction => <button key={reaction.emoji} onClick={() => void reactToMessage(message.id, reaction.emoji)} className={`rounded-full border px-2 py-0.5 text-[10px] ${reaction.mine ? 'border-primary/50 bg-primary/20' : 'border-slate-700 bg-slate-900'}`}>{reaction.emoji} {reaction.count}</button>)}
+                                    {COMMON_REACTIONS.slice(0, 2).map(emoji => <button key={emoji} onClick={() => void reactToMessage(message.id, emoji)} className="rounded-full border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px]">{emoji}</button>)}
+                                    <button onClick={() => setReplyTo(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Reply"><Reply className="h-3 w-3" /></button>
+                                    {own && !message.deleted_at && <button onClick={() => void deleteMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-red-300" title="Delete message"><Trash2 className="h-3 w-3" /></button>}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                          <div ref={messageEndRef} />
+                        </div>
+                      )}
+                    </ScrollArea>
+
+                    <div className="shrink-0 border-t border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+                      {typingUsers.length > 0 && <p className="mb-2 text-[11px] text-emerald-300">{typingUsers.map(id => displayName(memberDirectory.get(id))).join(', ')} typing…</p>}
+                      {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
+                      <form onSubmit={sendTextMessage} className="flex items-end gap-2">
+                        <input ref={fileInputRef} type="file" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
+                        <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
+                        <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
+                        <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
+                      </form>
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> End-to-end encrypted message and file content · private membership-based access</p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                    <MessageSquare className="mb-4 h-12 w-12 text-slate-700" /><h3 className="text-base font-semibold">Your staff workspace</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Select a conversation or create a private direct message or group chat.</p>
+                    <Button className="mt-4" onClick={() => setShowNewConversation(true)}><Plus className="mr-2 h-4 w-4" /> New conversation</Button>
+                  </div>
+                )}
+              </main>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showNewConversation} onOpenChange={setShowNewConversation}>
+        <DialogContent className="max-w-lg border-slate-700 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="text-white">Start a secure conversation</DialogTitle></DialogHeader>
+          <p className="text-xs text-slate-400">Select one staff member for a direct message or multiple members for a group. Each member must have opened Staff Communications once to register an encryption device.</p>
+          <Input value={conversationTitle} onChange={e => setConversationTitle(e.target.value)} placeholder="Group name (optional)" className="border-slate-700 bg-slate-950 text-white" />
+          <ScrollArea className="h-64 rounded-lg border border-slate-800">
+            <div className="divide-y divide-slate-800">
+              {directory.filter(person => person.user_id !== user?.id).map(person => (
+                <label key={person.user_id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-800">
+                  <input type="checkbox" checked={selectedPeople.includes(person.user_id)} onChange={e => setSelectedPeople(current => e.target.checked ? [...current, person.user_id] : current.filter(id => id !== person.user_id))} />
+                  <Avatar className="h-8 w-8"><AvatarImage src={person.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[10px]">{initials(person)}</AvatarFallback></Avatar>
+                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replaceAll('_', ' ')}</span></span>
+                  {presence[person.user_id] && <Badge className="bg-emerald-500/15 text-emerald-300">Online</Badge>}
+                </label>
+              ))}
+            </div>
+          </ScrollArea>
+          <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowNewConversation(false)}>Cancel</Button><Button onClick={() => void createConversation()} disabled={!selectedPeople.length}>Create encrypted chat</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showMembers} onOpenChange={setShowMembers}>
+        <DialogContent className="max-w-md border-slate-700 bg-slate-900 text-white">
+          <DialogHeader><DialogTitle className="text-white">Conversation members</DialogTitle></DialogHeader>
+          <div className="space-y-2">
+            {currentMembers.map(member => {
+              const person = memberDirectory.get(member.user_id);
+              return <div key={member.user_id} className="flex items-center gap-3 rounded-lg border border-slate-800 p-2.5">
+                <Avatar className="h-8 w-8"><AvatarImage src={person?.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[10px]">{initials(person)}</AvatarFallback></Avatar>
+                <span className="min-w-0 flex-1"><span className="block text-sm">{member.user_id === user?.id ? 'You' : displayName(person)}</span><span className="text-[10px] capitalize text-slate-500">{member.role}</span></span>
+                {canManageMembers && member.user_id !== user?.id && <Button variant="ghost" size="icon" className="h-8 w-8 text-red-300" onClick={() => void removeMember(member.user_id)} title="Remove member"><X className="h-4 w-4" /></Button>}
+              </div>;
+            })}
+          </div>
+          {canManageMembers && <Button className="w-full" onClick={() => { setShowMembers(false); setShowNewConversation(false); setSelectedPeople([]); setShowMembers(true); }} disabled><UserPlus className="mr-2 h-4 w-4" />Manage members</Button>}
+          <p className="text-[10px] leading-4 text-slate-500">The conversation owner can rotate keys and remove members. Removed members cannot read new messages after key rotation.</p>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+};
+
+export default StaffCommunicationsWorkspace;
