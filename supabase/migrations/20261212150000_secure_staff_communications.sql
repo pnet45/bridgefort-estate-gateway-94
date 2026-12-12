@@ -139,7 +139,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+    AND public.admin_has_permission('admin:staff_chat')
     AND EXISTS (
     SELECT 1 FROM public.staff_chat_members m
     WHERE m.conversation_id = _conversation_id
@@ -154,7 +154,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+    AND public.admin_has_permission('admin:staff_chat')
     AND EXISTS (
     SELECT 1 FROM public.staff_chat_conversations c
     WHERE c.id = _conversation_id AND c.created_by = (SELECT auth.uid())
@@ -167,7 +167,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+    AND public.admin_has_permission('admin:staff_chat')
     AND EXISTS (
       SELECT 1 FROM public.staff_chat_members m
       WHERE m.conversation_id = _conversation_id
@@ -192,7 +192,7 @@ LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
   SELECT (SELECT auth.uid()) IS NOT NULL
-    AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+    AND public.admin_has_permission('admin:staff_chat')
     AND EXISTS (
     SELECT 1
     FROM public.staff_chat_members mine
@@ -247,7 +247,7 @@ CREATE POLICY staff_chat_conversations_select ON public.staff_chat_conversations
 FOR SELECT TO authenticated USING (private.staff_chat_is_member(id));
 CREATE POLICY staff_chat_conversations_insert ON public.staff_chat_conversations
 FOR INSERT TO authenticated WITH CHECK (
-  created_by = (SELECT auth.uid()) AND public.admin_has_permission('admin:staff_chat', (SELECT auth.uid()))
+  created_by = (SELECT auth.uid()) AND public.admin_has_permission('admin:staff_chat')
 );
 CREATE POLICY staff_chat_conversations_update ON public.staff_chat_conversations
 FOR UPDATE TO authenticated USING (private.staff_chat_is_creator(id))
