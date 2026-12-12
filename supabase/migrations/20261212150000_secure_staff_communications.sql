@@ -1,5 +1,5 @@
 -- Bridgefort Staff Communications: private, membership-scoped, ciphertext-only messaging foundation.
--- Existing admin_chat_messages are retained as a read-only legacy archive for Global Admins.
+-- Legacy plaintext chat access is retained until the secure workspace is enabled.
 
 CREATE SCHEMA IF NOT EXISTS private;
 REVOKE ALL ON SCHEMA private FROM PUBLIC, anon;
@@ -418,17 +418,6 @@ FOR DELETE TO authenticated USING (
   bucket_id = 'staff-chat-attachments'
   AND private.staff_chat_is_member(((storage.foldername(name))[1])::uuid)
 );
-
--- Preserve old group-chat history, but stop exposing plaintext messages to ordinary staff.
-DROP POLICY IF EXISTS "Admins can manage chat messages" ON public.admin_chat_messages;
-DROP POLICY IF EXISTS super_admin_all_delete ON public.admin_chat_messages;
-DROP POLICY IF EXISTS super_admin_all_insert ON public.admin_chat_messages;
-DROP POLICY IF EXISTS super_admin_all_select ON public.admin_chat_messages;
-DROP POLICY IF EXISTS super_admin_all_update ON public.admin_chat_messages;
-REVOKE INSERT, UPDATE, DELETE ON public.admin_chat_messages FROM authenticated;
-GRANT SELECT ON public.admin_chat_messages TO authenticated;
-CREATE POLICY legacy_admin_chat_global_admin_read ON public.admin_chat_messages
-FOR SELECT TO authenticated USING (public.is_super_admin());
 
 -- Publish membership-scoped tables for realtime updates.
 DO $$
