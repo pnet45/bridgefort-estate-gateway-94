@@ -50,7 +50,7 @@ GRANT EXECUTE ON FUNCTION public.is_it_support_admin(uuid) TO authenticated;
 
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_ticket_messages ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.support_tickets, public.support_ticket_messages FROM anon;
+REVOKE ALL ON public.support_tickets, public.support_ticket_messages FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.support_tickets TO authenticated;
 REVOKE INSERT, UPDATE ON public.support_tickets FROM authenticated;
 GRANT INSERT (requester_id, subject, category, description, priority) ON public.support_tickets TO authenticated;
