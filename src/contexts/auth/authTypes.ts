@@ -8,6 +8,8 @@ export interface UserProfile {
   email?: string;
   avatar_url?: string;
   profile_picture_url?: string;
+  department?: string;
+  department_name?: string;
   updated_at?: string;
   phone_number?: string;
   address?: string;

@@ -247,3 +247,70 @@
   background: #5b2a86 !important;
   border-color: #8b5cf6 !important;
 }
+
+
+/* Final dark-mode admin navigation contrast: keep every inactive label and
+   icon true white, not slate grey, across desktop and mobile drawers. */
+.admin-theme-dark .admin-console-nav [role="tab"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+  cursor: pointer;
+}
+.admin-theme-dark .admin-console-nav [role="tab"] > span,
+.admin-theme-dark .admin-console-nav [role="tab"] > svg {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+.admin-theme-dark .admin-console-nav [role="tab"] > svg {
+  stroke: currentColor !important;
+}
+.admin-theme-dark .admin-console-nav [role="tab"]:focus-visible {
+  outline: 2px solid #fbbf24 !important;
+  outline-offset: 2px;
+}
+.admin-theme .admin-console-nav [role="tab"] {
+  cursor: pointer;
+  min-height: 2.5rem;
+}
+
+
+/* Admin Console dark theme tokens: keep shadcn semantic text and surfaces
+   readable inside the console, including nested cards, forms and dialogs. */
+.admin-theme-dark {
+  --background: 240 10% 10%;
+  --foreground: 220 20% 96%;
+  --card: 232 12% 16%;
+  --card-foreground: 220 20% 96%;
+  --popover: 232 12% 16%;
+  --popover-foreground: 220 20% 96%;
+  --muted: 230 10% 22%;
+  --muted-foreground: 220 12% 76%;
+  --border: 220 10% 29%;
+  --input: 220 10% 29%;
+}
+.admin-theme-dark .text-foreground,
+.admin-theme-dark [class~="text-foreground"] { color: #f4f6fb !important; }
+.admin-theme-dark .text-muted-foreground,
+.admin-theme-dark [class~="text-muted-foreground"] { color: #c4cad6 !important; }
+.admin-theme-dark .text-slate-400,
+.admin-theme-dark .text-gray-400 { color: #c0c7d4 !important; }
+.admin-theme-dark .text-black { color: #f4f6fb !important; }
+.admin-theme-dark .admin-console-nav [role="tab"],
+.admin-theme-dark .admin-console-nav [role="tab"] span,
+.admin-theme-dark .admin-console-nav [role="tab"] svg {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme-dark .admin-console-nav [role="tab"] svg { stroke: #fff !important; }
+.admin-theme-dark [data-radix-popper-content-wrapper] {
+  color: #f4f6fb;
+}
+.admin-theme-dark [role="dialog"],
+.admin-theme-dark [role="menu"],
+.admin-theme-dark [role="listbox"] {
+  color: #f4f6fb;
+}
+.admin-theme-dark .admin-console-nav [role="tab"]:focus-visible {
+  outline: 2px solid #fbbf24 !important;
+  outline-offset: 2px;
+}
