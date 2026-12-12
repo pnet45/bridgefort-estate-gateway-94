@@ -143,6 +143,13 @@ const AdminConsole = () => {
       setAdminTheme('dark');
     }
     setAdminPreferencesLoadedFor(user.id);
+    return () => {
+      const root = document.documentElement;
+      root.style.removeProperty('--admin-accent-color');
+      delete root.dataset.adminDensity;
+      delete root.dataset.adminReducedMotion;
+      delete root.dataset.adminFontSize;
+    };
   }, [user?.id]);
   useEffect(() => {
     if (!user?.id || adminPreferencesLoadedFor !== user.id) return;
