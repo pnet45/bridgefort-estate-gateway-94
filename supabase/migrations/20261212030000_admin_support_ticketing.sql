@@ -35,22 +35,28 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE(public.is_global_admin(_user_id), false)
+  SELECT _user_id = auth.uid() AND (
+    COALESCE(public.is_global_admin(_user_id), false)
     OR EXISTS (
       SELECT 1 FROM public.user_roles ur
       WHERE ur.user_id = _user_id
         AND ur.role::text IN ('admin_it', 'admin_dir', 'super_admin', 'admin')
-    );
-$$;
+    )
+  );
+$;
 REVOKE ALL ON FUNCTION public.is_it_support_admin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_it_support_admin(uuid) TO authenticated;
 
 ALTER TABLE public.support_tickets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.support_ticket_messages ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.support_tickets, public.support_ticket_messages FROM anon;
-GRANT SELECT, INSERT ON public.support_tickets TO authenticated;
-GRANT UPDATE ON public.support_tickets TO authenticated;
-GRANT SELECT, INSERT ON public.support_ticket_messages TO authenticated;
+GRANT SELECT ON public.support_tickets TO authenticated;
+REVOKE INSERT, UPDATE ON public.support_tickets FROM authenticated;
+GRANT INSERT (requester_id, subject, category, description, priority) ON public.support_tickets TO authenticated;
+GRANT UPDATE (status, assigned_to, resolution_note) ON public.support_tickets TO authenticated;
+GRANT SELECT ON public.support_ticket_messages TO authenticated;
+REVOKE INSERT ON public.support_ticket_messages FROM authenticated;
+GRANT INSERT (ticket_id, author_id, body, is_internal) ON public.support_ticket_messages TO authenticated;
 
 DROP POLICY IF EXISTS support_tickets_read_own_or_it ON public.support_tickets;
 CREATE POLICY support_tickets_read_own_or_it ON public.support_tickets
