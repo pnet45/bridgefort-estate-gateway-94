@@ -16,6 +16,17 @@ DECLARE n integer;
 BEGIN
 END $;
 
+DO $
+BEGIN
+  IF has_table_privilege('anon', 'public.admin_chat_messages', 'SELECT')
+     OR has_table_privilege('anon', 'public.admin_chat_messages', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.admin_chat_messages', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.admin_chat_messages', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.admin_chat_messages', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: legacy plaintext chat retained broad table privileges';
+  END IF;
+END $;
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
 
