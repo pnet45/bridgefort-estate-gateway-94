@@ -19,14 +19,19 @@ const normalizeKycDocumentPath = (value: string | undefined, userId: string): st
   if (!value) return null;
   let candidate = value.trim();
   try {
-    if (/^https?:\\/\\//i.test(candidate)) {
+    if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
       const url = new URL(candidate);
-      const match = url.pathname.match(/\\/object\\/(?:sign|public|authenticated)\\/kyc-documents\\/(.+)$/);
-      if (!match) return null;
-      candidate = decodeURIComponent(match[1]);
+      const marker = '/object/';
+      const markerIndex = url.pathname.indexOf(marker);
+      if (markerIndex < 0) return null;
+      const objectParts = url.pathname.slice(markerIndex + marker.length).split('/');
+      if (['sign', 'public', 'authenticated'].includes(objectParts[0])) objectParts.shift();
+      if (objectParts.shift() !== 'kyc-documents') return null;
+      candidate = decodeURIComponent(objectParts.join('/'));
     }
   } catch { return null; }
-  candidate = candidate.replace(/^\\/?kyc-documents\\//, '').replace(/^\\/+/, '');
+  if (candidate.startsWith('kyc-documents/')) candidate = candidate.slice('kyc-documents/'.length);
+  candidate = candidate.replace(/^\\/+/, '');
   return candidate.startsWith(userId + '/') && !candidate.split('/').includes('..') ? candidate : null;
 };
 
