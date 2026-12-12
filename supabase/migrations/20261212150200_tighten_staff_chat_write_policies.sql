@@ -35,6 +35,7 @@ FOR INSERT TO authenticated WITH CHECK (
     SELECT 1 FROM public.staff_chat_devices sender_device
     WHERE sender_device.id = staff_chat_key_envelopes.sender_device_id
       AND sender_device.user_id = (SELECT auth.uid())
+      AND sender_device.public_key_jwk = staff_chat_key_envelopes.sender_public_key_jwk
       AND sender_device.revoked_at IS NULL
   )
   AND EXISTS (
