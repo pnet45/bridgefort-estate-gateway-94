@@ -173,7 +173,7 @@ AS $$
     AND EXISTS (
       SELECT 1 FROM public.admin_roles ar
       WHERE ar.user_id = _target_user_id
-        AND ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin')
+        AND ar.role_name IN ('admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','super_admin','associate','manager','team_leader')
         AND (ar.expires_at IS NULL OR ar.expires_at > now())
     );
 $$;
@@ -208,7 +208,7 @@ INSERT INTO public.role_permissions (role, permission_key, is_enabled)
 SELECT roles.role_name, 'admin:staff_chat', true
 FROM (VALUES
   ('admin'),('admin_dir'),('admin_adm'),('admin_acct'),('admin_sales'),
-  ('admin_cs'),('admin_legal'),('admin_it'),('super_admin')
+  ('admin_cs'),('admin_legal'),('admin_it'),('super_admin'),('associate'),('manager'),('team_leader')
 ) AS roles(role_name)
 WHERE NOT EXISTS (
   SELECT 1 FROM public.role_permissions rp
