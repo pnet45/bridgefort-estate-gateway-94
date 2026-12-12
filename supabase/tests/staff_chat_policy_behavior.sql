@@ -258,7 +258,7 @@ SET removed_at = now()
 WHERE conversation_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
   AND user_id='10000000-0000-0000-0000-000000000002';
 
-DO $$
+DO $historical_device$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n FROM public.staff_chat_members
@@ -268,7 +268,7 @@ BEGIN
   SELECT count(*) INTO n FROM public.staff_chat_devices
   WHERE id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee';
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: active members cannot verify a former participant device used by historical key envelopes'; END IF;
-END $;
+END $historical_device$;
 
 RESET ROLE;
 SET ROLE authenticated;
