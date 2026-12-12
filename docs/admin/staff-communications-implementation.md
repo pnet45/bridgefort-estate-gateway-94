@@ -18,6 +18,8 @@ The old table is retained for historical reference. The new migrations restrict 
 
 **Important:** This is an application-level encryption implementation, not a completed independent cryptographic audit. Users must protect their recovery code and verify safety codes out of band. Losing both the device key and recovery code makes that device's encrypted history unrecoverable. Do not market the feature as independently audited or as protection against a compromised endpoint/browser.
 
+The internal source review identified a missing `sender_device_id` in the key-envelope insert path and an initial release-gate omission for encrypted device-recovery backups. The follow-up fixes validate the active local device/public-key pairing, include the required sender device ID, and gate backup reads/writes until release verification. These fixes do not constitute cryptographic approval. See [`docs/security/staff-communications-crypto-audit-readiness.md`](../security/staff-communications-crypto-audit-readiness.md) for the independent auditor's scope and outstanding protocol questions.
+
 ## Realtime collaboration
 
 - Conversation messages, typing state, reactions, call signals and participant presence are scoped by RLS and published for Supabase Realtime.
