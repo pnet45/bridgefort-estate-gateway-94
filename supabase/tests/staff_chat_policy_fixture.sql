@@ -50,6 +50,12 @@ VALUES
   ('10000000-0000-0000-0000-000000000011','team_leader',NULL)
 ON CONFLICT DO NOTHING;
 
+-- User 12 is authenticated but deliberately has no administrator role or
+-- Staff Communications permission, for least-privilege device enrollment tests.
+INSERT INTO auth.users(id)
+VALUES ('10000000-0000-0000-0000-000000000012')
+ON CONFLICT DO NOTHING;
+
 INSERT INTO public.profiles(id, first_name, last_name, profile_picture_url)
 SELECT id, 'Staff', right(id::text, 2), NULL
 FROM auth.users

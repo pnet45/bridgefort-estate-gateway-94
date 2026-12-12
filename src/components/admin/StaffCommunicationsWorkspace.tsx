@@ -407,7 +407,18 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     memberIds: string[],
     version: number
   ) => {
-    if (!identity || !user) throw new Error('Encryption identity is not ready.');
+    if (!identity || !user || !deviceRow || deviceRow.user_id !== user.id || deviceRow.revoked_at) {
+      throw new Error('A valid, active encryption device must be registered before creating or rotating conversation keys.');
+    }
+    const localPublicKey = deviceRow.public_key_jwk;
+    if (
+      localPublicKey?.kty !== identity.publicKeyJwk?.kty ||
+      localPublicKey?.crv !== identity.publicKeyJwk?.crv ||
+      localPublicKey?.x !== identity.publicKeyJwk?.x ||
+      localPublicKey?.y !== identity.publicKeyJwk?.y
+    ) {
+      throw new Error('This device public key does not match its registered encryption identity. Re-register the device before rotating keys.');
+    }
     const untrusted = await refreshDeviceTrust(memberIds);
     if (untrusted.length) {
       setShowDeviceVerification(true);
@@ -438,6 +449,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         iv: envelope.iv,
         salt: envelope.salt,
         sender_public_key_jwk: envelope.sender_public_key_jwk,
+        sender_device_id: deviceRow.id,
         created_by: user.id,
       };
     }));
@@ -449,7 +461,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       setKeyVersion(version);
     }
     return key;
-  }, [identity, user, memberDirectory, selectedId, refreshDeviceTrust]);
+  }, [identity, user, deviceRow, memberDirectory, selectedId, refreshDeviceTrust]);
 
   const loadMessages = useCallback(async (conversationId: string) => {
     if (!identity || !deviceRow) return;
