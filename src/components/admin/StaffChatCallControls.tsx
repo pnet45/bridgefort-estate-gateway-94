@@ -331,6 +331,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       await db.from('staff_chat_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', call.id);
     }
     if (call) {
+      await db.from('staff_chat_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', call.id);
       await db.from('staff_chat_call_participants').update({ left_at: new Date().toISOString() })
         .eq('call_id', call.id).eq('user_id', userId);
     }
@@ -363,7 +364,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   const toggleScreenShare = async () => {
     if (!activeCall) return;
     if (sharingScreen) {
-      screenStreamRef.current?.getTracks().forEach(track => track.stop());
+      screenStreamRef.current?.getTracks().forEach(track => { track.onended = null; track.stop(); });
       screenStreamRef.current = null;
       const cameraTrack = localStreamRef.current?.getVideoTracks()[0] || null;
       for (const pc of peerConnections.current.values()) {
@@ -386,7 +387,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
         if (sender) await sender.replaceTrack(track);
         else pc.addTrack(track, screen);
       }
-      track.onended = () => { void toggleScreenShare(); };
+      track.onended = () => { if (sharingScreen) void toggleScreenShare(); };
       setSharingScreen(true);
     } catch (error: any) {
       toast({ title: 'Screen share cancelled', description: error?.message || 'Screen sharing permission was not granted.' });
@@ -401,8 +402,6 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     };
   }, []);
 
-  const incomingForThisConversation = incomingCall?.conversationId === conversationId;
-
   return (
     <>
       <div className="flex items-center gap-1">
@@ -411,7 +410,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
         {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
       </div>
 
-      {incomingForThisConversation && incomingCall && (
+      {incomingCall && (
         <div className="fixed inset-x-3 top-20 z-[150] mx-auto max-w-md rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 shadow-2xl">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15"><Phone className="h-5 w-5 text-emerald-300" /></div>
