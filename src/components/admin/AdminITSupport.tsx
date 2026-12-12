@@ -63,11 +63,11 @@ const AdminITSupport: React.FC = () => {
     event.preventDefault();
     if (!migrationReady || !user?.id || !subject.trim() || !description.trim()) return;
     setSaving(true);
-    const { error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('ticket_number').single();
+    const { data: createdTicket, error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('ticket_number').single();
     setSaving(false);
     if (error) { toast({ title: 'Ticket could not be submitted', description: error.message, variant: 'destructive' }); return; }
     setSubject(''); setDescription(''); setCategory('help'); setPriority('normal');
-    toast({ title: 'Support ticket submitted', description: 'Reference: ' + (data?.ticket_number || 'pending') + '. Keep this reference for follow-up.' });
+    toast({ title: 'Support ticket submitted', description: 'Reference: ' + (createdTicket?.ticket_number || 'pending') + '. Keep this reference for follow-up.' });
     await load();
   };
   const name = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || user?.email || 'Administrator';
