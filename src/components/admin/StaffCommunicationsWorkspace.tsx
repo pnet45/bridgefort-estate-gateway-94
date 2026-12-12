@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
+import StaffChatCallControls from '@/components/admin/StaffChatCallControls';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Smile, Reply, Trash2, UserPlus, X, FileText,
@@ -660,7 +661,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
                 <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
-                <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"><LockKeyhole className="mr-1 h-3 w-3" /> Encrypted</Badge>
+                <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"><LockKeyhole className="mr-1 h-3 w-3" /> Client-side encrypted</Badge>
               </DialogTitle>
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
@@ -714,6 +715,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
                       </div>
                       <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
+                      {user && <StaffChatCallControls conversationId={selectedConversation.id} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} />}
                       {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
                       <div className="relative w-36 max-sm:w-full"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-8 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
                     </div>
@@ -727,7 +729,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         </div>
                       ) : filteredMessages.length === 0 ? (
                         <div className="flex h-full min-h-[220px] items-center justify-center text-center">
-                          <div><ShieldCheck className="mx-auto mb-3 h-9 w-9 text-emerald-400" /><p className="text-sm font-medium text-slate-200">Your conversation is private</p><p className="mt-1 text-xs text-slate-500">Messages are encrypted on your device before being stored.</p></div>
+                          <div><ShieldCheck className="mx-auto mb-3 h-9 w-9 text-emerald-400" /><p className="text-sm font-medium text-slate-200">Your conversation is private</p><p className="mt-1 text-xs text-slate-500">Messages are encrypted on your device before being stored. Device fingerprints must still be verified independently before treating this as fully trusted end-to-end encryption.</p></div>
                         </div>
                       ) : (
                         <div className="mx-auto flex max-w-4xl flex-col gap-4">
@@ -776,7 +778,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                         <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
                         <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
                       </form>
-                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> End-to-end encrypted message and file content · private membership-based access</p>
+                      <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encrypted message and file content · verify device fingerprints independently for trusted E2EE</p>
                     </div>
                   </>
                 ) : (
