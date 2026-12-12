@@ -314,3 +314,67 @@
   outline: 2px solid #fbbf24 !important;
   outline-offset: 2px;
 }
+
+
+/* Personal Admin Console settings: readable surfaces, selected accent and density. */
+.admin-theme-light {
+  --admin-surface: #ffffff;
+  --admin-surface-raised: #f7f5fb;
+  --admin-ink-strong: #211a2b;
+  --admin-ink-muted: #5d5668;
+  --admin-outline: #d9d2e4;
+}
+.admin-theme-light main { color: var(--admin-ink-strong) !important; }
+.admin-theme-light main h1,
+.admin-theme-light main h2,
+.admin-theme-light main h3,
+.admin-theme-light main h4,
+.admin-theme-light main label,
+.admin-theme-light main p:not(.text-muted-foreground) { color: inherit; }
+.admin-theme-light main .text-muted-foreground { color: var(--admin-ink-muted) !important; }
+.admin-theme-light main [data-slot="card"],
+.admin-theme-light main .rounded-xl.border,
+.admin-theme-light main .rounded-2xl.border {
+  background-color: var(--admin-surface) !important;
+  border-color: var(--admin-outline) !important;
+  color: var(--admin-ink-strong) !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]) {
+  color: #30263b !important;
+  background-color: #f4f0fa !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]):hover {
+  color: #241047 !important;
+  background-color: #e9e0f4 !important;
+}
+.admin-theme .admin-console-nav [role="tab"][data-state="active"] {
+  background: var(--admin-accent-color, #5b2a86) !important;
+  border-color: var(--admin-accent-color, #5b2a86) !important;
+  color: #ffffff !important;
+}
+.admin-theme-light header {
+  background: rgba(255,255,255,.96) !important;
+  border-color: #ded8e8 !important;
+}
+.admin-theme-light header h1,
+.admin-theme-light header button,
+.admin-theme-light header .text-white { color: #211a2b !important; }
+.admin-theme-light header .text-slate-400,
+.admin-theme-light header .text-slate-300 { color: #5d5668 !important; }
+.admin-theme-light header .admin-theme-toggle { color: #211a2b !important; }
+.admin-theme [data-slot="button"],
+.admin-theme button.bg-primary {
+  --tw-ring-color: var(--admin-accent-color, #5b2a86);
+}
+html[data-admin-density="compact"] .admin-theme main .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+html[data-admin-density="compact"] .admin-theme main .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: .75rem; }
+html[data-admin-density="compact"] .admin-theme main .p-6 { padding: 1rem !important; }
+html[data-admin-density="compact"] .admin-theme main .p-5 { padding: .875rem !important; }
+html[data-admin-reduced-motion="true"] .admin-theme *,
+html[data-admin-reduced-motion="true"] .admin-theme *::before,
+html[data-admin-reduced-motion="true"] .admin-theme *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: .01ms !important;
+}
