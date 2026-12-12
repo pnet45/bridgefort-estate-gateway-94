@@ -131,7 +131,7 @@ jobs:
       - name: Gate encrypted Staff Communications device backups
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212180000_staff_chat_backup_release_gate.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212165746_staff_chat_backup_release_gate.sql
       - name: Verify Staff Communications is blocked before independent audit and rollout
         env:
           PGPASSWORD: postgres
