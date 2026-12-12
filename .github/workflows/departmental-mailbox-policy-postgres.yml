@@ -124,6 +124,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212151000_staff_chat_directory_and_activity.sql
+      - name: Install fail-closed Staff Communications release gate
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261212154500_staff_chat_release_gate.sql
+      - name: Verify Staff Communications is blocked before independent audit and rollout
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/staff_chat_release_gate_behavior.sql
       - name: Mark secure workspace verified in disposable database
         env:
           PGPASSWORD: postgres
