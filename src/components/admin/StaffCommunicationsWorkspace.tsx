@@ -344,21 +344,63 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     localDevice = deviceRow
   ) => {
     if (!localIdentity || !localDevice) throw new Error('This device has not registered its encryption key yet.');
-    const cached = await getCachedStaffChatConversationKey(conversationId, version);
-    if (cached) return cached;
     const { data, error } = await db
       .from('staff_chat_key_envelopes')
-      .select('wrapped_key,iv,salt,sender_public_key_jwk')
+      .select('wrapped_key,iv,salt,sender_public_key_jwk,sender_device_id,created_by')
       .eq('conversation_id', conversationId)
       .eq('device_id', localDevice.id)
       .eq('key_version', version)
       .maybeSingle();
     if (error) throw error;
     if (!data) throw new Error('This device does not have the encryption key for this conversation. Ask the conversation owner to rotate the keys.');
+
+    const { data: senderDevice, error: senderDeviceError } = await db
+      .from('staff_chat_devices')
+      .select('id,user_id,device_key_id,device_label,public_key_jwk,revoked_at')
+      .eq('id', data.sender_device_id)
+      .maybeSingle();
+    if (senderDeviceError) throw senderDeviceError;
+    const envelopeKey = data.sender_public_key_jwk as JsonWebKey;
+    const registeredKey = senderDevice?.public_key_jwk as JsonWebKey | undefined;
+    const keyMatches = !!senderDevice
+      && senderDevice.user_id === data.created_by
+      && registeredKey?.kty === envelopeKey?.kty
+      && registeredKey?.crv === envelopeKey?.crv
+      && registeredKey?.x === envelopeKey?.x
+      && registeredKey?.y === envelopeKey?.y;
+    if (!keyMatches || !senderDevice) {
+      throw new Error('The conversation key envelope does not match a registered sender device. Do not trust or send messages in this conversation until an administrator investigates.');
+    }
+
+    const senderFingerprint = await getStaffChatDeviceFingerprint(registeredKey);
+    let senderTrusted = await isStaffChatDeviceTrusted(senderDevice.user_id, senderDevice.device_key_id, senderFingerprint);
+    if (senderDevice.user_id === user?.id && !senderTrusted) {
+      await trustStaffChatDevice(senderDevice.user_id, senderDevice.device_key_id, senderFingerprint);
+      senderTrusted = true;
+    }
+    if (!senderTrusted) {
+      setDeviceTrustRows(current => {
+        const existing = current.find(row => row.id === senderDevice.id);
+        const verifiedRow: DeviceTrustRow = {
+          ...(senderDevice as DeviceRow),
+          fingerprint: senderFingerprint,
+          trusted: false,
+          memberName: displayName(memberDirectory.get(senderDevice.user_id)),
+        };
+        return existing
+          ? current.map(row => row.id === senderDevice.id ? verifiedRow : row)
+          : [...current, verifiedRow];
+      });
+      setShowDeviceVerification(true);
+      throw new Error('Verify the key-envelope sender device fingerprint through a separate trusted channel before reading or sending in this conversation.');
+    }
+
+    const cached = await getCachedStaffChatConversationKey(conversationId, version);
+    if (cached) return cached;
     const key = await unwrapStaffChatConversationKey(data, localIdentity, conversationId, version);
     await cacheStaffChatConversationKey(conversationId, version, key);
     return key;
-  }, [identity, deviceRow]);
+  }, [identity, deviceRow, user, memberDirectory]);
 
   const rotateConversationKey = useCallback(async (
     conversationId: string,
