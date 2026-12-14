@@ -66,8 +66,16 @@ const StaffChatVoiceRecorder: React.FC<Props> = ({ disabled = false, onRecorded 
   };
 
   useEffect(() => () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    const recorder = recorderRef.current;
+    if (recorder) {
+      recorder.onstop = null;
+      recorder.ondataavailable = null;
+      recorder.onerror = null;
+      if (recorder.state === 'recording') recorder.stop();
+    }
     streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    recorderRef.current = null;
   }, []);
 
   return (
