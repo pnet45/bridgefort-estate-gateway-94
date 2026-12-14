@@ -15,7 +15,7 @@ import StaffChatVoiceRecorder from '@/components/admin/StaffChatVoiceRecorder';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
-  Image as ImageIcon, Pencil, Check, PanelLeftClose, PanelLeftOpen, ChevronLeft
+  Image as ImageIcon, Pencil, Check, PanelLeftClose, PanelLeftOpen, ChevronLeft, Forward
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -147,6 +147,9 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [showNewConversation, setShowNewConversation] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [showAddMembers, setShowAddMembers] = useState(false);
+  const [showForwardDialog, setShowForwardDialog] = useState(false);
+  const [forwardingMessage, setForwardingMessage] = useState<ChatMessage | null>(null);
+  const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>('dark');
   const [selectedPeople, setSelectedPeople] = useState<string[]>([]);
   const [conversationTitle, setConversationTitle] = useState('');
   const [identity, setIdentity] = useState<StaffChatDeviceIdentity | null>(null);
@@ -170,6 +173,16 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingActive = useRef(false);
   const messageEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = document.querySelector('.admin-theme');
+    if (!root) return;
+    const syncTheme = () => setAdminTheme(root.classList.contains('admin-theme-light') ? 'light' : 'dark');
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
 
   const selectedConversation = conversations.find(item => item.id === selectedId) || null;
   const currentMembers = selectedId ? (membersByConversation[selectedId] || []) : [];
@@ -751,6 +764,43 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     }
   };
 
+
+  const forwardMessageToConversation = async (targetConversationId: string) => {
+    if (!user || !forwardingMessage || !deviceRow) return;
+    if (forwardingMessage.attachments?.length) {
+      toast({ title: 'Attachment forwarding not available yet', description: 'Text forwarding is supported now. Download and re-attach files to share them securely.' });
+      return;
+    }
+    const targetMembers = membersByConversation[targetConversationId] || [];
+    try {
+      const untrusted = await refreshDeviceTrust(targetMembers.map(member => member.user_id));
+      if (untrusted.length) {
+        setShowForwardDialog(false);
+        setShowDeviceVerification(true);
+        toast({ title: 'Verify recipient devices first', description: 'Compare and verify the recipient device safety codes before forwarding encrypted content.' });
+        return;
+      }
+      const { data: envelope, error: envelopeError } = await db.from('staff_chat_key_envelopes')
+        .select('key_version').eq('conversation_id', targetConversationId).eq('device_id', deviceRow.id)
+        .order('key_version', { ascending: false }).limit(1).maybeSingle();
+      if (envelopeError) throw envelopeError;
+      if (!envelope) throw new Error('This device does not have the recipient conversation key. Open or refresh that conversation first.');
+      const targetKey = await getKeyForVersion(targetConversationId, envelope.key_version);
+      const messageId = crypto.randomUUID();
+      const forwardedText = `Forwarded message from ${displayName(memberDirectory.get(forwardingMessage.sender_id))}:\n${forwardingMessage.plaintext}`;
+      const messageContext = { conversation_id: targetConversationId, id: messageId, sender_id: user.id, message_type: 'text' as const, key_version: envelope.key_version };
+      const encrypted = await encryptStaffChatText(targetKey, forwardedText, messageAadContext(messageContext));
+      const { error } = await db.from('staff_chat_messages').insert({ ...messageContext, ciphertext: encrypted.ciphertext, iv: encrypted.iv, reply_to_id: null });
+      if (error) throw error;
+      setShowForwardDialog(false);
+      setForwardingMessage(null);
+      await loadConversations();
+      toast({ title: 'Message forwarded securely' });
+    } catch (error: any) {
+      toast({ title: 'Could not forward message', description: error?.message || 'Please try again.', variant: 'destructive' });
+    }
+  };
+
   const sendAttachment = async (file?: File) => {
     if (!file || !selectedId || !conversationKey || !user) return;
     if (deviceTrustLoading || unverifiedDevices.length) {
@@ -1014,7 +1064,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   return (
     <>
-      <Card className="bg-slate-900 border-slate-700 text-white">
+      <Card className={`staff-chat-theme admin-theme admin-skeuo-panel admin-theme-${adminTheme}`}>
         <CardHeader className="border-b border-slate-700 py-3">
           <CardTitle className="flex items-center justify-between gap-3 text-white text-base">
             <span className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Staff Communications</span>
@@ -1043,7 +1093,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-slate-700 bg-slate-950 p-0 text-white sm:h-[92dvh] sm:w-[98vw] sm:max-w-7xl sm:rounded-xl">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 sm:h-[92dvh] sm:w-[98vw] sm:max-w-7xl sm:rounded-xl`}>
           <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-slate-800 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
@@ -1154,6 +1204,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                     {COMMON_REACTIONS.slice(0, 2).map(emoji => <button key={emoji} onClick={() => void reactToMessage(message.id, emoji)} className="rounded-full border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px]">{emoji}</button>)}
                                     <StaffChatEmojiPicker onSelect={emoji => void reactToMessage(message.id, emoji)} compact label="More reactions" />
                                     <button onClick={() => setReplyTo(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Reply"><Reply className="h-3 w-3" /></button>
+                                    <button onClick={() => { setForwardingMessage(message); setShowForwardDialog(true); }} className="rounded-full p-1 text-slate-500 hover:text-primary" title="Forward message"><Forward className="h-3 w-3" /></button>
                                     {own && !message.deleted_at && <button onClick={() => beginEditMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Edit message"><Pencil className="h-3 w-3" /></button>}
                                     {own && !message.deleted_at && <button onClick={() => void deleteMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-red-300" title="Delete message"><Trash2 className="h-3 w-3" /></button>}
                                   </div>
@@ -1184,7 +1235,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                 ) : (
                   <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
                     {!showConversationList && <Button variant="outline" className="mb-4 border-slate-700 text-slate-200" onClick={() => setShowConversationList(true)}><ChevronLeft className="mr-2 h-4 w-4" /> Back to conversations</Button>}
-                    <MessageSquare className="mb-4 h-12 w-12 text-slate-700" /><h3 className="text-base font-semibold">Your staff workspace</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Select a conversation or create a private direct message or group chat.</p>
+                    <MessageSquare className="mb-4 h-12 w-12 text-slate-700" /><h3 className="text-base font-semibold">Your workforce workspace</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Message any active administrator, create a group, or start a Bridgefort Workforce group for the admin team.</p>
                     <Button className="mt-4" onClick={() => setShowNewConversation(true)}><Plus className="mr-2 h-4 w-4" /> New conversation</Button>
                   </div>
                 )}
@@ -1195,10 +1246,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Dialog>
 
       <Dialog open={showNewConversation} onOpenChange={setShowNewConversation}>
-        <DialogContent className="max-w-lg border-slate-700 bg-slate-900 text-white">
-          <DialogHeader><DialogTitle className="text-white">Start a secure conversation</DialogTitle></DialogHeader>
-          <p className="text-xs text-slate-400">Select one staff member for a direct message or multiple members for a group. Each member must have opened Staff Communications once to register an encryption device.</p>
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
+          <DialogHeader><DialogTitle className="text-white">Start a workforce conversation</DialogTitle></DialogHeader>
+          <p className="text-xs text-slate-400">Message any active admin directly or select multiple administrators for a group. Each recipient must open Staff Communications once to register a secure device.</p>
           <Input value={conversationTitle} onChange={e => setConversationTitle(e.target.value)} placeholder="Group name (optional)" className="border-slate-700 bg-slate-950 text-white" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3"><div className="min-w-0"><p className="text-sm font-semibold">Bridgefort workforce</p><p className="text-xs text-muted-foreground">Start a group with every active administrator who has registered a secure device.</p></div><Button type="button" size="sm" variant="outline" onClick={() => { setSelectedPeople(directory.filter(person => person.user_id !== user?.id).map(person => person.user_id)); setConversationTitle('Bridgefort Workforce'); }}>Select all admins</Button></div>
           <ScrollArea className="h-64 rounded-lg border border-slate-800">
             <div className="divide-y divide-slate-800">
               {directory.filter(person => person.user_id !== user?.id).map(person => (
@@ -1216,7 +1268,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Dialog>
 
       <Dialog open={showMembers} onOpenChange={setShowMembers}>
-        <DialogContent className="max-w-md border-slate-700 bg-slate-900 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-md`}>
           <DialogHeader><DialogTitle className="text-white">Conversation members</DialogTitle></DialogHeader>
           <div className="space-y-2">
             {currentMembers.map(member => {
@@ -1236,7 +1288,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
 
       <Dialog open={showRecoveryCode} onOpenChange={next => { if (next) setShowRecoveryCode(true); }}>
-        <DialogContent className="max-w-lg border-amber-500/40 bg-slate-900 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
           <DialogHeader><DialogTitle className="text-white">Save your staff-chat recovery code</DialogTitle></DialogHeader>
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
             <p className="text-xs leading-5 text-amber-100">This is the only time this recovery code will be displayed. Save it in a secure password manager or offline location. It can restore this device's private key and unlock conversations. Bridgefort does not receive or store the recovery code.</p>
@@ -1254,7 +1306,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Dialog>
 
       <Dialog open={showRecoveryDialog} onOpenChange={next => { if (next) setShowRecoveryDialog(true); }}>
-        <DialogContent className="max-w-xl border-slate-700 bg-slate-900 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-xl`}>
           <DialogHeader><DialogTitle className="text-white">Restore your encrypted chat device</DialogTitle></DialogHeader>
           <p className="text-xs leading-5 text-slate-400">An encrypted backup for this account was found. Enter the recovery code you saved when the device key was created. The code is used only in this browser to decrypt the backup; it is never sent to the server.</p>
           <Input type="password" value={recoveryCodeInput} onChange={e => setRecoveryCodeInput(e.target.value)} placeholder="Enter your recovery code" className="border-slate-700 bg-slate-950 text-white" />
@@ -1273,7 +1325,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         </DialogContent>
       </Dialog>
       <Dialog open={showDeviceVerification} onOpenChange={setShowDeviceVerification}>
-        <DialogContent className="max-w-xl border-slate-700 bg-slate-900 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-xl`}>
           <DialogHeader><DialogTitle className="flex items-center gap-2 text-white"><ShieldCheck className="h-5 w-5 text-emerald-300" /> Verify device safety codes</DialogTitle></DialogHeader>
           <p className="text-xs leading-5 text-slate-400">Compare each code with the staff member using a separate trusted channel (for example, an in-person check or a phone call to a number you already know). Only mark a device verified after the codes match. Verification is stored on this device.</p>
           <ScrollArea className="max-h-72 rounded-lg border border-slate-800">
@@ -1300,7 +1352,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Dialog>
 
       <Dialog open={showAddMembers} onOpenChange={setShowAddMembers}>
-        <DialogContent className="max-w-lg border-slate-700 bg-slate-900 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
           <DialogHeader><DialogTitle className="text-white">Add staff to this conversation</DialogTitle></DialogHeader>
           <p className="text-xs text-slate-400">Adding members rotates the conversation key. New members can read messages sent after they join, not earlier history.</p>
           <ScrollArea className="h-64 rounded-lg border border-slate-800">
@@ -1319,10 +1371,31 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         </DialogContent>
       </Dialog>
 
+
+      <Dialog open={showForwardDialog} onOpenChange={setShowForwardDialog}>
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
+          <DialogHeader><DialogTitle>Forward message</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Choose one of your existing secure conversations. The message is decrypted on this device and re-encrypted for the selected conversation.</p>
+          <ScrollArea className="max-h-72 rounded-xl border border-border">
+            <div className="divide-y divide-border">
+              {conversations.filter(item => item.id !== selectedId).map(conversation => (
+                <button key={conversation.id} type="button" onClick={() => void forwardMessageToConversation(conversation.id)} className="flex w-full items-center gap-3 p-3 text-left transition-colors hover:bg-accent/50">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted">{conversation.kind === 'group' ? <Users className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{conversationLabel(conversation)}</span><span className="block text-xs text-muted-foreground">{conversation.kind === 'group' ? 'Group conversation' : 'Direct message'}</span></span>
+                  <Forward className="h-4 w-4 text-muted-foreground" />
+                </button>
+              ))}
+              {conversations.filter(item => item.id !== selectedId).length === 0 && <p className="p-4 text-sm text-muted-foreground">Create another secure conversation before forwarding a message.</p>}
+            </div>
+          </ScrollArea>
+          <div className="flex justify-end"><Button type="button" variant="outline" onClick={() => setShowForwardDialog(false)}>Cancel</Button></div>
+        </DialogContent>
+      </Dialog>
+
       {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
 
       <Dialog open={!!attachmentPreview} onOpenChange={open => { if (!open) closeAttachmentPreview(); }}>
-        <DialogContent className="flex h-[90dvh] w-[96vw] max-w-5xl flex-col border-slate-700 bg-slate-950 p-3 text-white">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel flex h-[90dvh] w-[96vw] max-w-5xl flex-col p-3`}>
           <DialogHeader className="shrink-0 border-b border-slate-800 pb-2">
             <DialogTitle className="truncate text-sm text-white">{attachmentPreview?.fileName || 'Attachment preview'}</DialogTitle>
           </DialogHeader>
