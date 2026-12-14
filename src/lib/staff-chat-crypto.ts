@@ -356,6 +356,35 @@ export async function getStoredStaffChatDevice(userId: string): Promise<StaffCha
   return readStore<StaffChatDeviceIdentity>(DEVICE_STORE, userId);
 }
 
+export async function importVerifiedStaffChatPrivateKey(
+  publicKeyJwk: JsonWebKey,
+  privateKeyBytes: ArrayBuffer
+): Promise<CryptoKey> {
+  const extractablePrivateKey = await crypto.subtle.importKey(
+    'pkcs8',
+    privateKeyBytes,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits']
+  );
+  const privateJwk = await crypto.subtle.exportKey('jwk', extractablePrivateKey);
+  if (
+    privateJwk.kty !== publicKeyJwk.kty ||
+    privateJwk.crv !== publicKeyJwk.crv ||
+    privateJwk.x !== publicKeyJwk.x ||
+    privateJwk.y !== publicKeyJwk.y
+  ) {
+    throw new Error('The restored private key does not match the registered public key. Recovery was stopped.');
+  }
+  return crypto.subtle.importKey(
+    'pkcs8',
+    privateKeyBytes,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    false,
+    ['deriveBits']
+  );
+}
+
 export async function restoreStaffChatDeviceIdentity(
   userId: string,
   deviceKeyId: string,
@@ -381,29 +410,7 @@ export async function restoreStaffChatDeviceIdentity(
     recoveryKey,
     base64ToBytes(recoveryV2 ? encryptedPrivateKey.slice(3) : encryptedPrivateKey)
   );
-  const extractablePrivateKey = await crypto.subtle.importKey(
-    'pkcs8',
-    privateKeyBytes,
-    { name: 'ECDH', namedCurve: 'P-256' },
-    true,
-    ['deriveBits']
-  );
-  const privateJwk = await crypto.subtle.exportKey('jwk', extractablePrivateKey);
-  if (
-    privateJwk.kty !== publicKeyJwk.kty ||
-    privateJwk.crv !== publicKeyJwk.crv ||
-    privateJwk.x !== publicKeyJwk.x ||
-    privateJwk.y !== publicKeyJwk.y
-  ) {
-    throw new Error('The restored private key does not match the registered public key. Recovery was stopped.');
-  }
-  const privateKey = await crypto.subtle.importKey(
-    'pkcs8',
-    privateKeyBytes,
-    { name: 'ECDH', namedCurve: 'P-256' },
-    false,
-    ['deriveBits']
-  );
+  const privateKey = await importVerifiedStaffChatPrivateKey(publicKeyJwk, privateKeyBytes);
   const identity: StaffChatDeviceIdentity = {
     userId,
     deviceKeyId,
