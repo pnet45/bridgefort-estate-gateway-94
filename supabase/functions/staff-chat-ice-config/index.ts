@@ -12,6 +12,13 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
+const toArrayBuffer = (value: string): ArrayBuffer => {
+  const encoded = new TextEncoder().encode(value);
+  const copy = new Uint8Array(encoded.byteLength);
+  copy.set(encoded);
+  return copy.buffer;
+};
+
 const encodeBase64 = (bytes: Uint8Array) => {
   let binary = "";
   for (let index = 0; index < bytes.length; index += 0x8000) {
@@ -64,12 +71,12 @@ Deno.serve(async (req) => {
     const username = `${expiresAt}:${user.id}`;
     const key = await crypto.subtle.importKey(
       "raw",
-      new TextEncoder().encode(turnSecret),
+      toArrayBuffer(turnSecret),
       { name: "HMAC", hash: "SHA-1" },
       false,
       ["sign"],
     );
-    const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(username));
+    const signature = await crypto.subtle.sign("HMAC", key, toArrayBuffer(username));
     const credential = encodeBase64(new Uint8Array(signature));
 
     return json({
