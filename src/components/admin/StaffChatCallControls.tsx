@@ -474,9 +474,9 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   return (
     <>
       {showControls && controlsTarget && createPortal(
-        <div className="flex items-center gap-1">
-          <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-emerald-300" aria-label="Start voice call" title="Start voice call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
-          <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-emerald-300" aria-label="Start video call" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 border-emerald-500/30 bg-emerald-500/10 px-2 text-xs text-emerald-100 hover:bg-emerald-500/20 hover:text-white" aria-label="Start voice call" title="Start voice call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4 shrink-0" /><span>Voice call</span></Button>
+          <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5 border-sky-500/30 bg-sky-500/10 px-2 text-xs text-sky-100 hover:bg-sky-500/20 hover:text-white" aria-label="Start video call" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4 shrink-0" /><span>Video call</span></Button>
           {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
         </div>,
         controlsTarget
@@ -508,7 +508,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
           <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 pt-4">
             <Button variant={micEnabled ? 'secondary' : 'destructive'} size="icon" onClick={toggleMicrophone} title={micEnabled ? 'Mute microphone' : 'Unmute microphone'}>{micEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}</Button>
             {activeCall.type === 'video' && <Button variant={cameraEnabled ? 'secondary' : 'destructive'} size="icon" onClick={toggleCamera} title={cameraEnabled ? 'Turn camera off' : 'Turn camera on'}>{cameraEnabled ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}</Button>}
-            <Button variant={sharingScreen ? 'default' : 'secondary'} onClick={() => void toggleScreenShare()} title={sharingScreen ? 'Stop sharing screen' : 'Share screen'} aria-label={sharingScreen ? 'Stop sharing screen' : 'Share screen'}><MonitorUp className="h-4 w-4" /><span className="ml-2">{sharingScreen ? 'Stop sharing' : 'Share screen'}</span></Button>
+            <Button variant={sharingScreen ? 'default' : 'secondary'} className="h-11 min-w-[136px] gap-2 border border-sky-400/40 px-4 text-sm font-semibold" onClick={() => void toggleScreenShare()} title={sharingScreen ? 'Stop sharing screen' : 'Share your screen during this call'} aria-label={sharingScreen ? 'Stop sharing screen' : 'Share screen'}><MonitorUp className="h-4 w-4 shrink-0" /><span>{sharingScreen ? 'Stop sharing' : 'Share screen'}</span></Button>
             <Button variant="destructive" className="rounded-full px-5" onClick={() => void finishCall()}><PhoneOff className="mr-2 h-4 w-4" /> End call</Button>
           </div>
           {iceServersRef.current.length === DEFAULT_ICE_SERVERS.length && <p className="mt-3 text-center text-[10px] text-amber-300">STUN-only connectivity is active. For reliable calls on restrictive mobile or office networks, configure the server-side TURN secrets.</p>}
