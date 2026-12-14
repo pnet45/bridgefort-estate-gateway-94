@@ -135,7 +135,7 @@ jobs:
       - name: Add permission-scoped Staff Communications release status
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214110000_staff_chat_release_status_rpc.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261214114007_staff_chat_release_status_rpc.sql
       - name: Verify Staff Communications release status and access boundaries
         env:
           PGPASSWORD: postgres
