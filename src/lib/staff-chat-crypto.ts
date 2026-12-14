@@ -83,11 +83,11 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-function base64ToBytes(value: string): ArrayBuffer {
+function base64ToBytes(value: string): Uint8Array<ArrayBuffer> {
   const binary = atob(value);
-  const bytes = new Uint8Array(binary.length);
+  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return toArrayBuffer(bytes);
+  return bytes;
 }
 
 function randomBytes(length: number): Uint8Array {
@@ -192,7 +192,7 @@ export async function wrapStaffChatConversationKey(
   const wrapped = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: aadBytes(envelopeContext) },
     wrappingKey,
-    rawConversationKey
+    toArrayBuffer(rawConversationKey)
   );
   return {
     wrapped_key: `v2.${bytesToBase64(new Uint8Array(wrapped))}`,
