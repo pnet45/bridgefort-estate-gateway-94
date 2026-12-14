@@ -649,9 +649,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         const incoming = payload.new as { sender_id?: string };
         if (incoming.sender_id && incoming.sender_id !== user.id) {
           const senderName = displayName(memberDirectory.get(incoming.sender_id));
+          const otherMemberId = (membersByConversation[conversation.id] || [])
+            .find(member => member.user_id !== user.id)?.user_id;
           const conversationName = conversation.kind === 'group'
             ? conversation.title || 'Staff group'
-            : 'Direct message';
+            : displayName(memberDirectory.get(otherMemberId || ''));
           toast({ title: `New message · ${conversationName}`, description: `${senderName} sent you a secure staff message.` });
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
             new Notification('Bridgefort Staff Communications', { body: `${senderName} sent a message in ${conversationName}.` });
@@ -661,7 +663,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       })
       .subscribe());
     return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
-  }, [user?.id, conversations, selectedId, memberDirectory, loadConversations, identity, deviceRow]);
+  }, [user?.id, conversations, selectedId, memberDirectory, membersByConversation, loadConversations, identity, deviceRow]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
