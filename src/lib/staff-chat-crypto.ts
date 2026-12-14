@@ -88,6 +88,14 @@ function randomBytes(length: number): Uint8Array {
   return crypto.getRandomValues(new Uint8Array(length));
 }
 
+function canonicalPublicKey(publicKeyJwk: JsonWebKey): string {
+  return [publicKeyJwk.kty || '', publicKeyJwk.crv || '', publicKeyJwk.x || '', publicKeyJwk.y || ''].join('.');
+}
+
+function aadBytes(context: string): Uint8Array {
+  return new TextEncoder().encode(context);
+}
+
 export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffChatDeviceIdentity> {
   const existing = await readStore<StaffChatDeviceIdentity>(DEVICE_STORE, userId);
   if (existing?.privateKey && existing.publicKeyJwk && existing.deviceKeyId) {
@@ -100,22 +108,28 @@ export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffC
     ['deriveBits']
   ) as CryptoKeyPair;
   const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  const deviceKeyId = crypto.randomUUID();
   const privateKeyBytes = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
   const recoveryBytes = randomBytes(32);
   const recoveryIv = randomBytes(12);
   const recoveryKey = await crypto.subtle.importKey('raw', recoveryBytes, { name: 'AES-GCM' }, false, ['encrypt']);
-  const encryptedPrivateKey = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: recoveryIv }, recoveryKey, privateKeyBytes);
+  const recoveryContext = `bridgefort-staff-chat-recovery|v2|${userId}|${deviceKeyId}|${canonicalPublicKey(publicKeyJwk)}`;
+  const encryptedPrivateKey = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: recoveryIv, additionalData: aadBytes(recoveryContext) },
+    recoveryKey,
+    privateKeyBytes
+  );
   const privateKey = await crypto.subtle.importKey(
     'pkcs8', privateKeyBytes, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']
   );
   const identity: StaffChatDeviceIdentity = {
     userId,
-    deviceKeyId: crypto.randomUUID(),
+    deviceKeyId,
     deviceLabel: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 90) : 'This device',
     publicKeyJwk,
     privateKey,
     recoveryBackup: {
-      encryptedPrivateKey: bytesToBase64(new Uint8Array(encryptedPrivateKey)),
+      encryptedPrivateKey: `v2.${bytesToBase64(new Uint8Array(encryptedPrivateKey))}`,
       recoveryIv: bytesToBase64(recoveryIv),
     },
   };
@@ -168,9 +182,14 @@ export async function wrapStaffChatConversationKey(
   const iv = randomBytes(12);
   const context = `bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipientDeviceId}`;
   const wrappingKey = await deriveEnvelopeKey(sender.privateKey, recipientPublicKey, salt, context);
-  const wrapped = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrappingKey, rawConversationKey);
+  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipientDeviceId}|${canonicalPublicKey(sender.publicKeyJwk)}`;
+  const wrapped = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: aadBytes(envelopeContext) },
+    wrappingKey,
+    rawConversationKey
+  );
   return {
-    wrapped_key: bytesToBase64(new Uint8Array(wrapped)),
+    wrapped_key: `v2.${bytesToBase64(new Uint8Array(wrapped))}`,
     iv: bytesToBase64(iv),
     salt: bytesToBase64(salt),
     sender_public_key_jwk: sender.publicKeyJwk,
@@ -190,10 +209,14 @@ export async function unwrapStaffChatConversationKey(
     base64ToBytes(envelope.salt),
     context
   );
+  const wrappedV2 = envelope.wrapped_key.startsWith('v2.');
+  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipient.deviceKeyId}|${canonicalPublicKey(envelope.sender_public_key_jwk)}`;
   const raw = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
+    wrappedV2
+      ? { name: 'AES-GCM', iv: base64ToBytes(envelope.iv), additionalData: aadBytes(envelopeContext) }
+      : { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
     wrappingKey,
-    base64ToBytes(envelope.wrapped_key)
+    base64ToBytes(wrappedV2 ? envelope.wrapped_key.slice(3) : envelope.wrapped_key)
   );
   return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
 }
@@ -221,53 +244,75 @@ export async function createStaffChatConversationKey(): Promise<{ raw: Uint8Arra
 
 export async function encryptStaffChatText(
   key: CryptoKey,
-  plaintext: string
+  plaintext: string,
+  aadContext?: string
 ): Promise<{ ciphertext: string; iv: string }> {
   const iv = randomBytes(12);
   const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
+    aadContext
+      ? { name: 'AES-GCM', iv, additionalData: aadBytes(aadContext) }
+      : { name: 'AES-GCM', iv },
     key,
     new TextEncoder().encode(plaintext)
   );
-  return { ciphertext: bytesToBase64(new Uint8Array(encrypted)), iv: bytesToBase64(iv) };
+  const encoded = bytesToBase64(new Uint8Array(encrypted));
+  return { ciphertext: aadContext ? `v2.${encoded}` : encoded, iv: bytesToBase64(iv) };
 }
 
 export async function decryptStaffChatText(
   key: CryptoKey,
   ciphertext: string,
-  iv: string
+  iv: string,
+  aadContext?: string
 ): Promise<string> {
+  const version2 = ciphertext.startsWith('v2.');
+  if (version2 && !aadContext) throw new Error('Authenticated message context is required to decrypt this message.');
   const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: base64ToBytes(iv) },
+    version2
+      ? { name: 'AES-GCM', iv: base64ToBytes(iv), additionalData: aadBytes(aadContext!) }
+      : { name: 'AES-GCM', iv: base64ToBytes(iv) },
     key,
-    base64ToBytes(ciphertext)
+    base64ToBytes(version2 ? ciphertext.slice(3) : ciphertext)
   );
   return new TextDecoder().decode(decrypted);
 }
 
+const STAFF_CHAT_FILE_V2_MAGIC = new Uint8Array([0x42, 0x46, 0x53, 0x43, 0x32]);
+
 export async function encryptStaffChatFile(
   key: CryptoKey,
-  file: File
+  file: File,
+  aadContext?: string
 ): Promise<{ encryptedBlob: Blob; iv: string }> {
   const iv = randomBytes(12);
   const encrypted = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv },
+    aadContext
+      ? { name: 'AES-GCM', iv, additionalData: aadBytes(aadContext) }
+      : { name: 'AES-GCM', iv },
     key,
     await file.arrayBuffer()
   );
-  return { encryptedBlob: new Blob([encrypted], { type: 'application/octet-stream' }), iv: bytesToBase64(iv) };
+  const parts = aadContext ? [STAFF_CHAT_FILE_V2_MAGIC, encrypted] : [encrypted];
+  return { encryptedBlob: new Blob(parts, { type: 'application/octet-stream' }), iv: bytesToBase64(iv) };
 }
 
 export async function decryptStaffChatFile(
   key: CryptoKey,
   encryptedBlob: Blob,
   iv: string,
-  mimeType: string
+  mimeType: string,
+  aadContext?: string
 ): Promise<Blob> {
+  const bytes = new Uint8Array(await encryptedBlob.arrayBuffer());
+  const version2 = STAFF_CHAT_FILE_V2_MAGIC.every((byte, index) => bytes[index] === byte);
+  if (version2 && !aadContext) throw new Error('Authenticated attachment context is required to decrypt this file.');
+  const payload = version2 ? bytes.slice(STAFF_CHAT_FILE_V2_MAGIC.length) : bytes;
   const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: base64ToBytes(iv) },
+    version2
+      ? { name: 'AES-GCM', iv: base64ToBytes(iv), additionalData: aadBytes(aadContext!) }
+      : { name: 'AES-GCM', iv: base64ToBytes(iv) },
     key,
-    await encryptedBlob.arrayBuffer()
+    payload
   );
   return new Blob([decrypted], { type: mimeType || 'application/octet-stream' });
 }
@@ -321,11 +366,31 @@ export async function restoreStaffChatDeviceIdentity(
     false,
     ['decrypt']
   );
+  const recoveryV2 = encryptedPrivateKey.startsWith('v2.');
+  const recoveryContext = `bridgefort-staff-chat-recovery|v2|${userId}|${deviceKeyId}|${canonicalPublicKey(publicKeyJwk)}`;
   const privateKeyBytes = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: base64ToBytes(recoveryIv) },
+    recoveryV2
+      ? { name: 'AES-GCM', iv: base64ToBytes(recoveryIv), additionalData: aadBytes(recoveryContext) }
+      : { name: 'AES-GCM', iv: base64ToBytes(recoveryIv) },
     recoveryKey,
-    base64ToBytes(encryptedPrivateKey)
+    base64ToBytes(recoveryV2 ? encryptedPrivateKey.slice(3) : encryptedPrivateKey)
   );
+  const extractablePrivateKey = await crypto.subtle.importKey(
+    'pkcs8',
+    privateKeyBytes,
+    { name: 'ECDH', namedCurve: 'P-256' },
+    true,
+    ['deriveBits']
+  );
+  const privateJwk = await crypto.subtle.exportKey('jwk', extractablePrivateKey);
+  if (
+    privateJwk.kty !== publicKeyJwk.kty ||
+    privateJwk.crv !== publicKeyJwk.crv ||
+    privateJwk.x !== publicKeyJwk.x ||
+    privateJwk.y !== publicKeyJwk.y
+  ) {
+    throw new Error('The restored private key does not match the registered public key. Recovery was stopped.');
+  }
   const privateKey = await crypto.subtle.importKey(
     'pkcs8',
     privateKeyBytes,
