@@ -974,7 +974,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             </div>
             <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
           </DialogHeader>
-          {user && <div className="flex shrink-0 justify-end border-b border-slate-800 px-4 py-1.5"><StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} /></div>}
+
 
           {loading ? (
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
@@ -1233,6 +1233,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowAddMembers(false)}>Cancel</Button><Button onClick={() => void addPeople()} disabled={!selectedPeople.length}>Add and rotate key</Button></div>
         </DialogContent>
       </Dialog>
+
+      {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
 
       <Dialog open={!!attachmentPreview} onOpenChange={open => { if (!open) closeAttachmentPreview(); }}>
         <DialogContent className="flex h-[90dvh] w-[96vw] max-w-5xl flex-col border-slate-700 bg-slate-950 p-3 text-white">
