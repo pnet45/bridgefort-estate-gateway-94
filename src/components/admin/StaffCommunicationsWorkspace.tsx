@@ -1044,7 +1044,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-slate-700 bg-slate-950 p-0 text-white sm:h-[92dvh] sm:w-[98vw] sm:max-w-7xl sm:rounded-xl">
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-slate-800 px-4 py-3 pr-12">
+          <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-slate-800 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
                 <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
@@ -1062,7 +1062,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <aside className={`${showConversationList ? 'flex' : 'hidden'} w-[280px] shrink-0 flex-col border-r border-slate-800 bg-slate-900/70`}>
+              <aside className={`${showConversationList ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-r sm:w-[280px] border-slate-800 bg-slate-900/70`}>
                 <div className="flex items-center justify-between border-b border-slate-800 p-3">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Conversations</span>
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-300 hover:bg-slate-800" onClick={() => setShowNewConversation(true)} title="New conversation"><Plus className="h-4 w-4" /></Button>
