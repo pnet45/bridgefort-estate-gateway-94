@@ -931,7 +931,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
 
       {launcherVisible && <Button
         type="button"
-        className={`touch-none h-12 min-w-12 rounded-full shadow-lg sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
+        className={`touch-none h-12 min-w-12 rounded-full bg-primary text-white shadow-lg hover:bg-primary/90 sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
         onClick={() => {
           if (draggedRef.current) { draggedRef.current = false; return; }
           openAssistant();
