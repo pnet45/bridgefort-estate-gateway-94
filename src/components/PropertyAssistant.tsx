@@ -304,7 +304,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   };
 
   const startLauncherDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !(event.target as HTMLElement).closest('button[aria-haspopup="dialog"]')) return;
     const rect = event.currentTarget.getBoundingClientRect();
     dragStateRef.current = {
       pointerId: event.pointerId,
