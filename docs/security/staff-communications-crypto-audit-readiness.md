@@ -28,8 +28,8 @@ These are observations about the implementation, not a statement that the comple
 ## Preliminary issues requiring specialist review
 
 1. **No forward secrecy / ratchet observed.** Device ECDH keys are long-lived and conversation keys are distributed to devices. The implementation does not show a Double Ratchet or MLS-style epoch/key evolution. The auditor must assess compromise impact, member removal, device revocation, history access and key rotation.
-2. **Ciphertext metadata binding.** AES-GCM encrypt/decrypt calls currently do not supply Additional Authenticated Data (AAD). Review whether ciphertext must be cryptographically bound to conversation ID, message ID, sender, message type, key version and attachment metadata to prevent valid ciphertext replay or context substitution.
-3. **Recovery metadata binding and key-pair validation.** The recovery backup encryption currently has no AAD binding the ciphertext to the account/device identifiers. Restore imports the supplied public JWK and decrypted private key but does not prove that they form the same ECDH key pair. Review and fix before production use.
+2. **Ciphertext metadata binding — remediation added, independent review pending.** New v2 AES-GCM messages bind ciphertext to conversation ID, message ID, sender, message type and key version. New v2 attachments bind conversation ID, message ID, filename, MIME type and byte size. New v2 key envelopes bind conversation, key version, sender and recipient public-key identities, and recipient device ID. Version prefixes preserve decryption of existing legacy ciphertext without AAD. The auditor must verify the canonical context encoding, downgrade/stripping resistance, metadata immutability assumptions and test vectors; this change is not an audit sign-off.
+3. **Recovery metadata binding and key-pair validation — remediation added, independent review pending.** New v2 recovery backups bind ciphertext to account ID, device key ID and public-key coordinates. Restore now exports the recovered private key's public coordinates and rejects a mismatch before persisting the identity. Legacy backups remain readable through their legacy decrypt path but are still checked for public/private key-pair consistency. The auditor must review recovery-code entropy/handling, context binding and migration compatibility.
 4. **Trust-state persistence.** Trusted fingerprints are stored in browser IndexedDB. Assess browser-profile loss, device replacement, local storage tampering, XSS, malicious extensions and recovery workflows.
 5. **Browser threat model.** Client-side E2EE cannot protect plaintext or keys from malicious same-origin JavaScript, XSS, compromised dependencies, browser extensions or a compromised endpoint. Review CSP, script sources, dependency integrity, logging and error reporting.
 6. **Group membership and revocation semantics.** Verify that removing a member or revoking a device always rotates keys for all remaining active devices, prevents future envelope retrieval, and clearly documents that previously decrypted history cannot be clawed back.
@@ -43,6 +43,19 @@ The key-envelope insert path omitted the required `sender_device_id` column, alt
 The release gate also initially omitted the `staff_chat_device_backups` table. The follow-up migration applies the same closed-by-default gate and staff permission check to backup reads, inserts and updates, with isolated PostgreSQL tests for ordinary staff and Global Admins.
 
 A production policy inventory also found an older permissive `staff_chat_signals_insert` policy left alongside the stricter replacement. Because PostgreSQL OR-combines permissive policies, the older policy could allow expired call signals. The follow-up migration removes it and requires the `admin:staff_chat` permission for device registration and access; isolated tests assert the stale policy is absent and non-staff cannot register a device after the release flag is opened in the disposable test database.
+
+## Changes prepared for independent review in the professional-upgrade branch
+
+The follow-up implementation branch adds the following defense-in-depth changes while preserving the closed production release gate:
+
+- Versioned AES-GCM AAD for newly encrypted messages, attachments and conversation-key envelopes, with legacy decryption for existing records.
+- Recovery-backup AAD binding to account/device/public-key identity and explicit private/public ECDH key-pair verification on restore.
+- A full emoji picker, removable reactions, message editing, read-receipt counts, voice-note recording and local previews for image/PDF/audio/video attachments.
+- A 20 MB attachment ceiling and allow-listed document/media MIME types.
+- Incoming-call signalling remains mounted when the chat dialog is closed.
+- TURN credentials are issued only by a server-side Edge Function after authentication and `admin:staff_chat` authorization; temporary credentials are HMAC-derived and expire within a capped one-hour window. No static TURN secret is exposed in frontend build variables.
+
+These are implementation improvements for the auditor to inspect, not a claim that the cryptographic protocol is independently safe. No database release flag or frontend audit-approval flag is changed.
 
 ## Required independent audit deliverables
 

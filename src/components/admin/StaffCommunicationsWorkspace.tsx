@@ -10,10 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import StaffChatCallControls from '@/components/admin/StaffChatCallControls';
+import StaffChatEmojiPicker from '@/components/admin/StaffChatEmojiPicker';
+import StaffChatVoiceRecorder from '@/components/admin/StaffChatVoiceRecorder';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
-  Image as ImageIcon
+  Image as ImageIcon, Pencil, Check
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -71,6 +73,7 @@ type ChatMessage = {
   plaintext: string;
   attachments?: ChatAttachment[];
   reactions?: { emoji: string; count: number; mine: boolean }[];
+  readByCount?: number;
 };
 type ChatAttachment = {
   id: string;
@@ -118,6 +121,14 @@ function bytesLabel(bytes: number) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function messageAadContext(message: Pick<ChatMessage, 'conversation_id' | 'id' | 'sender_id' | 'message_type' | 'key_version'>) {
+  return ['bridgefort-staff-message|v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version].join('|');
+}
+
+function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id' | 'message_id' | 'file_name' | 'mime_type' | 'size_bytes'>) {
+  return ['bridgefort-staff-attachment|v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes].join('|');
+}
+
 const StaffCommunicationsWorkspace: React.FC = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -150,6 +161,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [conversationKey, setConversationKey] = useState<CryptoKey | null>(null);
   const [keyVersion, setKeyVersion] = useState(1);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [attachmentPreview, setAttachmentPreview] = useState<{ url: string; fileName: string; mimeType: string } | null>(null);
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -479,12 +492,14 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       keys.set(version, await getKeyForVersion(conversationId, version, identity, deviceRow));
     }
     const ids = rows.map(row => row.id);
-    const [attachmentsResult, reactionsResult] = ids.length ? await Promise.all([
+    const [attachmentsResult, reactionsResult, receiptsResult] = ids.length ? await Promise.all([
       db.from('staff_chat_attachments').select('*').in('message_id', ids),
       db.from('staff_chat_reactions').select('message_id,user_id,emoji').in('message_id', ids),
-    ]) : [{ data: [], error: null }, { data: [], error: null }];
+      db.from('staff_chat_read_receipts').select('message_id,user_id').in('message_id', ids),
+    ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (attachmentsResult.error) throw attachmentsResult.error;
     if (reactionsResult.error) throw reactionsResult.error;
+    if (receiptsResult.error) throw receiptsResult.error;
     const attachmentMap: Record<string, ChatAttachment[]> = {};
     (attachmentsResult.data || []).forEach((item: ChatAttachment) => {
       attachmentMap[item.message_id] = [...(attachmentMap[item.message_id] || []), item];
@@ -501,20 +516,28 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       }
       reactionMap[item.message_id] = existing;
     });
+    const senderByMessage = new Map(rows.map(row => [row.id, row.sender_id]));
+    const readCountMap: Record<string, number> = {};
+    (receiptsResult.data || []).forEach((receipt: { message_id: string; user_id: string }) => {
+      if (receipt.user_id !== senderByMessage.get(receipt.message_id)) {
+        readCountMap[receipt.message_id] = (readCountMap[receipt.message_id] || 0) + 1;
+      }
+    });
     const decrypted: ChatMessage[] = await Promise.all(rows.map(async row => ({
       ...row,
       plaintext: row.deleted_at
         ? 'This message was deleted'
-        : await decryptStaffChatText(keys.get(row.key_version)!, row.ciphertext, row.iv),
+        : await decryptStaffChatText(keys.get(row.key_version)!, row.ciphertext, row.iv, messageAadContext(row)),
       attachments: attachmentMap[row.id] || [],
       reactions: reactionMap[row.id] || [],
+      readByCount: readCountMap[row.id] || 0,
     })));
     setMessages(decrypted);
     const unread = rows.filter(row => row.sender_id !== user?.id);
     if (unread.length && user) {
       await db.from('staff_chat_read_receipts').upsert(
         unread.map(row => ({ message_id: row.id, user_id: user.id, read_at: new Date().toISOString() })),
-        { onConflict: 'message_id,user_id' }
+        { onConflict: 'message_id,user_id', ignoreDuplicates: true }
       );
     }
   }, [identity, deviceRow, getKeyForVersion, user]);
@@ -577,7 +600,22 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     };
     void load();
     const channel = supabase.channel(`staff-chat-${selectedId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, payload => {
+        if (active) {
+          const incoming = payload.new as { sender_id?: string };
+          if (!open && incoming.sender_id && incoming.sender_id !== user?.id) {
+            const senderName = displayName(memberDirectory.get(incoming.sender_id));
+            toast({ title: 'New secure staff message', description: `${senderName} sent a message. Open Staff Communications to read it.` });
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification('Bridgefort Staff Communications', { body: `${senderName} sent you a secure message.` });
+            }
+          }
+          void loadMessages(selectedId);
+          void loadConversations();
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_attachments', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_read_receipts', filter: user?.id ? `user_id=neq.${user.id}` : undefined }, () => { if (active) void loadMessages(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_typing', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadTyping(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_reactions' }, () => { if (active) void loadMessages(selectedId); })
       .subscribe();
@@ -585,7 +623,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds]);
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id, open, memberDirectory]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -617,20 +655,44 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       return;
     }
     const content = newMessage.trim();
-    setNewMessage('');
-    setReplyTo(null);
     setSending(true);
     typingActive.current = false;
     void sendTyping(false);
     try {
-      const encrypted = await encryptStaffChatText(conversationKey, content);
-      const { error } = await db.from('staff_chat_messages').insert({
+      if (editingMessageId) {
+        const target = messages.find(item => item.id === editingMessageId);
+        if (!target || target.sender_id !== user.id || target.deleted_at) {
+          throw new Error('This message can no longer be edited.');
+        }
+        const encryptedEdit = await encryptStaffChatText(
+          conversationKey,
+          content,
+          messageAadContext(target)
+        );
+        const { error: editError } = await db.from('staff_chat_messages')
+          .update({ ciphertext: encryptedEdit.ciphertext, iv: encryptedEdit.iv, edited_at: new Date().toISOString() })
+          .eq('id', target.id).eq('sender_id', user.id);
+        if (editError) throw editError;
+        setNewMessage('');
+        setEditingMessageId(null);
+        await loadMessages(selectedId);
+        return;
+      }
+      setNewMessage('');
+      setReplyTo(null);
+      const messageId = crypto.randomUUID();
+      const messageContext = {
         conversation_id: selectedId,
+        id: messageId,
         sender_id: user.id,
+        message_type: 'text' as const,
+        key_version: keyVersion,
+      };
+      const encrypted = await encryptStaffChatText(conversationKey, content, messageAadContext(messageContext));
+      const { error } = await db.from('staff_chat_messages').insert({
+        ...messageContext,
         ciphertext: encrypted.ciphertext,
         iv: encrypted.iv,
-        key_version: keyVersion,
-        message_type: 'text',
         reply_to_id: replyTo?.id || null,
       });
       if (error) throw error;
@@ -654,15 +716,45 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       toast({ title: 'File too large', description: 'Encrypted attachments are limited to 20 MB.', variant: 'destructive' });
       return;
     }
+    const allowedMimeTypes = new Set([
+      'application/pdf', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'text/plain', 'text/csv',
+      'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+      'audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/ogg',
+      'video/mp4', 'video/webm',
+    ]);
+    const normalizedMimeType = file.type.toLowerCase().split(';')[0].trim();
+    if (!allowedMimeTypes.has(normalizedMimeType)) {
+      toast({ title: 'File type not supported', description: 'Share PDF, Office documents, text/CSV, common images, or supported audio/video files.', variant: 'destructive' });
+      return;
+    }
     setSending(true);
     try {
-      const encryptedFile = await encryptStaffChatFile(conversationKey, file);
       const messageId = crypto.randomUUID();
-      const messageText = await encryptStaffChatText(conversationKey, file.name);
       const messageType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : 'file';
+      const attachmentContext = {
+        conversation_id: selectedId,
+        message_id: messageId,
+        file_name: file.name,
+        mime_type: file.type || 'application/octet-stream',
+        size_bytes: file.size,
+      };
+      const messageContext = {
+        conversation_id: selectedId,
+        id: messageId,
+        sender_id: user.id,
+        message_type: messageType as ChatMessage['message_type'],
+        key_version: keyVersion,
+      };
+      const encryptedFile = await encryptStaffChatFile(conversationKey, file, attachmentAadContext(attachmentContext));
+      const messageText = await encryptStaffChatText(conversationKey, file.name, messageAadContext(messageContext));
       const { error: messageError } = await db.from('staff_chat_messages').insert({
-        id: messageId, conversation_id: selectedId, sender_id: user.id,
-        ciphertext: messageText.ciphertext, iv: messageText.iv, key_version: keyVersion, message_type: messageType,
+        ...messageContext,
+        ciphertext: messageText.ciphertext,
+        iv: messageText.iv,
       });
       if (messageError) throw messageError;
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'attachment';
@@ -692,18 +784,35 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     try {
       const { data, error } = await supabase.storage.from('staff-chat-attachments').download(attachment.storage_path);
       if (error || !data) throw error || new Error('Attachment could not be downloaded.');
-      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type);
+      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type, attachmentAadContext(attachment));
       const url = URL.createObjectURL(decrypted);
+      if (attachment.mime_type.startsWith('image/') || attachment.mime_type === 'application/pdf' || attachment.mime_type.startsWith('audio/') || attachment.mime_type.startsWith('video/')) {
+        if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
+        setAttachmentPreview({ url, fileName: attachment.file_name, mimeType: attachment.mime_type });
+        return;
+      }
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = attachment.file_name;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error: any) {
       toast({ title: 'Could not open attachment', description: error?.message || 'The file may belong to an older encryption key.', variant: 'destructive' });
     }
+  };
+
+  const closeAttachmentPreview = () => {
+    if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
+    setAttachmentPreview(null);
+  };
+
+  const beginEditMessage = (message: ChatMessage) => {
+    if (!user || message.sender_id !== user.id || message.deleted_at) return;
+    setEditingMessageId(message.id);
+    setReplyTo(null);
+    setNewMessage(message.plaintext);
   };
 
   const createConversation = async () => {
@@ -809,8 +918,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   const reactToMessage = async (messageId: string, emoji: string) => {
     if (!user) return;
-    const { error } = await db.from('staff_chat_reactions').insert({ message_id: messageId, user_id: user.id, emoji });
-    if (error && error.code !== '23505') toast({ title: 'Reaction not saved', description: error.message, variant: 'destructive' });
+    const current = messages.find(item => item.id === messageId)?.reactions?.find(item => item.emoji === emoji && item.mine);
+    const result = current
+      ? await db.from('staff_chat_reactions').delete().eq('message_id', messageId).eq('user_id', user.id).eq('emoji', emoji)
+      : await db.from('staff_chat_reactions').insert({ message_id: messageId, user_id: user.id, emoji });
+    if (result.error) toast({ title: 'Reaction not saved', description: result.error.message, variant: 'destructive' });
     else if (selectedId) await loadMessages(selectedId);
   };
 
@@ -890,9 +1002,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               </DialogTitle>
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <div id="staff-chat-call-controls" className="flex items-center gap-1" />
+              <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+            </div>
           </DialogHeader>
-          {user && <div className="flex shrink-0 justify-end border-b border-slate-800 px-4 py-1.5"><StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} /></div>}
+
 
           {loading ? (
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
@@ -971,6 +1086,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                   <div className={`mb-1 flex items-center gap-2 text-[10px] text-slate-500 ${own ? 'flex-row-reverse' : ''}`}>
                                     <span className="font-medium text-slate-300">{own ? 'You' : displayName(sender)}</span>
                                     <span>{format(new Date(message.created_at), 'MMM d, h:mm a')}</span>
+                                    {own && (message.readByCount || 0) > 0 && <span className="text-emerald-400">Seen by {message.readByCount}</span>}
                                     {message.edited_at && <span>edited</span>}
                                   </div>
                                   <div className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${own ? 'rounded-tr-sm bg-primary text-primary-foreground' : 'rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100'}`}>
@@ -985,7 +1101,9 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                   <div className="mt-1 flex items-center gap-1 opacity-70 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                                     {(message.reactions || []).map(reaction => <button key={reaction.emoji} onClick={() => void reactToMessage(message.id, reaction.emoji)} className={`rounded-full border px-2 py-0.5 text-[10px] ${reaction.mine ? 'border-primary/50 bg-primary/20' : 'border-slate-700 bg-slate-900'}`}>{reaction.emoji} {reaction.count}</button>)}
                                     {COMMON_REACTIONS.slice(0, 2).map(emoji => <button key={emoji} onClick={() => void reactToMessage(message.id, emoji)} className="rounded-full border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px]">{emoji}</button>)}
+                                    <StaffChatEmojiPicker onSelect={emoji => void reactToMessage(message.id, emoji)} compact label="More reactions" />
                                     <button onClick={() => setReplyTo(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Reply"><Reply className="h-3 w-3" /></button>
+                                    {own && !message.deleted_at && <button onClick={() => beginEditMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Edit message"><Pencil className="h-3 w-3" /></button>}
                                     {own && !message.deleted_at && <button onClick={() => void deleteMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-red-300" title="Delete message"><Trash2 className="h-3 w-3" /></button>}
                                   </div>
                                 </div>
@@ -999,12 +1117,15 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
                     <div className="shrink-0 border-t border-slate-800 bg-slate-900/70 p-3 sm:p-4">
                       {typingUsers.length > 0 && <p className="mb-2 text-[11px] text-emerald-300">{typingUsers.map(id => displayName(memberDirectory.get(id))).join(', ')} typing…</p>}
-                      {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
+                      {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button type="button" onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
+                      {editingMessageId && <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"><Pencil className="h-3.5 w-3.5 text-amber-300" /><span className="flex-1 text-xs text-amber-100">Editing your message</span><button type="button" onClick={() => { setEditingMessageId(null); setNewMessage(''); }}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>}
                       <form onSubmit={sendTextMessage} className="flex items-end gap-2">
-                        <input ref={fileInputRef} type="file" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
+                        <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
                         <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
+                        <StaffChatEmojiPicker onSelect={emoji => handleMessageChange(newMessage + emoji)} label="Insert emoji" />
+                        <StaffChatVoiceRecorder disabled={!conversationKey || sending} onRecorded={file => void sendAttachment(file)} />
                         <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
-                        <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
+                        <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0">{editingMessageId ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}</Button>
                       </form>
                       <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encryption · device fingerprints must be verified on this device before sending</p>
                     </div>
@@ -1143,6 +1264,22 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             </div>
           </ScrollArea>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowAddMembers(false)}>Cancel</Button><Button onClick={() => void addPeople()} disabled={!selectedPeople.length}>Add and rotate key</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
+
+      <Dialog open={!!attachmentPreview} onOpenChange={open => { if (!open) closeAttachmentPreview(); }}>
+        <DialogContent className="flex h-[90dvh] w-[96vw] max-w-5xl flex-col border-slate-700 bg-slate-950 p-3 text-white">
+          <DialogHeader className="shrink-0 border-b border-slate-800 pb-2">
+            <DialogTitle className="truncate text-sm text-white">{attachmentPreview?.fileName || 'Attachment preview'}</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg bg-black/20">
+            {attachmentPreview?.mimeType.startsWith('image/') && <img src={attachmentPreview.url} alt={attachmentPreview.fileName} className="max-h-full max-w-full object-contain" />}
+            {attachmentPreview?.mimeType === 'application/pdf' && <iframe src={attachmentPreview.url} title={attachmentPreview.fileName} className="h-full min-h-[70vh] w-full rounded-lg bg-white" />}
+            {attachmentPreview?.mimeType.startsWith('audio/') && <audio src={attachmentPreview.url} controls className="w-full max-w-xl" />}
+            {attachmentPreview?.mimeType.startsWith('video/') && <video src={attachmentPreview.url} controls playsInline className="max-h-full max-w-full" />}
+          </div>
         </DialogContent>
       </Dialog>
     </>

@@ -10,7 +10,10 @@ The old table is retained for historical reference. The new migrations restrict 
 
 - Each browser creates a P-256 ECDH device key pair. The private key is held in IndexedDB and is never sent to Supabase.
 - A random 256-bit conversation key is created on the client. It is wrapped separately for each active participant device using ECDH + HKDF-SHA-256 + AES-GCM.
-- Message bodies are encrypted with AES-256-GCM before insert. Files are encrypted in the browser before upload to the private `staff-chat-attachments` bucket.
+- New message bodies use a versioned AES-256-GCM format with Additional Authenticated Data (AAD) binding the ciphertext to its conversation, message ID, sender, message type and key version. New files bind ciphertext to conversation, message, filename, MIME type and byte size. New key envelopes bind both sender and recipient public-key identities, conversation, key version and recipient device ID.
+- New device-recovery backups bind encrypted PKCS#8 material to the account, device ID and registered public key. Restore now verifies that the recovered private key's public coordinates match the registered public key before saving the identity.
+- Version markers preserve backward compatibility: previously stored messages, files, envelopes and recovery backups continue through the legacy decrypt path; newly encrypted material uses authenticated v2 context. This is an internal remediation, not independent cryptographic approval.
+- Files are encrypted in the browser before upload to the private `staff-chat-attachments` bucket.
 - The database stores ciphertext, IVs, key versions, public device keys, and per-device wrapped conversation keys—not plaintext message or file contents.
 - Membership changes require conversation-key rotation. A newly added member receives the current key version only; a removed member is excluded from subsequent envelopes and is blocked by membership RLS.
 - Device fingerprints are SHA-256 safety codes. Each user must compare a colleague's code through a separate trusted channel before marking that device trusted. Trust decisions are stored locally in IndexedDB. Sending is paused while a participant device remains unverified.
@@ -25,17 +28,21 @@ The internal source review identified a missing `sender_device_id` in the key-en
 - Conversation messages, typing state, reactions, call signals and participant presence are scoped by RLS and published for Supabase Realtime.
 - The online staff list reuses the Admin Console's existing presence heartbeat and status data.
 - Attachments are encrypted before upload; downloads are decrypted locally.
-- The workspace supports direct and group messages, search over locally decrypted messages, replies, reactions, read receipts, typing indicators, attachment transfer, member management, and key rotation.
+- The workspace supports direct and group messages, search over locally decrypted messages, replies, message editing and deletion, toggleable emoji reactions with a full emoji picker, read-receipt counts, typing indicators, voice notes, encrypted attachment transfer, image/PDF/audio/video previews, member management, and key rotation.
+- New secure-message notifications for the currently selected conversation use the in-app toast system while the chat dialog is closed. Browser notifications are shown only if the user has already granted notification permission; the app does not prompt automatically or include plaintext message contents in notifications.
+- Incoming call signalling remains mounted while the chat dialog is closed. Call controls are portalled into the chat header when the workspace is open, so closing the chat window does not tear down the call listener. The Admin Console/workspace must remain loaded to receive in-app call signals.
+- Attachments are limited to 20 MB and an explicit allow-list of common Office/PDF/text, image, audio and video MIME types. Files not in the allow-list are rejected before encryption/upload.
 
 ## Audio, video and screen sharing
 
 - Calls use WebRTC peer-to-peer media with browser DTLS-SRTP transport encryption.
 - Group calls use a mesh topology and are intentionally capped at four participants to avoid unbounded browser CPU/bandwidth usage.
-- STUN is configured by default. A TURN relay can be configured with:
-  - `VITE_STAFF_CHAT_TURN_URL`
-  - `VITE_STAFF_CHAT_TURN_USERNAME`
-  - `VITE_STAFF_CHAT_TURN_CREDENTIAL`
-- Without TURN, calls may fail on restrictive carrier, office, or hotel networks. Browser screen capture is desktop-oriented; Android/iOS browser support varies.
+- STUN is configured by default. For reliable connectivity across restrictive carrier, office, hotel and symmetric-NAT networks, configure a TURN service and the server-side Supabase Edge Function secrets:
+  - `STAFF_CHAT_TURN_URLS` (comma-separated TURN URLs)
+  - `STAFF_CHAT_TURN_SECRET` (TURN REST shared secret; never expose it in a `VITE_` variable)
+  - `STAFF_CHAT_TURN_TTL_SECONDS` (optional, capped at one hour)
+- The `staff-chat-ice-config` Edge Function authenticates the caller, checks `admin:staff_chat`, and issues a short-lived HMAC-SHA1 TURN credential for the signed-in user. The browser receives only the temporary username/credential. If TURN is not configured or the function is unavailable, calls fall back to STUN and may fail on restrictive networks.
+- Do not store static TURN usernames, passwords or shared secrets in frontend environment variables. Browser screen capture is desktop-oriented; Android/iOS browser support varies.
 - No SFU, hosted meeting relay, call recording, or external meeting provider is provisioned in this zero-budget implementation. Larger meetings need an SFU/TURN deployment and an operational cost/security review.
 
 ## Database migrations
@@ -66,8 +73,11 @@ The frontend quality gate type-checks, lints and builds the web application. Man
 - send, receive, search, reply, react to and delete messages;
 - upload/download image, PDF and document attachments;
 - add/remove a member and rotate keys;
-- restore a device using its recovery code;
-- test audio/video, mute, camera, screen share, hang-up, incoming calls and network changes.
+- restore a device using its recovery code and confirm mismatched public/private keys are rejected;
+- send/edit/delete messages, toggle reactions, use the full emoji picker, verify read receipts and typing indicators;
+- record and send a voice note; preview image/PDF/audio/video attachments and download Office documents;
+- test audio/video, mute, camera, screen share, hang-up, incoming calls while the chat window is closed, and network changes;
+- verify temporary TURN credentials are issued only to authenticated staff with `admin:staff_chat`, expire within the configured TTL, and are never present in browser build assets.
 
 ## Staged release safety
 
