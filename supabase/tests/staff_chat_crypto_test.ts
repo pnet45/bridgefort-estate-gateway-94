@@ -31,12 +31,13 @@ function equalBytes(left: Uint8Array, right: Uint8Array) {
 
 Deno.test("v2 staff message ciphertext authenticates its metadata context", async () => {
   const { key } = await createStaffChatConversationKey();
-  const encrypted = await encryptStaffChatText(key, "Confidential staff update", "conversation-1|message-1|sender-1|text|1");
+  const messageContext = JSON.stringify(["bridgefort-staff-message", "v2", "conversation-1", "message-1", "sender-1", "text", 1]);
+  const encrypted = await encryptStaffChatText(key, "Confidential staff update", messageContext);
   assert(encrypted.ciphertext.startsWith("v2."), "new messages must carry the v2 marker");
-  const decrypted = await decryptStaffChatText(key, encrypted.ciphertext, encrypted.iv, "conversation-1|message-1|sender-1|text|1");
+  const decrypted = await decryptStaffChatText(key, encrypted.ciphertext, encrypted.iv, messageContext);
   assert(decrypted === "Confidential staff update", "message should decrypt with its original context");
   await expectReject(
-    decryptStaffChatText(key, encrypted.ciphertext, encrypted.iv, "conversation-2|message-1|sender-1|text|1"),
+    decryptStaffChatText(key, encrypted.ciphertext, encrypted.iv, JSON.stringify(["bridgefort-staff-message", "v2", "conversation-2", "message-1", "sender-1", "text", 1])),
     "message must not decrypt under a different conversation context",
   );
 });
@@ -52,12 +53,12 @@ Deno.test("legacy staff messages remain readable without AAD", async () => {
 Deno.test("v2 staff attachments authenticate file metadata", async () => {
   const { key } = await createStaffChatConversationKey();
   const file = new File(["Bridgefort document"], "minutes.pdf", { type: "application/pdf" });
-  const context = "conversation-1|message-2|minutes.pdf|application/pdf|19";
+  const context = JSON.stringify(["bridgefort-staff-attachment", "v2", "conversation-1", "message-2", "minutes.pdf", "application/pdf", 19, 1]);
   const encrypted = await encryptStaffChatFile(key, file, context);
   const decrypted = await decryptStaffChatFile(key, encrypted.encryptedBlob, encrypted.iv, file.type, context);
   assert(await decrypted.text() === "Bridgefort document", "attachment should decrypt with original metadata");
   await expectReject(
-    decryptStaffChatFile(key, encrypted.encryptedBlob, encrypted.iv, file.type, "conversation-2|message-2|minutes.pdf|application/pdf|19"),
+    decryptStaffChatFile(key, encrypted.encryptedBlob, encrypted.iv, file.type, JSON.stringify(["bridgefort-staff-attachment", "v2", "conversation-2", "message-2", "minutes.pdf", "application/pdf", 19, 1])),
     "attachment must not decrypt under a different conversation context",
   );
 });
