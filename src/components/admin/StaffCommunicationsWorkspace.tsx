@@ -600,8 +600,16 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     };
     void load();
     const channel = supabase.channel(`staff-chat-${selectedId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, payload => {
         if (active) {
+          const incoming = payload.new as { sender_id?: string };
+          if (!open && incoming.sender_id && incoming.sender_id !== user?.id) {
+            const senderName = displayName(memberDirectory.get(incoming.sender_id));
+            toast({ title: 'New secure staff message', description: `${senderName} sent a message. Open Staff Communications to read it.` });
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification('Bridgefort Staff Communications', { body: `${senderName} sent you a secure message.` });
+            }
+          }
           void loadMessages(selectedId);
           void loadConversations();
         }
@@ -615,7 +623,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id]);
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id, open, memberDirectory]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
