@@ -85,3 +85,6 @@ verify_jwt = false
 # the server-side automation control must be enabled before any document is generated or emailed.
 [functions.auto-send-contract-of-sale]
 verify_jwt = false
+# The ICE-config endpoint verifies the user's JWT and staff-chat permission in-function.
+[functions.staff-chat-ice-config]
+verify_jwt = true
