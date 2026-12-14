@@ -88,3 +88,23 @@ The frontend quality gate type-checks, lints and builds the web application. Man
 - Migration 5 creates a locked `staff_chat_release_control` row with `secure_workspace_verified=false`. The final archive migration refuses to run until an operator explicitly sets this database flag to `true` after the secure workspace is live and staff history/communications have been confirmed.
 - Only then apply migration 6 (`20261212230000_archive_legacy_admin_chat.sql`). It preserves old messages but makes the archive Global Admin read-only.
 - No production migration has been applied by this PR, and no paid service has been provisioned.
+
+## Professional messaging experience
+
+The current workspace upgrade adds or improves:
+
+- A grouped emoji picker for composing messages and adding reactions; reactions can be toggled on and off.
+- Editing of a user's own messages, with the original conversation-key version retained.
+- Read-by counts and per-message read receipts.
+- Encrypted voice-note recording using browser microphone permission and the existing encrypted attachment pipeline.
+- Encrypted previews for common image, PDF, audio and video attachments; Office and other supported files download after decryption.
+- A MIME-type allowlist and the existing 20 MB attachment ceiling, with private object storage retained.
+- Call signaling remains mounted while the communications dialog is closed, so an incoming call can still be presented; outgoing call controls remain visible only while the workspace is open.
+
+## Release and validation requirements
+
+- These features remain behind the existing dual frontend release flags and the database release control.
+- New ciphertext versions use authenticated metadata; legacy ciphertext is still readable through the compatibility path.
+- Independent cryptographic review and multi-device testing are mandatory before enabling either release flag.
+- Browser voice recording and peer-to-peer calls require secure browser context and explicit microphone/camera permissions. Reliable calling on restrictive mobile or office networks requires valid TURN configuration; STUN-only fallback is not guaranteed.
+- File MIME declarations are not malware scanning. A production malware-scanning workflow and attachment-retention policy remain separate operational controls to assess before general rollout.
