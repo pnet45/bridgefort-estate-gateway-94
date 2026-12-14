@@ -78,7 +78,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   useEffect(() => { incomingRef.current = incomingCall; }, [incomingCall]);
   useEffect(() => {
     setControlsTarget(showControls ? document.getElementById('staff-chat-call-controls') : null);
-  }, [showControls]);
+  }, [showControls, conversationId]);
 
   const sendSignal = useCallback(async (
     call: CallState,
