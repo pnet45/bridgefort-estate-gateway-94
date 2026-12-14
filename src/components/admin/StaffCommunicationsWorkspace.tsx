@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import StaffChatCallControls from '@/components/admin/StaffChatCallControls';
+import StaffChatEmojiPicker from '@/components/admin/StaffChatEmojiPicker';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
@@ -71,6 +72,7 @@ type ChatMessage = {
   plaintext: string;
   attachments?: ChatAttachment[];
   reactions?: { emoji: string; count: number; mine: boolean }[];
+  readByCount?: number;
 };
 type ChatAttachment = {
   id: string;
@@ -116,6 +118,14 @@ function initials(member?: StaffMember | null) {
 
 function bytesLabel(bytes: number) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function messageAadContext(message: Pick<ChatMessage, 'conversation_id' | 'id' | 'sender_id' | 'message_type' | 'key_version'>) {
+  return ['bridgefort-staff-message|v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version].join('|');
+}
+
+function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id' | 'message_id' | 'file_name' | 'mime_type' | 'size_bytes'>) {
+  return ['bridgefort-staff-attachment|v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes].join('|');
 }
 
 const StaffCommunicationsWorkspace: React.FC = () => {
@@ -479,12 +489,14 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       keys.set(version, await getKeyForVersion(conversationId, version, identity, deviceRow));
     }
     const ids = rows.map(row => row.id);
-    const [attachmentsResult, reactionsResult] = ids.length ? await Promise.all([
+    const [attachmentsResult, reactionsResult, receiptsResult] = ids.length ? await Promise.all([
       db.from('staff_chat_attachments').select('*').in('message_id', ids),
       db.from('staff_chat_reactions').select('message_id,user_id,emoji').in('message_id', ids),
-    ]) : [{ data: [], error: null }, { data: [], error: null }];
+      db.from('staff_chat_read_receipts').select('message_id,user_id').in('message_id', ids),
+    ]) : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (attachmentsResult.error) throw attachmentsResult.error;
     if (reactionsResult.error) throw reactionsResult.error;
+    if (receiptsResult.error) throw receiptsResult.error;
     const attachmentMap: Record<string, ChatAttachment[]> = {};
     (attachmentsResult.data || []).forEach((item: ChatAttachment) => {
       attachmentMap[item.message_id] = [...(attachmentMap[item.message_id] || []), item];
@@ -501,13 +513,21 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       }
       reactionMap[item.message_id] = existing;
     });
+    const senderByMessage = new Map(rows.map(row => [row.id, row.sender_id]));
+    const readCountMap: Record<string, number> = {};
+    (receiptsResult.data || []).forEach((receipt: { message_id: string; user_id: string }) => {
+      if (receipt.user_id !== senderByMessage.get(receipt.message_id)) {
+        readCountMap[receipt.message_id] = (readCountMap[receipt.message_id] || 0) + 1;
+      }
+    });
     const decrypted: ChatMessage[] = await Promise.all(rows.map(async row => ({
       ...row,
       plaintext: row.deleted_at
         ? 'This message was deleted'
-        : await decryptStaffChatText(keys.get(row.key_version)!, row.ciphertext, row.iv),
+        : await decryptStaffChatText(keys.get(row.key_version)!, row.ciphertext, row.iv, messageAadContext(row)),
       attachments: attachmentMap[row.id] || [],
       reactions: reactionMap[row.id] || [],
+      readByCount: readCountMap[row.id] || 0,
     })));
     setMessages(decrypted);
     const unread = rows.filter(row => row.sender_id !== user?.id);
@@ -623,14 +643,19 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     typingActive.current = false;
     void sendTyping(false);
     try {
-      const encrypted = await encryptStaffChatText(conversationKey, content);
-      const { error } = await db.from('staff_chat_messages').insert({
+      const messageId = crypto.randomUUID();
+      const messageContext = {
         conversation_id: selectedId,
+        id: messageId,
         sender_id: user.id,
+        message_type: 'text' as const,
+        key_version: keyVersion,
+      };
+      const encrypted = await encryptStaffChatText(conversationKey, content, messageAadContext(messageContext));
+      const { error } = await db.from('staff_chat_messages').insert({
+        ...messageContext,
         ciphertext: encrypted.ciphertext,
         iv: encrypted.iv,
-        key_version: keyVersion,
-        message_type: 'text',
         reply_to_id: replyTo?.id || null,
       });
       if (error) throw error;
@@ -656,13 +681,28 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     }
     setSending(true);
     try {
-      const encryptedFile = await encryptStaffChatFile(conversationKey, file);
       const messageId = crypto.randomUUID();
-      const messageText = await encryptStaffChatText(conversationKey, file.name);
       const messageType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('audio/') ? 'audio' : 'file';
+      const attachmentContext = {
+        conversation_id: selectedId,
+        message_id: messageId,
+        file_name: file.name,
+        mime_type: file.type || 'application/octet-stream',
+        size_bytes: file.size,
+      };
+      const messageContext = {
+        conversation_id: selectedId,
+        id: messageId,
+        sender_id: user.id,
+        message_type: messageType as ChatMessage['message_type'],
+        key_version: keyVersion,
+      };
+      const encryptedFile = await encryptStaffChatFile(conversationKey, file, attachmentAadContext(attachmentContext));
+      const messageText = await encryptStaffChatText(conversationKey, file.name, messageAadContext(messageContext));
       const { error: messageError } = await db.from('staff_chat_messages').insert({
-        id: messageId, conversation_id: selectedId, sender_id: user.id,
-        ciphertext: messageText.ciphertext, iv: messageText.iv, key_version: keyVersion, message_type: messageType,
+        ...messageContext,
+        ciphertext: messageText.ciphertext,
+        iv: messageText.iv,
       });
       if (messageError) throw messageError;
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'attachment';
@@ -692,7 +732,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     try {
       const { data, error } = await supabase.storage.from('staff-chat-attachments').download(attachment.storage_path);
       if (error || !data) throw error || new Error('Attachment could not be downloaded.');
-      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type);
+      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type, attachmentAadContext(attachment));
       const url = URL.createObjectURL(decrypted);
       const anchor = document.createElement('a');
       anchor.href = url;
@@ -809,8 +849,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   const reactToMessage = async (messageId: string, emoji: string) => {
     if (!user) return;
-    const { error } = await db.from('staff_chat_reactions').insert({ message_id: messageId, user_id: user.id, emoji });
-    if (error && error.code !== '23505') toast({ title: 'Reaction not saved', description: error.message, variant: 'destructive' });
+    const current = messages.find(item => item.id === messageId)?.reactions?.find(item => item.emoji === emoji && item.mine);
+    const result = current
+      ? await db.from('staff_chat_reactions').delete().eq('message_id', messageId).eq('user_id', user.id).eq('emoji', emoji)
+      : await db.from('staff_chat_reactions').insert({ message_id: messageId, user_id: user.id, emoji });
+    if (result.error) toast({ title: 'Reaction not saved', description: result.error.message, variant: 'destructive' });
     else if (selectedId) await loadMessages(selectedId);
   };
 
@@ -971,6 +1014,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                   <div className={`mb-1 flex items-center gap-2 text-[10px] text-slate-500 ${own ? 'flex-row-reverse' : ''}`}>
                                     <span className="font-medium text-slate-300">{own ? 'You' : displayName(sender)}</span>
                                     <span>{format(new Date(message.created_at), 'MMM d, h:mm a')}</span>
+                                    {own && (message.readByCount || 0) > 0 && <span className="text-emerald-400">Seen by {message.readByCount}</span>}
                                     {message.edited_at && <span>edited</span>}
                                   </div>
                                   <div className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${own ? 'rounded-tr-sm bg-primary text-primary-foreground' : 'rounded-tl-sm border border-slate-700 bg-slate-800 text-slate-100'}`}>
@@ -985,6 +1029,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                   <div className="mt-1 flex items-center gap-1 opacity-70 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                                     {(message.reactions || []).map(reaction => <button key={reaction.emoji} onClick={() => void reactToMessage(message.id, reaction.emoji)} className={`rounded-full border px-2 py-0.5 text-[10px] ${reaction.mine ? 'border-primary/50 bg-primary/20' : 'border-slate-700 bg-slate-900'}`}>{reaction.emoji} {reaction.count}</button>)}
                                     {COMMON_REACTIONS.slice(0, 2).map(emoji => <button key={emoji} onClick={() => void reactToMessage(message.id, emoji)} className="rounded-full border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px]">{emoji}</button>)}
+                                    <StaffChatEmojiPicker onSelect={emoji => void reactToMessage(message.id, emoji)} compact label="More reactions" />
                                     <button onClick={() => setReplyTo(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Reply"><Reply className="h-3 w-3" /></button>
                                     {own && !message.deleted_at && <button onClick={() => void deleteMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-red-300" title="Delete message"><Trash2 className="h-3 w-3" /></button>}
                                   </div>
@@ -1003,6 +1048,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       <form onSubmit={sendTextMessage} className="flex items-end gap-2">
                         <input ref={fileInputRef} type="file" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
                         <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
+                        <StaffChatEmojiPicker onSelect={emoji => handleMessageChange(newMessage + emoji)} label="Insert emoji" />
                         <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
                         <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
                       </form>
