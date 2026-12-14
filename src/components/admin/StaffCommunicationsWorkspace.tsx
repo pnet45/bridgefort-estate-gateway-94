@@ -123,11 +123,11 @@ function bytesLabel(bytes: number) {
 }
 
 function messageAadContext(message: Pick<ChatMessage, 'conversation_id' | 'id' | 'sender_id' | 'message_type' | 'key_version'>) {
-  return ['bridgefort-staff-message|v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version].join('|');
+  return JSON.stringify(['bridgefort-staff-message', 'v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version]);
 }
 
 function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id' | 'message_id' | 'file_name' | 'mime_type' | 'size_bytes'> & { key_version: number }) {
-  return ['bridgefort-staff-attachment|v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes, attachment.key_version].join('|');
+  return JSON.stringify(['bridgefort-staff-attachment', 'v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes, attachment.key_version]);
 }
 
 const StaffCommunicationsWorkspace: React.FC = () => {
