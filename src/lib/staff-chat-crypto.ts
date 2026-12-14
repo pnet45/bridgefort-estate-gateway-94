@@ -208,14 +208,18 @@ export async function unwrapStaffChatConversationKey(
   conversationId: string,
   keyVersion: number
 ): Promise<CryptoKey> {
-  const context = JSON.stringify(['bridgefort-staff-chat', 'v1', conversationId, keyVersion, recipient.deviceKeyId]);
+  const wrappedV2 = envelope.wrapped_key.startsWith('v2.');
+  // v1 envelopes were derived using the original delimiter-separated HKDF info.
+  // Preserve that exact byte sequence for existing records; new v2 envelopes use canonical JSON.
+  const context = wrappedV2
+    ? JSON.stringify(['bridgefort-staff-chat', 'v1', conversationId, keyVersion, recipient.deviceKeyId])
+    : `bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipient.deviceKeyId}`;
   const wrappingKey = await deriveEnvelopeKey(
     recipient.privateKey,
     envelope.sender_public_key_jwk,
     base64ToBytes(envelope.salt),
     context
   );
-  const wrappedV2 = envelope.wrapped_key.startsWith('v2.');
   const envelopeContext = JSON.stringify(['bridgefort-staff-chat-envelope', 'v2', conversationId, keyVersion, recipient.deviceKeyId, canonicalPublicKey(envelope.sender_public_key_jwk), canonicalPublicKey(recipient.publicKeyJwk)]);
   const raw = await crypto.subtle.decrypt(
     wrappedV2
