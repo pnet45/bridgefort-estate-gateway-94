@@ -701,6 +701,21 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       toast({ title: 'File too large', description: 'Encrypted attachments are limited to 20 MB.', variant: 'destructive' });
       return;
     }
+    const allowedMimeTypes = new Set([
+      'application/pdf', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      'text/plain', 'text/csv',
+      'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+      'audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/ogg',
+      'video/mp4', 'video/webm',
+    ]);
+    const normalizedMimeType = file.type.toLowerCase().split(';')[0].trim();
+    if (!allowedMimeTypes.has(normalizedMimeType)) {
+      toast({ title: 'File type not supported', description: 'Share PDF, Office documents, text/CSV, common images, or supported audio/video files.', variant: 'destructive' });
+      return;
+    }
     setSending(true);
     try {
       const messageId = crypto.randomUUID();
@@ -1087,7 +1102,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button type="button" onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
                       {editingMessageId && <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"><Pencil className="h-3.5 w-3.5 text-amber-300" /><span className="flex-1 text-xs text-amber-100">Editing your message</span><button type="button" onClick={() => { setEditingMessageId(null); setNewMessage(''); }}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>}
                       <form onSubmit={sendTextMessage} className="flex items-end gap-2">
-                        <input ref={fileInputRef} type="file" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
+                        <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
                         <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
                         <StaffChatEmojiPicker onSelect={emoji => handleMessageChange(newMessage + emoji)} label="Insert emoji" />
                         <StaffChatVoiceRecorder disabled={!conversationKey || sending} onRecorded={file => void sendAttachment(file)} />
