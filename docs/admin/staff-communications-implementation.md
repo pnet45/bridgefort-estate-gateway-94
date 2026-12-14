@@ -29,7 +29,7 @@ The internal source review identified a missing `sender_device_id` in the key-en
 - The online staff list reuses the Admin Console's existing presence heartbeat and status data.
 - Attachments are encrypted before upload; downloads are decrypted locally.
 - The workspace supports direct and group messages, search over locally decrypted messages, replies, message editing and deletion, toggleable emoji reactions with a full emoji picker, read-receipt counts, typing indicators, voice notes, encrypted attachment transfer, image/PDF/audio/video previews, member management, and key rotation.
-- New secure-message notifications for the currently selected conversation use the in-app toast system while the chat dialog is closed. Browser notifications are shown only if the user has already granted notification permission; the app does not prompt automatically or include plaintext message contents in notifications.
+- Realtime secure-message notifications cover the selected and background conversations while the Admin Console remains loaded. In-app toasts identify the sender and conversation; browser notifications are shown only if the user has already granted notification permission. The app does not prompt automatically or include plaintext message contents in notifications.
 - Incoming call signalling remains mounted while the chat dialog is closed. Call controls are portalled into the chat header when the workspace is open, so closing the chat window does not tear down the call listener. The Admin Console/workspace must remain loaded to receive in-app call signals.
 - Attachments are limited to 20 MB and an explicit allow-list of common Office/PDF/text, image, audio and video MIME types. Files not in the allow-list are rejected before encryption/upload.
 
