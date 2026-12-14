@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -47,7 +47,10 @@ const StaffChatVoiceRecorder: React.FC<Props> = ({ disabled = false, onRecorded 
         streamRef.current = null;
         recorderRef.current = null;
         setRecording(false);
-        if (blob.size) onRecorded(new File([blob], `voice-note-${Date.now()}.webm`, { type }));
+        if (blob.size) {
+          const extension = type.includes('mp4') ? 'm4a' : 'webm';
+          onRecorded(new File([blob], `voice-note-${Date.now()}.${extension}`, { type }));
+        }
       };
       recorder.start(250);
       setRecording(true);
@@ -61,6 +64,11 @@ const StaffChatVoiceRecorder: React.FC<Props> = ({ disabled = false, onRecorded 
   const stop = () => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
   };
+
+  useEffect(() => () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
 
   return (
     <Button
