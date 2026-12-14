@@ -158,8 +158,24 @@ WHERE singleton = true;
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
 
+DO $authorized_release_status$
+BEGIN
+  IF public.staff_chat_release_status() IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'FAIL: authorized Global Admin cannot see the enabled release status';
+  END IF;
+END
+$authorized_release_status$;
+
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000012', false);
+
 DO $non_staff_device$
 BEGIN
+  IF public.staff_chat_release_status() IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'FAIL: account without Staff Communications permission sees release as enabled';
+  END IF;
+
   BEGIN
     INSERT INTO public.staff_chat_devices(user_id, device_key_id, device_label, public_key_jwk)
     VALUES (
