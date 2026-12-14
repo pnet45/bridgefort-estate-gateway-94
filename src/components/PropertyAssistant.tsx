@@ -193,16 +193,25 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   // interaction restarts the cycle; an open chat is never auto-hidden.
   useEffect(() => {
     if (isOpen) return;
-    const compactTimer = window.setTimeout(() => setLauncherCompact(true), 12000);
-    const hideTimer = window.setTimeout(() => setLauncherVisible(false), 30000);
-    const reappearTimer = window.setTimeout(() => {
-      setLauncherVisible(true);
-      setLauncherCompact(false);
-    }, 52000);
+    let compactTimer = 0;
+    let hideTimer = 0;
+    let reappearTimer = 0;
+    let repeatTimer = 0;
+    const scheduleCycle = () => {
+      compactTimer = window.setTimeout(() => setLauncherCompact(true), 12000);
+      hideTimer = window.setTimeout(() => setLauncherVisible(false), 30000);
+      reappearTimer = window.setTimeout(() => {
+        setLauncherVisible(true);
+        setLauncherCompact(false);
+        repeatTimer = window.setTimeout(scheduleCycle, 15000);
+      }, 52000);
+    };
+    scheduleCycle();
     return () => {
       window.clearTimeout(compactTimer);
       window.clearTimeout(hideTimer);
       window.clearTimeout(reappearTimer);
+      window.clearTimeout(repeatTimer);
     };
   }, [isOpen, launcherActivity]);
 
