@@ -182,7 +182,7 @@ export async function wrapStaffChatConversationKey(
   const iv = randomBytes(12);
   const context = `bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipientDeviceId}`;
   const wrappingKey = await deriveEnvelopeKey(sender.privateKey, recipientPublicKey, salt, context);
-  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipientDeviceId}|${canonicalPublicKey(sender.publicKeyJwk)}`;
+  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipientDeviceId}|${canonicalPublicKey(sender.publicKeyJwk)}|${canonicalPublicKey(recipientPublicKey)}`;
   const wrapped = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, additionalData: aadBytes(envelopeContext) },
     wrappingKey,
@@ -210,7 +210,7 @@ export async function unwrapStaffChatConversationKey(
     context
   );
   const wrappedV2 = envelope.wrapped_key.startsWith('v2.');
-  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipient.deviceKeyId}|${canonicalPublicKey(envelope.sender_public_key_jwk)}`;
+  const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipient.deviceKeyId}|${canonicalPublicKey(envelope.sender_public_key_jwk)}|${canonicalPublicKey(recipient.publicKeyJwk)}`;
   const raw = await crypto.subtle.decrypt(
     wrappedV2
       ? { name: 'AES-GCM', iv: base64ToBytes(envelope.iv), additionalData: aadBytes(envelopeContext) }
