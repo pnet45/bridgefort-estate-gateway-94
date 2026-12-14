@@ -987,7 +987,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               </DialogTitle>
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <div id="staff-chat-call-controls" className="flex items-center gap-1" />
+              <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+            </div>
           </DialogHeader>
 
 
