@@ -77,11 +77,17 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function base64ToBytes(value: string): Uint8Array {
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+function base64ToBytes(value: string): ArrayBuffer {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
+  return toArrayBuffer(bytes);
 }
 
 function randomBytes(length: number): Uint8Array {
@@ -92,8 +98,8 @@ function canonicalPublicKey(publicKeyJwk: JsonWebKey): string {
   return [publicKeyJwk.kty || '', publicKeyJwk.crv || '', publicKeyJwk.x || '', publicKeyJwk.y || ''].join('.');
 }
 
-function aadBytes(context: string): Uint8Array {
-  return new TextEncoder().encode(context);
+function aadBytes(context: string): ArrayBuffer {
+  return toArrayBuffer(new TextEncoder().encode(context));
 }
 
 export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffChatDeviceIdentity> {
@@ -112,10 +118,10 @@ export async function getOrCreateStaffChatDevice(userId: string): Promise<StaffC
   const privateKeyBytes = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
   const recoveryBytes = randomBytes(32);
   const recoveryIv = randomBytes(12);
-  const recoveryKey = await crypto.subtle.importKey('raw', recoveryBytes, { name: 'AES-GCM' }, false, ['encrypt']);
+  const recoveryKey = await crypto.subtle.importKey('raw', toArrayBuffer(recoveryBytes), { name: 'AES-GCM' }, false, ['encrypt']);
   const recoveryContext = `bridgefort-staff-chat-recovery|v2|${userId}|${deviceKeyId}|${canonicalPublicKey(publicKeyJwk)}`;
   const encryptedPrivateKey = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv: recoveryIv, additionalData: aadBytes(recoveryContext) },
+    { name: 'AES-GCM', iv: toArrayBuffer(recoveryIv), additionalData: aadBytes(recoveryContext) },
     recoveryKey,
     privateKeyBytes
   );
@@ -160,8 +166,8 @@ async function deriveEnvelopeKey(
     {
       name: 'HKDF',
       hash: 'SHA-256',
-      salt,
-      info: new TextEncoder().encode(context),
+      salt: toArrayBuffer(salt),
+      info: toArrayBuffer(new TextEncoder().encode(context)),
     },
     hkdfKey,
     { name: 'AES-GCM', length: 256 },
@@ -184,7 +190,7 @@ export async function wrapStaffChatConversationKey(
   const wrappingKey = await deriveEnvelopeKey(sender.privateKey, recipientPublicKey, salt, context);
   const envelopeContext = `bridgefort-staff-chat-envelope|v2|${conversationId}|${keyVersion}|${recipientDeviceId}|${canonicalPublicKey(sender.publicKeyJwk)}|${canonicalPublicKey(recipientPublicKey)}`;
   const wrapped = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: aadBytes(envelopeContext) },
+    { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: aadBytes(envelopeContext) },
     wrappingKey,
     rawConversationKey
   );
@@ -238,7 +244,7 @@ export async function getCachedStaffChatConversationKey(
 
 export async function createStaffChatConversationKey(): Promise<{ raw: Uint8Array; key: CryptoKey }> {
   const raw = randomBytes(32);
-  const key = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+  const key = await crypto.subtle.importKey('raw', toArrayBuffer(raw), { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
   return { raw, key };
 }
 
@@ -250,10 +256,10 @@ export async function encryptStaffChatText(
   const iv = randomBytes(12);
   const encrypted = await crypto.subtle.encrypt(
     aadContext
-      ? { name: 'AES-GCM', iv, additionalData: aadBytes(aadContext) }
-      : { name: 'AES-GCM', iv },
+      ? { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: aadBytes(aadContext) }
+      : { name: 'AES-GCM', iv: toArrayBuffer(iv) },
     key,
-    new TextEncoder().encode(plaintext)
+    toArrayBuffer(new TextEncoder().encode(plaintext))
   );
   const encoded = bytesToBase64(new Uint8Array(encrypted));
   return { ciphertext: aadContext ? `v2.${encoded}` : encoded, iv: bytesToBase64(iv) };
@@ -287,8 +293,8 @@ export async function encryptStaffChatFile(
   const iv = randomBytes(12);
   const encrypted = await crypto.subtle.encrypt(
     aadContext
-      ? { name: 'AES-GCM', iv, additionalData: aadBytes(aadContext) }
-      : { name: 'AES-GCM', iv },
+      ? { name: 'AES-GCM', iv: toArrayBuffer(iv), additionalData: aadBytes(aadContext) }
+      : { name: 'AES-GCM', iv: toArrayBuffer(iv) },
     key,
     await file.arrayBuffer()
   );
@@ -319,7 +325,7 @@ export async function decryptStaffChatFile(
 
 export async function getStaffChatDeviceFingerprint(publicKeyJwk: JsonWebKey): Promise<string> {
   const canonical = [publicKeyJwk.kty || '', publicKeyJwk.crv || '', publicKeyJwk.x || '', publicKeyJwk.y || ''].join('.');
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  const digest = await crypto.subtle.digest('SHA-256', toArrayBuffer(new TextEncoder().encode(canonical)));
   const hex = Array.from(new Uint8Array(digest)).map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
   return hex.match(/.{1,4}/g)?.join(' ') || hex;
 }
