@@ -57,7 +57,7 @@ Apply in lexical order:
 6. `20261212154856_staff_chat_release_gate.sql` — installs a database-side fail-closed gate. All Staff Communications access remains blocked while `staff_chat_release_control.secure_workspace_verified=false`, including for Global Admins.
 7. `20261212165746_staff_chat_backup_release_gate.sql` — applies the same release gate to encrypted device-recovery backups and restricts them to authorized staff.
 8. `20261212230000_archive_legacy_admin_chat.sql` — apply only after the controlled real-device testing phase and explicit final archive approval; intentionally remains unapplied.
-9. `20261214110000_staff_chat_release_status_rpc.sql` — exposes a permission-scoped release status to the authenticated client; the database release control remains authoritative.
+9. `20261214114007_staff_chat_release_status_rpc.sql` — exposes a permission-scoped release status to the authenticated client; the database release control remains authoritative.
 
 The first five migrations add dedicated conversation/member/device/key-envelope/message/attachment/reaction/receipt/typing/call/signal/recovery tables, a private schema for RLS helpers, a permission-gated staff directory, and a private encrypted attachment bucket. They deliberately leave the legacy chat policy untouched during the staged rollout. Migration 6 installs a database-side release gate; migration 7 also blocks access to encrypted recovery backups until verification. Migration 8 exposes only a boolean release status to signed-in users with `admin:staff_chat`; it does not grant table access or bypass RLS. The legacy plaintext archive migration remains unapplied until acceptance testing is complete and archive approval is separately confirmed.
 
