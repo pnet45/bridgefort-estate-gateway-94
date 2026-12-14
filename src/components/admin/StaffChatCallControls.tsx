@@ -62,9 +62,10 @@ interface Props {
   userId: string;
   participantIds: string[];
   participantNames: Record<string, string>;
+  showControls?: boolean;
 }
 
-const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, participantIds, participantNames }) => {
+const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, participantIds, participantNames, showControls = true }) => {
   const [activeCall, setActiveCall] = useState<CallState | null>(null);
   const [incomingCall, setIncomingCall] = useState<IncomingCall | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
@@ -464,11 +465,11 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
 
   return (
     <>
-      <div className="flex items-center gap-1">
+      {showControls && <div className="flex items-center gap-1">
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start audio call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
         {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
-      </div>
+      </div>}
 
       {incomingCall && (
         <div className="fixed inset-x-3 top-20 z-[150] mx-auto max-w-md rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 shadow-2xl">
