@@ -537,7 +537,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     if (unread.length && user) {
       await db.from('staff_chat_read_receipts').upsert(
         unread.map(row => ({ message_id: row.id, user_id: user.id, read_at: new Date().toISOString() })),
-        { onConflict: 'message_id,user_id' }
+        { onConflict: 'message_id,user_id', ignoreDuplicates: true }
       );
     }
   }, [identity, deviceRow, getKeyForVersion, user]);
@@ -607,7 +607,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_attachments', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_read_receipts' }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_read_receipts', filter: user?.id ? `user_id=neq.${user.id}` : undefined }, () => { if (active) void loadMessages(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_typing', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadTyping(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_reactions' }, () => { if (active) void loadMessages(selectedId); })
       .subscribe();
@@ -615,7 +615,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds]);
+  }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
