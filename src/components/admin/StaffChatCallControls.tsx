@@ -20,19 +20,8 @@ type CallSignal = {
 type CallState = { id: string; conversationId: string; type: CallType; initiatorId: string };
 type IncomingCall = { callId: string; conversationId: string; from: string; type: CallType; description: RTCSessionDescriptionInit };
 
-const env = import.meta.env as ImportMetaEnv & {
-  VITE_STAFF_CHAT_TURN_URL?: string;
-  VITE_STAFF_CHAT_TURN_USERNAME?: string;
-  VITE_STAFF_CHAT_TURN_CREDENTIAL?: string;
-};
-
-const ICE_SERVERS: RTCIceServer[] = [
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
-  ...(env.VITE_STAFF_CHAT_TURN_URL ? [{
-    urls: env.VITE_STAFF_CHAT_TURN_URL,
-    username: env.VITE_STAFF_CHAT_TURN_USERNAME || '',
-    credential: env.VITE_STAFF_CHAT_TURN_CREDENTIAL || '',
-  }] : []),
 ];
 
 const MAX_CALL_PARTICIPANTS = 4;
@@ -74,6 +63,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [sharingScreen, setSharingScreen] = useState(false);
   const [callBusy, setCallBusy] = useState(false);
+  const iceServersRef = useRef<RTCIceServer[]>(DEFAULT_ICE_SERVERS);
   const peerConnections = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingCandidates = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -104,6 +94,17 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     if (error) throw error;
   }, [userId]);
 
+  const loadIceServers = useCallback(async () => {
+    iceServersRef.current = DEFAULT_ICE_SERVERS;
+    const { data, error } = await supabase.functions.invoke('staff-chat-ice-config');
+    if (error) {
+      console.warn('Temporary TURN credentials are unavailable; using STUN fallback:', error.message);
+      return;
+    }
+    const turnServers = Array.isArray(data?.iceServers) ? data.iceServers as RTCIceServer[] : [];
+    iceServersRef.current = [...DEFAULT_ICE_SERVERS, ...turnServers];
+  }, []);
+
   const closePeer = useCallback((remoteId: string) => {
     const pc = peerConnections.current.get(remoteId);
     if (pc) {
@@ -123,7 +124,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   const makePeer = useCallback((remoteId: string, call: CallState) => {
     const existing = peerConnections.current.get(remoteId);
     if (existing && existing.connectionState !== 'closed') return existing;
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
     const stream = localStreamRef.current;
     const screenStream = screenStreamRef.current;
     stream?.getTracks().filter(track => !screenStream || track.kind !== 'video')
@@ -287,6 +288,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       setActiveCall(call);
       activeCallRef.current = call;
       await db.from('staff_chat_call_participants').insert({ call_id: call.id, conversation_id: conversationId, user_id: userId });
+      await loadIceServers();
       await getLocalMedia(type);
       for (const targetId of targets) {
         const pc = makePeer(targetId, call);
@@ -312,6 +314,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       };
       setActiveCall(call);
       activeCallRef.current = call;
+      await loadIceServers();
       await getLocalMedia(incoming.type);
       await db.from('staff_chat_call_participants').upsert({
         call_id: call.id, conversation_id: call.conversationId, user_id: userId,
@@ -500,7 +503,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
             <Button variant={sharingScreen ? 'default' : 'secondary'} size="icon" onClick={() => void toggleScreenShare()} title={sharingScreen ? 'Stop sharing screen' : 'Share screen'}><MonitorUp className="h-4 w-4" /></Button>
             <Button variant="destructive" className="rounded-full px-5" onClick={() => void finishCall()}><PhoneOff className="mr-2 h-4 w-4" /> End call</Button>
           </div>
-          {!env.VITE_STAFF_CHAT_TURN_URL && <p className="mt-3 text-center text-[10px] text-amber-300">Direct peer-to-peer mode: a TURN relay is not configured. Calls may fail on restrictive mobile or office networks.</p>}
+          {iceServersRef.current.length === DEFAULT_ICE_SERVERS.length && <p className="mt-3 text-center text-[10px] text-amber-300">STUN-only connectivity is active. For reliable calls on restrictive mobile or office networks, configure the server-side TURN secrets.</p>}
         </div>
       )}
     </>
