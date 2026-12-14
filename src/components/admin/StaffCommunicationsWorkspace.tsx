@@ -895,13 +895,12 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     try {
       const kind = participantIds.length > 2 ? 'group' : 'direct';
       const title = kind === 'group' ? conversationTitle.trim() || 'Staff group' : null;
-      const { data: conversation, error } = await db.from('staff_chat_conversations')
-        .insert({ kind, title, created_by: user.id }).select('*').single();
-      if (error) throw error;
-      const { error: ownerError } = await db.from('staff_chat_members').insert({
-        conversation_id: conversation.id, user_id: user.id, role: 'owner', added_by: user.id,
+      const { data: conversation, error } = await db.rpc('staff_chat_create_conversation', {
+        _kind: kind,
+        _title: title,
       });
-      if (ownerError) throw ownerError;
+      if (error) throw error;
+      if (!conversation?.id) throw new Error('The secure conversation could not be created. Please refresh and try again.');
       for (const targetId of selectedPeople) {
         const { error: inviteError } = await db.from('staff_chat_members').insert({
           conversation_id: conversation.id, user_id: targetId, role: 'member', added_by: user.id,
