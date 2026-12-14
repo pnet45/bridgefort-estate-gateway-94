@@ -475,8 +475,8 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
     <>
       {showControls && controlsTarget && createPortal(
         <div className="flex items-center gap-1">
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start audio call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
-          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-emerald-300" aria-label="Start voice call" title="Start voice call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-slate-300 hover:text-emerald-300" aria-label="Start video call" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
           {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
         </div>,
         controlsTarget
