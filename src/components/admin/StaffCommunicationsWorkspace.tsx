@@ -1036,7 +1036,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               <p className="text-xs text-slate-400">{Object.values(presence).filter(Boolean).length} staff online · encrypted messages</p>
             </div>
           </div>
-          <Button className="mt-4 w-full bg-primary text-primary-foreground" onClick={() => setOpen(true)}>
+          <Button className="mt-4 w-full bg-primary text-white" onClick={() => setOpen(true)}>
             Open communications <MessageSquare className="ml-2 h-4 w-4" />
           </Button>
         </CardContent>
