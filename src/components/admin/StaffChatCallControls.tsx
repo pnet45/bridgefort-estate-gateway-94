@@ -483,7 +483,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       )}
 
       {incomingCall && (
-        <div className="fixed inset-x-3 top-20 z-[150] mx-auto max-w-md rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 shadow-2xl">
+        <div className="staff-call-surface fixed inset-x-3 top-20 z-[150] mx-auto max-w-md rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 shadow-2xl">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15"><Phone className="h-5 w-5 text-emerald-300" /></div>
             <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-white">Incoming {incomingCall.type} call</p><p className="text-xs text-slate-400">{participantNames[incomingCall.from] || 'Staff member'} is calling</p></div>
@@ -493,7 +493,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
       )}
 
       {activeCall && (
-        <div className="fixed inset-0 z-[160] flex flex-col bg-slate-950/95 p-3 backdrop-blur-sm sm:p-6">
+        <div className="staff-call-surface fixed inset-0 z-[160] flex flex-col bg-slate-950/95 p-3 backdrop-blur-sm sm:p-6">
           <div className="flex items-center justify-between gap-3">
             <div><p className="text-sm font-semibold text-white">Bridgefort staff call</p><p className="text-xs text-slate-400">{Object.keys(remoteStreams).length + 1} participant(s) · Peer-to-peer encrypted media</p></div>
             <Button variant="ghost" size="icon" onClick={() => void finishCall()} className="text-slate-400"><X className="h-5 w-5" /></Button>
@@ -508,7 +508,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
           <div className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 pt-4">
             <Button variant={micEnabled ? 'secondary' : 'destructive'} size="icon" onClick={toggleMicrophone} title={micEnabled ? 'Mute microphone' : 'Unmute microphone'}>{micEnabled ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}</Button>
             {activeCall.type === 'video' && <Button variant={cameraEnabled ? 'secondary' : 'destructive'} size="icon" onClick={toggleCamera} title={cameraEnabled ? 'Turn camera off' : 'Turn camera on'}>{cameraEnabled ? <Video className="h-4 w-4" /> : <VideoOff className="h-4 w-4" />}</Button>}
-            <Button variant={sharingScreen ? 'default' : 'secondary'} size="icon" onClick={() => void toggleScreenShare()} title={sharingScreen ? 'Stop sharing screen' : 'Share screen'}><MonitorUp className="h-4 w-4" /></Button>
+            <Button variant={sharingScreen ? 'default' : 'secondary'} onClick={() => void toggleScreenShare()} title={sharingScreen ? 'Stop sharing screen' : 'Share screen'} aria-label={sharingScreen ? 'Stop sharing screen' : 'Share screen'}><MonitorUp className="h-4 w-4" /><span className="ml-2">{sharingScreen ? 'Stop sharing' : 'Share screen'}</span></Button>
             <Button variant="destructive" className="rounded-full px-5" onClick={() => void finishCall()}><PhoneOff className="mr-2 h-4 w-4" /> End call</Button>
           </div>
           {iceServersRef.current.length === DEFAULT_ICE_SERVERS.length && <p className="mt-3 text-center text-[10px] text-amber-300">STUN-only connectivity is active. For reliable calls on restrictive mobile or office networks, configure the server-side TURN secrets.</p>}
