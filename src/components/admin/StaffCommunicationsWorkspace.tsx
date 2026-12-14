@@ -572,6 +572,14 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     if (open && user) void initialize();
   }, [open, user, initialize]);
 
+  // Load the user's permitted conversation list without requiring the chat window
+  // to be opened, so inbox notifications can work in the background.
+  useEffect(() => {
+    if (user) void loadConversations().catch(error => {
+      console.warn('Staff Communications inbox could not be loaded:', error);
+    });
+  }, [user?.id, loadConversations]);
+
   useEffect(() => {
     if (!selectedId || !identity || !deviceRow) {
       setMessages([]);
@@ -630,7 +638,9 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   useEffect(() => {
     if (!user || !conversations.length) return;
-    const backgroundConversations = conversations.filter(conversation => conversation.id !== selectedId);
+    const backgroundConversations = conversations.filter(conversation =>
+      !identity || !deviceRow || conversation.id !== selectedId
+    );
     const channels = backgroundConversations.map(conversation => supabase.channel(`staff-chat-inbox-${user.id}-${conversation.id}`)
       .on('postgres_changes', {
         event: 'INSERT', schema: 'public', table: 'staff_chat_messages',
@@ -651,7 +661,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       })
       .subscribe());
     return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
-  }, [user?.id, conversations, selectedId, memberDirectory, loadConversations]);
+  }, [user?.id, conversations, selectedId, memberDirectory, loadConversations, identity, deviceRow]);
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
