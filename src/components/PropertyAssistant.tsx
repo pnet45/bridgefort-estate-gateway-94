@@ -604,7 +604,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
 
   return (
     <div
-      className="touch-none"
+      className=""
       style={{ position: 'fixed', zIndex: 60, left: launcherPosition.left ?? undefined, right: launcherPosition.left === null ? 16 : undefined, bottom: launcherPosition.bottom }}
       onPointerDown={startLauncherDrag}
       onPointerMove={moveLauncher}
@@ -922,7 +922,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
 
       {launcherVisible && <Button
         type="button"
-        className={`h-12 min-w-12 rounded-full shadow-lg sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
+        className={`touch-none h-12 min-w-12 rounded-full shadow-lg sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
         onClick={() => {
           if (draggedRef.current) { draggedRef.current = false; return; }
           openAssistant();
