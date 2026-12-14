@@ -308,7 +308,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const moveLauncher = (event: React.PointerEvent<HTMLDivElement>) => {
+  const moveLauncher = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
@@ -321,7 +321,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
     setLauncherPosition({ left, bottom });
   };
 
-  const finishLauncherDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const finishLauncherDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     if (drag.moved) {
