@@ -11,10 +11,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { toast } from '@/hooks/use-toast';
 import StaffChatCallControls from '@/components/admin/StaffChatCallControls';
 import StaffChatEmojiPicker from '@/components/admin/StaffChatEmojiPicker';
+import StaffChatVoiceRecorder from '@/components/admin/StaffChatVoiceRecorder';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
-  Image as ImageIcon
+  Image as ImageIcon, Pencil, Check
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -160,6 +161,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   const [conversationKey, setConversationKey] = useState<CryptoKey | null>(null);
   const [keyVersion, setKeyVersion] = useState(1);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [attachmentPreview, setAttachmentPreview] = useState<{ url: string; fileName: string; mimeType: string } | null>(null);
   const [presence, setPresence] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -637,12 +640,31 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       return;
     }
     const content = newMessage.trim();
-    setNewMessage('');
-    setReplyTo(null);
     setSending(true);
     typingActive.current = false;
     void sendTyping(false);
     try {
+      if (editingMessageId) {
+        const target = messages.find(item => item.id === editingMessageId);
+        if (!target || target.sender_id !== user.id || target.deleted_at) {
+          throw new Error('This message can no longer be edited.');
+        }
+        const encryptedEdit = await encryptStaffChatText(
+          conversationKey,
+          content,
+          messageAadContext(target)
+        );
+        const { error: editError } = await db.from('staff_chat_messages')
+          .update({ ciphertext: encryptedEdit.ciphertext, iv: encryptedEdit.iv, edited_at: new Date().toISOString() })
+          .eq('id', target.id).eq('sender_id', user.id);
+        if (editError) throw editError;
+        setNewMessage('');
+        setEditingMessageId(null);
+        await loadMessages(selectedId);
+        return;
+      }
+      setNewMessage('');
+      setReplyTo(null);
       const messageId = crypto.randomUUID();
       const messageContext = {
         conversation_id: selectedId,
@@ -734,16 +756,33 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       if (error || !data) throw error || new Error('Attachment could not be downloaded.');
       const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type, attachmentAadContext(attachment));
       const url = URL.createObjectURL(decrypted);
+      if (attachment.mime_type.startsWith('image/') || attachment.mime_type === 'application/pdf' || attachment.mime_type.startsWith('audio/') || attachment.mime_type.startsWith('video/')) {
+        if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
+        setAttachmentPreview({ url, fileName: attachment.file_name, mimeType: attachment.mime_type });
+        return;
+      }
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = attachment.file_name;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error: any) {
       toast({ title: 'Could not open attachment', description: error?.message || 'The file may belong to an older encryption key.', variant: 'destructive' });
     }
+  };
+
+  const closeAttachmentPreview = () => {
+    if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
+    setAttachmentPreview(null);
+  };
+
+  const beginEditMessage = (message: ChatMessage) => {
+    if (!user || message.sender_id !== user.id || message.deleted_at) return;
+    setEditingMessageId(message.id);
+    setReplyTo(null);
+    setNewMessage(message.plaintext);
   };
 
   const createConversation = async () => {
@@ -1031,6 +1070,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                                     {COMMON_REACTIONS.slice(0, 2).map(emoji => <button key={emoji} onClick={() => void reactToMessage(message.id, emoji)} className="rounded-full border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px]">{emoji}</button>)}
                                     <StaffChatEmojiPicker onSelect={emoji => void reactToMessage(message.id, emoji)} compact label="More reactions" />
                                     <button onClick={() => setReplyTo(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Reply"><Reply className="h-3 w-3" /></button>
+                                    {own && !message.deleted_at && <button onClick={() => beginEditMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-white" title="Edit message"><Pencil className="h-3 w-3" /></button>}
                                     {own && !message.deleted_at && <button onClick={() => void deleteMessage(message)} className="rounded-full p-1 text-slate-500 hover:text-red-300" title="Delete message"><Trash2 className="h-3 w-3" /></button>}
                                   </div>
                                 </div>
@@ -1044,13 +1084,15 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
                     <div className="shrink-0 border-t border-slate-800 bg-slate-900/70 p-3 sm:p-4">
                       {typingUsers.length > 0 && <p className="mb-2 text-[11px] text-emerald-300">{typingUsers.map(id => displayName(memberDirectory.get(id))).join(', ')} typing…</p>}
-                      {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
+                      {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button type="button" onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
+                      {editingMessageId && <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"><Pencil className="h-3.5 w-3.5 text-amber-300" /><span className="flex-1 text-xs text-amber-100">Editing your message</span><button type="button" onClick={() => { setEditingMessageId(null); setNewMessage(''); }}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>}
                       <form onSubmit={sendTextMessage} className="flex items-end gap-2">
                         <input ref={fileInputRef} type="file" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
                         <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
                         <StaffChatEmojiPicker onSelect={emoji => handleMessageChange(newMessage + emoji)} label="Insert emoji" />
+                        <StaffChatVoiceRecorder disabled={!conversationKey || sending} onRecorded={file => void sendAttachment(file)} />
                         <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
-                        <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0"><Send className="h-4 w-4" /></Button>
+                        <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0">{editingMessageId ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}</Button>
                       </form>
                       <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encryption · device fingerprints must be verified on this device before sending</p>
                     </div>
@@ -1189,6 +1231,20 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             </div>
           </ScrollArea>
           <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setShowAddMembers(false)}>Cancel</Button><Button onClick={() => void addPeople()} disabled={!selectedPeople.length}>Add and rotate key</Button></div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!attachmentPreview} onOpenChange={open => { if (!open) closeAttachmentPreview(); }}>
+        <DialogContent className="flex h-[90dvh] w-[96vw] max-w-5xl flex-col border-slate-700 bg-slate-950 p-3 text-white">
+          <DialogHeader className="shrink-0 border-b border-slate-800 pb-2">
+            <DialogTitle className="truncate text-sm text-white">{attachmentPreview?.fileName || 'Attachment preview'}</DialogTitle>
+          </DialogHeader>
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded-lg bg-black/20">
+            {attachmentPreview?.mimeType.startsWith('image/') && <img src={attachmentPreview.url} alt={attachmentPreview.fileName} className="max-h-full max-w-full object-contain" />}
+            {attachmentPreview?.mimeType === 'application/pdf' && <iframe src={attachmentPreview.url} title={attachmentPreview.fileName} className="h-full min-h-[70vh] w-full rounded-lg bg-white" />}
+            {attachmentPreview?.mimeType.startsWith('audio/') && <audio src={attachmentPreview.url} controls className="w-full max-w-xl" />}
+            {attachmentPreview?.mimeType.startsWith('video/') && <video src={attachmentPreview.url} controls playsInline className="max-h-full max-w-full" />}
+          </div>
         </DialogContent>
       </Dialog>
     </>
