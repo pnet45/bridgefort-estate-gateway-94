@@ -1,19 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import StaffCommunicationsWorkspace from '@/components/admin/StaffCommunicationsWorkspace';
 import LegacyAdminChat from '@/components/admin/LegacyAdminChat';
 
 const AdminChat: React.FC = () => {
-  const staffChatEnv = import.meta.env as ImportMetaEnv & {
-    VITE_STAFF_CHAT_ENABLED?: string;
-    VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED?: string;
-  };
-  // Fail closed: the workspace remains unavailable until an independent
-  // cryptographic audit has been completed and explicitly approved.
-  const staffChatEnabled =
-    staffChatEnv.VITE_STAFF_CHAT_ENABLED === 'true' &&
-    staffChatEnv.VITE_STAFF_CHAT_CRYPTO_AUDIT_APPROVED === 'true';
+  const [staffChatReleased, setStaffChatReleased] = useState(false);
 
-  return staffChatEnabled ? <StaffCommunicationsWorkspace /> : <LegacyAdminChat />;
+  useEffect(() => {
+    let active = true;
+
+    // The database release control is authoritative. This keeps the client
+    // feature flag aligned with the same server-side gate enforced by RLS.
+    void supabase.rpc('staff_chat_release_status').then(({ data, error }) => {
+      if (active) setStaffChatReleased(!error && data === true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return staffChatReleased ? <StaffCommunicationsWorkspace /> : <LegacyAdminChat />;
 };
 
 export default AdminChat;
