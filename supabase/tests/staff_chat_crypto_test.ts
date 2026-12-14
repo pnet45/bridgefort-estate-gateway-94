@@ -5,6 +5,7 @@ import {
   decryptStaffChatText,
   encryptStaffChatFile,
   encryptStaffChatText,
+  importVerifiedStaffChatPrivateKey,
   unwrapStaffChatConversationKey,
   wrapStaffChatConversationKey,
   type StaffChatDeviceIdentity,
@@ -67,6 +68,20 @@ Deno.test("legacy staff attachments remain readable", async () => {
   const encrypted = await encryptStaffChatFile(key, file);
   const decrypted = await decryptStaffChatFile(key, encrypted.encryptedBlob, encrypted.iv, file.type);
   assert(await decrypted.text() === "Legacy attachment", "legacy attachment should remain readable");
+});
+
+Deno.test("device recovery rejects a private key that does not match the registered public key", async () => {
+  const matchingPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const wrongPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const publicKeyJwk = await crypto.subtle.exportKey("jwk", matchingPair.publicKey);
+  const matchingPrivate = await crypto.subtle.exportKey("pkcs8", matchingPair.privateKey);
+  const wrongPrivate = await crypto.subtle.exportKey("pkcs8", wrongPair.privateKey);
+  const restored = await importVerifiedStaffChatPrivateKey(publicKeyJwk, matchingPrivate);
+  assert(restored.algorithm.name === "ECDH", "matching device key should restore");
+  await expectReject(
+    importVerifiedStaffChatPrivateKey(publicKeyJwk, wrongPrivate),
+    "recovery must reject a private key that does not match the registered public key",
+  );
 });
 
 Deno.test("v2 key envelopes bind sender, recipient, conversation and device context", async () => {
