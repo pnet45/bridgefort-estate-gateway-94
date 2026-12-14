@@ -115,4 +115,14 @@ Deno.test("v2 key envelopes bind sender, recipient, conversation and device cont
     unwrapStaffChatConversationKey(envelope, recipient, "conversation-4", 4),
     "envelope must not unwrap for a different conversation",
   );
+  const wrongRecipientPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const wrongRecipient: StaffChatDeviceIdentity = {
+    ...recipient,
+    publicKeyJwk: await crypto.subtle.exportKey("jwk", wrongRecipientPair.publicKey),
+    privateKey: wrongRecipientPair.privateKey,
+  };
+  await expectReject(
+    unwrapStaffChatConversationKey(envelope, wrongRecipient, "conversation-3", 4),
+    "envelope must not unwrap for a different recipient device",
+  );
 });
