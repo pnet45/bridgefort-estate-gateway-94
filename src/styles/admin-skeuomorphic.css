@@ -615,3 +615,93 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
   color: #fff !important;
   -webkit-text-fill-color: #fff !important;
 }
+
+
+/* Staff Communications: use the Admin Console's tactile, theme-aware surfaces. */
+.staff-chat-theme.admin-theme-light {
+  color: #211a2b !important;
+  background: #eef1f6 !important;
+  border-color: rgba(71,85,105,.2) !important;
+}
+.staff-chat-theme.admin-theme-light .bg-slate-950,
+.staff-chat-theme.admin-theme-light .bg-slate-900,
+.staff-chat-theme.admin-theme-light .bg-slate-900\/70,
+.staff-chat-theme.admin-theme-light .bg-slate-900\/80,
+.staff-chat-theme.admin-theme-light .bg-slate-800,
+.staff-chat-theme.admin-theme-light .bg-slate-800\/70 {
+  background-color: #f8fafc !important;
+}
+.staff-chat-theme.admin-theme-light .bg-slate-800\/50,
+.staff-chat-theme.admin-theme-light .bg-slate-700\/50 {
+  background-color: #eef1f6 !important;
+}
+.staff-chat-theme.admin-theme-light .text-white,
+.staff-chat-theme.admin-theme-light .text-slate-100,
+.staff-chat-theme.admin-theme-light .text-slate-200,
+.staff-chat-theme.admin-theme-light .text-slate-300 {
+  color: #211a2b !important;
+}
+.staff-chat-theme.admin-theme-light .text-slate-400,
+.staff-chat-theme.admin-theme-light .text-slate-500,
+.staff-chat-theme.admin-theme-light .text-slate-600 {
+  color: #51485e !important;
+}
+.staff-chat-theme.admin-theme-light .bg-primary,
+.staff-chat-theme.admin-theme-light .bg-primary.text-white,
+.staff-chat-theme.admin-theme-light .bg-primary.text-white * {
+  color: #fff !important;
+}
+.staff-chat-theme.admin-theme-light .border-slate-700,
+.staff-chat-theme.admin-theme-light .border-slate-800,
+.staff-chat-theme.admin-theme-light .border-slate-800\/70 {
+  border-color: rgba(71,85,105,.2) !important;
+}
+.staff-chat-theme.admin-theme-light input,
+.staff-chat-theme.admin-theme-light textarea,
+.staff-chat-theme.admin-theme-light [role="combobox"] {
+  color: #172033 !important;
+  background: #fff !important;
+  border-color: rgba(71,85,105,.24) !important;
+  box-shadow: inset 2px 3px 7px rgba(15,23,42,.055), inset -1px -1px 2px rgba(255,255,255,.95);
+}
+.staff-chat-theme.admin-theme-light input::placeholder,
+.staff-chat-theme.admin-theme-light textarea::placeholder {
+  color: #64748b !important;
+}
+.staff-chat-theme.admin-theme-light button:not(.bg-primary) {
+  color: inherit;
+}
+.staff-chat-theme.admin-theme-dark {
+  color: #f4f6fb;
+  background: #17171d;
+}
+.staff-chat-theme.admin-theme-dark [data-slot="card"],
+.staff-chat-theme.admin-theme-light [data-slot="card"] {
+  border-radius: var(--admin-radius);
+}
+.staff-chat-theme .rounded-xl.border,
+.staff-chat-theme .rounded-2xl.border {
+  box-shadow: 6px 7px 16px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.staff-chat-theme.admin-theme-light .rounded-xl.border,
+.staff-chat-theme.admin-theme-light .rounded-2xl.border {
+  box-shadow: 6px 7px 16px rgba(31,41,55,.08), inset 0 1px 0 #fff;
+}
+.admin-theme-light .staff-call-surface {
+  color: #211a2b !important;
+  background: rgba(238,241,246,.98) !important;
+}
+.admin-theme-light .staff-call-surface .text-white,
+.admin-theme-light .staff-call-surface .text-slate-300,
+.admin-theme-light .staff-call-surface .text-slate-400,
+.admin-theme-light .staff-call-surface .text-slate-500 {
+  color: #30283a !important;
+}
+.admin-theme-light .staff-call-surface .bg-slate-900,
+.admin-theme-light .staff-call-surface .bg-slate-950 {
+  background-color: #f8fafc !important;
+}
+.admin-theme-light .staff-call-surface .bg-black\/60 {
+  background-color: rgba(0,0,0,.65) !important;
+  color: #fff !important;
+}
