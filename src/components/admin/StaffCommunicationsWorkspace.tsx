@@ -84,6 +84,7 @@ type ChatAttachment = {
   mime_type: string;
   size_bytes: number;
   iv: string;
+  key_version?: number;
 };
 type DeviceRow = {
   id: string;
@@ -122,11 +123,11 @@ function bytesLabel(bytes: number) {
 }
 
 function messageAadContext(message: Pick<ChatMessage, 'conversation_id' | 'id' | 'sender_id' | 'message_type' | 'key_version'>) {
-  return ['bridgefort-staff-message|v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version].join('|');
+  return JSON.stringify(['bridgefort-staff-message', 'v2', message.conversation_id, message.id, message.sender_id, message.message_type, message.key_version]);
 }
 
-function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id' | 'message_id' | 'file_name' | 'mime_type' | 'size_bytes'>) {
-  return ['bridgefort-staff-attachment|v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes].join('|');
+function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id' | 'message_id' | 'file_name' | 'mime_type' | 'size_bytes'> & { key_version: number }) {
+  return JSON.stringify(['bridgefort-staff-attachment', 'v2', attachment.conversation_id, attachment.message_id, attachment.file_name, attachment.mime_type, attachment.size_bytes, attachment.key_version]);
 }
 
 const StaffCommunicationsWorkspace: React.FC = () => {
@@ -501,8 +502,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     if (reactionsResult.error) throw reactionsResult.error;
     if (receiptsResult.error) throw receiptsResult.error;
     const attachmentMap: Record<string, ChatAttachment[]> = {};
+    const versionByMessage = new Map(rows.map(row => [row.id, row.key_version]));
     (attachmentsResult.data || []).forEach((item: ChatAttachment) => {
-      attachmentMap[item.message_id] = [...(attachmentMap[item.message_id] || []), item];
+      const versionedAttachment = { ...item, key_version: versionByMessage.get(item.message_id) || 1 };
+      attachmentMap[item.message_id] = [...(attachmentMap[item.message_id] || []), versionedAttachment];
     });
     const reactionMap: Record<string, ChatMessage['reactions']> = {};
     (reactionsResult.data || []).forEach((item: any) => {
@@ -626,6 +629,31 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id, open, memberDirectory]);
 
   useEffect(() => {
+    if (!user || !conversations.length) return;
+    const backgroundConversations = conversations.filter(conversation => conversation.id !== selectedId);
+    const channels = backgroundConversations.map(conversation => supabase.channel(`staff-chat-inbox-${user.id}-${conversation.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'staff_chat_messages',
+        filter: `conversation_id=eq.${conversation.id}`,
+      }, payload => {
+        const incoming = payload.new as { sender_id?: string };
+        if (incoming.sender_id && incoming.sender_id !== user.id) {
+          const senderName = displayName(memberDirectory.get(incoming.sender_id));
+          const conversationName = conversation.kind === 'group'
+            ? conversation.title || 'Staff group'
+            : 'Direct message';
+          toast({ title: `New message · ${conversationName}`, description: `${senderName} sent you a secure staff message.` });
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Bridgefort Staff Communications', { body: `${senderName} sent a message in ${conversationName}.` });
+          }
+        }
+        void loadConversations();
+      })
+      .subscribe());
+    return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
+  }, [user?.id, conversations, selectedId, memberDirectory, loadConversations]);
+
+  useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, selectedId]);
 
@@ -664,8 +692,9 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         if (!target || target.sender_id !== user.id || target.deleted_at) {
           throw new Error('This message can no longer be edited.');
         }
+        const messageKey = await getKeyForVersion(selectedId, target.key_version);
         const encryptedEdit = await encryptStaffChatText(
-          conversationKey,
+          messageKey,
           content,
           messageAadContext(target)
         );
@@ -741,6 +770,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         file_name: file.name,
         mime_type: file.type || 'application/octet-stream',
         size_bytes: file.size,
+        key_version: keyVersion,
       };
       const messageContext = {
         conversation_id: selectedId,
@@ -784,7 +814,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     try {
       const { data, error } = await supabase.storage.from('staff-chat-attachments').download(attachment.storage_path);
       if (error || !data) throw error || new Error('Attachment could not be downloaded.');
-      const decrypted = await decryptStaffChatFile(conversationKey, data, attachment.iv, attachment.mime_type, attachmentAadContext(attachment));
+      const attachmentKey = await getKeyForVersion(attachment.conversation_id, attachment.key_version || keyVersion);
+      const decrypted = await decryptStaffChatFile(attachmentKey, data, attachment.iv, attachment.mime_type, attachmentAadContext({ ...attachment, key_version: attachment.key_version || keyVersion }));
       const url = URL.createObjectURL(decrypted);
       if (attachment.mime_type.startsWith('image/') || attachment.mime_type === 'application/pdf' || attachment.mime_type.startsWith('audio/') || attachment.mime_type.startsWith('video/')) {
         if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
@@ -807,6 +838,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
     setAttachmentPreview(null);
   };
+
+  useEffect(() => () => {
+    if (attachmentPreview?.url) URL.revokeObjectURL(attachmentPreview.url);
+  }, [attachmentPreview?.url]);
 
   const beginEditMessage = (message: ChatMessage) => {
     if (!user || message.sender_id !== user.id || message.deleted_at) return;
