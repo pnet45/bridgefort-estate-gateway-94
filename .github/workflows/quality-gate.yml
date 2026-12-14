@@ -62,6 +62,12 @@ jobs:
       - name: Test webhook security helpers
         run: deno test supabase/functions/_shared/webhookSecurity_test.ts
 
+      - name: Test Staff Communications cryptographic compatibility and AAD
+        run: deno test supabase/tests/staff_chat_crypto_test.ts
+
+      - name: Type-check Staff Communications TURN credential function
+        run: deno check supabase/functions/staff-chat-ice-config/index.ts
+
       - name: Type-check BMC KYC approval email function
         run: deno check supabase/functions/send-bmc-kyc-approval-email/index.ts
 
