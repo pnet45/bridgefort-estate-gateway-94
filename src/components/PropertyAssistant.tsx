@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Bot, ClipboardList, LoaderCircle, MessageCircle, Send, X, Mail, Mic, MicOff, Volume2, Move } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -294,7 +294,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
     setIsOpen((open) => !open);
   };
 
-  const startLauncherDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+  const startLauncherDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
     dragStateRef.current = {
