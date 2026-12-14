@@ -156,7 +156,7 @@ SET secure_workspace_verified = true
 WHERE singleton = true;
 
 SET ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', false);
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', false);
 
 DO $authorized_release_status$
 BEGIN
