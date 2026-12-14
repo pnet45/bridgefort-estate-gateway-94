@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -63,6 +64,7 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [sharingScreen, setSharingScreen] = useState(false);
   const [callBusy, setCallBusy] = useState(false);
+  const [controlsTarget, setControlsTarget] = useState<HTMLElement | null>(null);
   const iceServersRef = useRef<RTCIceServer[]>(DEFAULT_ICE_SERVERS);
   const peerConnections = useRef<Map<string, RTCPeerConnection>>(new Map());
   const pendingCandidates = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
@@ -74,6 +76,9 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
 
   useEffect(() => { activeCallRef.current = activeCall; }, [activeCall]);
   useEffect(() => { incomingRef.current = incomingCall; }, [incomingCall]);
+  useEffect(() => {
+    setControlsTarget(showControls ? document.getElementById('staff-chat-call-controls') : null);
+  }, [showControls]);
 
   const sendSignal = useCallback(async (
     call: CallState,
@@ -468,11 +473,14 @@ const StaffChatCallControls: React.FC<Props> = ({ conversationId, userId, partic
 
   return (
     <>
-      {showControls && <div className="flex items-center gap-1">
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start audio call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
-        <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
-        {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
-      </div>}
+      {showControls && controlsTarget && createPortal(
+        <div className="flex items-center gap-1">
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start audio call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('audio')}><Phone className="h-4 w-4" /></Button>
+          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-emerald-300" title="Start video call" disabled={callBusy || !conversationId || !!activeCall} onClick={() => void initiateCall('video')}><Video className="h-4 w-4" /></Button>
+          {activeCall && <Badge className="bg-emerald-500/15 text-emerald-300">Call active</Badge>}
+        </div>,
+        controlsTarget
+      )}
 
       {incomingCall && (
         <div className="fixed inset-x-3 top-20 z-[150] mx-auto max-w-md rounded-2xl border border-emerald-500/30 bg-slate-900 p-4 shadow-2xl">
