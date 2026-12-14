@@ -1064,7 +1064,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
 
   return (
     <>
-      <Card className={`staff-chat-theme admin-skeuo-panel admin-theme-${adminTheme}`}>
+      <Card className={`staff-chat-theme admin-theme admin-skeuo-panel admin-theme-${adminTheme}`}>
         <CardHeader className="border-b border-slate-700 py-3">
           <CardTitle className="flex items-center justify-between gap-3 text-white text-base">
             <span className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Staff Communications</span>
