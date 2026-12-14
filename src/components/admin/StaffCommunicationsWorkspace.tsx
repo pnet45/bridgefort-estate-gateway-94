@@ -629,6 +629,31 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   }, [selectedId, identity, deviceRow, getKeyForVersion, loadMessages, loadTyping, refreshDeviceTrust, activeMemberIds, user?.id, open, memberDirectory]);
 
   useEffect(() => {
+    if (!user || !conversations.length) return;
+    const backgroundConversations = conversations.filter(conversation => conversation.id !== selectedId);
+    const channels = backgroundConversations.map(conversation => supabase.channel(`staff-chat-inbox-${user.id}-${conversation.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'staff_chat_messages',
+        filter: `conversation_id=eq.${conversation.id}`,
+      }, payload => {
+        const incoming = payload.new as { sender_id?: string };
+        if (incoming.sender_id && incoming.sender_id !== user.id) {
+          const senderName = displayName(memberDirectory.get(incoming.sender_id));
+          const conversationName = conversation.kind === 'group'
+            ? conversation.title || 'Staff group'
+            : 'Direct message';
+          toast({ title: `New message · ${conversationName}`, description: `${senderName} sent you a secure staff message.` });
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Bridgefort Staff Communications', { body: `${senderName} sent a message in ${conversationName}.` });
+          }
+        }
+        void loadConversations();
+      })
+      .subscribe());
+    return () => { channels.forEach(channel => { void supabase.removeChannel(channel); }); };
+  }, [user?.id, conversations, selectedId, memberDirectory, loadConversations]);
+
+  useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, selectedId]);
 
