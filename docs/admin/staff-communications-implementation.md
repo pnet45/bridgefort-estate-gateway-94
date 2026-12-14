@@ -99,7 +99,7 @@ The current workspace upgrade adds or improves:
 - Encrypted voice-note recording using browser microphone permission and the existing encrypted attachment pipeline.
 - Encrypted previews for common image, PDF, audio and video attachments; Office and other supported files download after decryption.
 - A MIME-type allowlist and the existing 20 MB attachment ceiling, with private object storage retained.
-- Call signaling remains mounted while the communications dialog is closed, so an incoming call can still be presented; outgoing call controls remain visible only while the workspace is open.
+- Realtime message notifications cover all active conversations, not only the currently selected thread; call signaling remains mounted while the communications dialog is closed, so incoming calls can still be presented. Outgoing call controls remain visible only while the workspace is open.
 
 ## Release and validation requirements
 
