@@ -70,16 +70,3 @@ The independent reviewer should be a qualified cryptography/security specialist 
 - Written approval or rejection for the stated production threat model.
 
 Internal source review and CI passing do not replace this independent sign-off.
-
-## Current implementation changes pending review
-
-The professional-workspace upgrade branch introduces versioned authenticated-encryption contexts for newly created records while retaining legacy decryption compatibility:
-
-- New text ciphertexts use a `v2.` prefix and AES-GCM additional authenticated data (AAD) binds the conversation ID, message ID, sender ID, message type, and key version.
-- New attachment ciphertexts use a binary version marker and AAD binds the conversation ID, message ID, original filename, MIME type, file size, and key version.
-- New key envelopes use a `v2.` prefix and AAD binds the conversation, key version, recipient device key ID, and both sender and recipient public-key coordinates.
-- New recovery backups use a `v2.` prefix and AAD binds the account ID, device key ID, and public-key coordinates. Restore now checks that the recovered private key corresponds to the registered public key before saving it.
-- Legacy unprefixed messages, attachments, envelopes, and recovery backups retain their legacy decryption path. The compatibility path is not a security endorsement of legacy ciphertext.
-- Message editing and attachment downloads must use the original message key version; key rotation must not cause historical content to be re-encrypted or decrypted with the wrong key.
-
-These changes are engineering improvements, not an audit result. The independent reviewer must specifically inspect version negotiation, canonical AAD construction, key-envelope sender/recipient binding, backup restore and legacy compatibility, key rotation, and downgrade/tampering behavior. Do not mark the audit complete based on this implementation note.
