@@ -600,7 +600,14 @@ const StaffCommunicationsWorkspace: React.FC = () => {
     };
     void load();
     const channel = supabase.channel(`staff-chat-${selectedId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_messages', filter: `conversation_id=eq.${selectedId}` }, () => {
+        if (active) {
+          void loadMessages(selectedId);
+          void loadConversations();
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_attachments', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadMessages(selectedId); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_read_receipts' }, () => { if (active) void loadMessages(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_typing', filter: `conversation_id=eq.${selectedId}` }, () => { if (active) void loadTyping(selectedId); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_chat_reactions' }, () => { if (active) void loadMessages(selectedId); })
       .subscribe();
