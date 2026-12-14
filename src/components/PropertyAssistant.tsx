@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Bot, ClipboardList, LoaderCircle, MessageCircle, Send, X, Mail, Mic, MicOff, Volume2 } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Bot, ClipboardList, LoaderCircle, MessageCircle, Send, X, Mail, Mic, MicOff, Volume2, Move } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,6 +100,10 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   const location = useLocation();
   const isAdmin = isAdminRole(userRole) || permissions.some((permission) => permission.startsWith('admin:'));
   const [isOpen, setIsOpen] = useState(false);
+  const [launcherVisible, setLauncherVisible] = useState(true);
+  const [launcherCompact, setLauncherCompact] = useState(false);
+  const [launcherPosition, setLauncherPosition] = useState<{ left: number | null; bottom: number }>({ left: adminRoute ? 24 : null, bottom: 24 });
+  const [launcherActivity, setLauncherActivity] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -122,6 +126,8 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef<{ pointerId: number; startX: number; startY: number; startLeft: number; startBottom: number; moved: boolean } | null>(null);
+  const draggedRef = useRef(false);
 
   useEffect(() => {
     if (!user) {
@@ -182,6 +188,32 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
+
+  // Leo's launcher gently tucks away when idle and returns later. Any user
+  // interaction restarts the cycle; an open chat is never auto-hidden.
+  useEffect(() => {
+    if (isOpen) return;
+    let compactTimer = 0;
+    let hideTimer = 0;
+    let reappearTimer = 0;
+    let repeatTimer = 0;
+    const scheduleCycle = () => {
+      compactTimer = window.setTimeout(() => setLauncherCompact(true), 12000);
+      hideTimer = window.setTimeout(() => setLauncherVisible(false), 30000);
+      reappearTimer = window.setTimeout(() => {
+        setLauncherVisible(true);
+        setLauncherCompact(false);
+        repeatTimer = window.setTimeout(scheduleCycle, 15000);
+      }, 52000);
+    };
+    scheduleCycle();
+    return () => {
+      window.clearTimeout(compactTimer);
+      window.clearTimeout(hideTimer);
+      window.clearTimeout(reappearTimer);
+      window.clearTimeout(repeatTimer);
+    };
+  }, [isOpen, launcherActivity]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -265,7 +297,49 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   if (adminRoute && !isAdmin) return null;
 
   const openAssistant = () => {
+    setLauncherActivity(value => value + 1);
+    setLauncherVisible(true);
+    setLauncherCompact(false);
     setIsOpen((open) => !open);
+  };
+
+  const startLauncherDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !(event.target as HTMLElement).closest('button[aria-haspopup="dialog"]')) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragStateRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startLeft: rect.left,
+      startBottom: window.innerHeight - rect.bottom,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveLauncher = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 7) return;
+    drag.moved = true;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - rect.width - 8, drag.startLeft + dx));
+    const bottom = Math.max(8, Math.min(window.innerHeight - rect.height - 8, drag.startBottom - dy));
+    setLauncherPosition({ left, bottom });
+  };
+
+  const finishLauncherDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (drag.moved) {
+      draggedRef.current = true;
+      setLauncherActivity(value => value + 1);
+      setLauncherVisible(true);
+      setLauncherCompact(false);
+    }
+    dragStateRef.current = null;
   };
 
   const sendChatMessage = async (content: string, addUserMessage = true) => {
@@ -538,7 +612,14 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   };
 
   return (
-    <div className={adminRoute ? "fixed bottom-6 left-4 right-auto z-[60] sm:left-6" : "fixed bottom-6 right-4 z-[60] sm:right-6"}>
+    <div
+      className=""
+      style={{ position: 'fixed', zIndex: 60, left: launcherPosition.left ?? undefined, right: launcherPosition.left === null ? 16 : undefined, bottom: launcherPosition.bottom }}
+      onPointerDown={startLauncherDrag}
+      onPointerMove={moveLauncher}
+      onPointerUp={finishLauncherDrag}
+      onPointerCancel={finishLauncherDrag}
+    >
       {isOpen && (
         <section
           role="dialog"
@@ -848,17 +929,21 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
         </section>
       )}
 
-      <Button
+      {launcherVisible && <Button
         type="button"
-        className="h-12 min-w-12 rounded-full px-4 shadow-lg sm:h-14"
-        onClick={openAssistant}
+        className={`touch-none h-12 min-w-12 rounded-full bg-primary text-white shadow-lg hover:bg-primary/90 sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
+        onClick={() => {
+          if (draggedRef.current) { draggedRef.current = false; return; }
+          openAssistant();
+        }}
         aria-label={isOpen ? 'Close Leo chat' : 'Chat with Leo'}
+        title="Hold and drag to move Leo"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
-        {isOpen ? <X size={20} /> : <MessageCircle size={20} />}
-        <span>{isOpen ? 'Close Leo' : 'Chat with Leo'}</span>
-      </Button>
+        {isOpen ? <X size={20} /> : launcherCompact ? <MessageCircle size={20} /> : <><Move size={15} /><MessageCircle size={19} /></>}
+        {!launcherCompact && <span>{isOpen ? 'Close Leo' : 'Chat with Leo'}</span>}
+      </Button>}
     </div>
   );
 };

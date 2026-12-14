@@ -15,7 +15,7 @@ import StaffChatVoiceRecorder from '@/components/admin/StaffChatVoiceRecorder';
 import {
   MessageSquare, Send, Users, Plus, Search, Paperclip, ShieldCheck,
   LockKeyhole, RefreshCw, Reply, Trash2, UserPlus, X, FileText,
-  Image as ImageIcon, Pencil, Check
+  Image as ImageIcon, Pencil, Check, PanelLeftClose, PanelLeftOpen, ChevronLeft
 } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -133,6 +133,7 @@ function attachmentAadContext(attachment: Pick<ChatAttachment, 'conversation_id'
 const StaffCommunicationsWorkspace: React.FC = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  const [showConversationList, setShowConversationList] = useState(true);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [directory, setDirectory] = useState<StaffMember[]>([]);
@@ -1035,15 +1036,15 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               <p className="text-xs text-slate-400">{Object.values(presence).filter(Boolean).length} staff online · encrypted messages</p>
             </div>
           </div>
-          <Button className="mt-4 w-full bg-primary text-primary-foreground" onClick={() => setOpen(true)}>
+          <Button className="mt-4 w-full bg-primary text-white" onClick={() => setOpen(true)}>
             Open communications <MessageSquare className="ml-2 h-4 w-4" />
           </Button>
         </CardContent>
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex h-[92dvh] w-[98vw] max-w-7xl flex-col gap-0 overflow-hidden border-slate-700 bg-slate-950 p-0 text-white">
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-slate-800 px-4 py-3 pr-12">
+        <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-slate-700 bg-slate-950 p-0 text-white sm:h-[92dvh] sm:w-[98vw] sm:max-w-7xl sm:rounded-xl">
+          <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-slate-800 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
                 <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
@@ -1052,7 +1053,6 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <div id="staff-chat-call-controls" className="flex items-center gap-1" />
               <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
             </div>
           </DialogHeader>
@@ -1062,7 +1062,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <aside className="flex w-[280px] shrink-0 flex-col border-r border-slate-800 bg-slate-900/70 max-sm:w-[42%]">
+              <aside className={`${showConversationList ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-r sm:w-[280px] border-slate-800 bg-slate-900/70`}>
                 <div className="flex items-center justify-between border-b border-slate-800 p-3">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Conversations</span>
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-300 hover:bg-slate-800" onClick={() => setShowNewConversation(true)} title="New conversation"><Plus className="h-4 w-4" /></Button>
@@ -1071,7 +1071,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                   {conversations.length === 0 ? (
                     <div className="p-4 text-center text-xs text-slate-500">No conversations yet. Start a direct message or create a group.</div>
                   ) : conversations.map(conversation => (
-                    <button key={conversation.id} onClick={() => { setSelectedId(conversation.id); setSearch(''); }}
+                    <button key={conversation.id} onClick={() => { setSelectedId(conversation.id); setSearch(''); setShowConversationList(false); }}
                       className={`flex w-full items-center gap-3 border-b border-slate-800/70 px-3 py-3 text-left transition-colors ${selectedId === conversation.id ? 'bg-primary/15' : 'hover:bg-slate-800/70'}`}>
                       <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-800 text-slate-200">
                         {conversation.kind === 'group' ? <Users className="h-4 w-4" /> : <Avatar className="h-10 w-10"><AvatarImage src={memberDirectory.get((membersByConversation[conversation.id] || []).find(m => m.user_id !== user?.id)?.user_id || '')?.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-xs">{initials(memberDirectory.get((membersByConversation[conversation.id] || []).find(m => m.user_id !== user?.id)?.user_id || ''))}</AvatarFallback></Avatar>}
@@ -1096,10 +1096,11 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                 </div>
               </aside>
 
-              <main className="flex min-w-0 flex-1 flex-col bg-slate-950">
+              <main className={`flex min-w-0 flex-1 flex-col bg-slate-950 ${showConversationList ? 'max-sm:hidden' : ''}`}>
                 {selectedConversation ? (
                   <>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 px-4 py-3">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3">
+                      <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-slate-300" onClick={() => setShowConversationList(value => !value)} title={showConversationList ? 'Hide conversations' : 'Show conversations'} aria-label={showConversationList ? 'Hide conversations' : 'Show conversations'}>{showConversationList ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}</Button>
                       <div className="min-w-0 flex-1">
                         <h3 className="truncate text-sm font-semibold">{conversationLabel(selectedConversation)}</h3>
                         <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
@@ -1108,7 +1109,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       <Button variant="ghost" size="icon" className={`h-8 w-8 ${unverifiedDevices.length ? 'text-amber-300' : 'text-emerald-300'}`} onClick={() => setShowDeviceVerification(true)} title="Verify device safety codes"><ShieldCheck className="h-4 w-4" /></Button>
 
                       {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
-                      <div className="relative w-36 max-sm:w-full"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-8 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
+                      <div id="staff-chat-call-controls" className="flex shrink-0 items-center gap-0.5 rounded-xl border border-slate-800 bg-slate-900/80 px-1" />
+                      <div className="relative w-full sm:w-36"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-9 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
                     </div>
 
                     {unverifiedDevices.length > 0 && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-2"><p className="text-[11px] text-amber-200">{unverifiedDevices.length} device key(s) are not verified. Sending is paused until safety codes are checked.</p><Button size="sm" variant="outline" className="h-7 border-amber-500/30 text-amber-100" onClick={() => setShowDeviceVerification(true)}>Verify</Button></div>}
@@ -1181,6 +1183,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                   </>
                 ) : (
                   <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                    {!showConversationList && <Button variant="outline" className="mb-4 border-slate-700 text-slate-200" onClick={() => setShowConversationList(true)}><ChevronLeft className="mr-2 h-4 w-4" /> Back to conversations</Button>}
                     <MessageSquare className="mb-4 h-12 w-12 text-slate-700" /><h3 className="text-base font-semibold">Your staff workspace</h3><p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">Select a conversation or create a private direct message or group chat.</p>
                     <Button className="mt-4" onClick={() => setShowNewConversation(true)}><Plus className="mr-2 h-4 w-4" /> New conversation</Button>
                   </div>
