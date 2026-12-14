@@ -85,6 +85,10 @@ Deno.test("device recovery rejects a private key that does not match the registe
   );
 });
 
+function toBase64(bytes: Uint8Array) {
+  return btoa(String.fromCharCode(...bytes));
+}
+
 Deno.test("v2 key envelopes bind sender, recipient, conversation and device context", async () => {
   const senderPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
   const recipientPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
@@ -126,4 +130,47 @@ Deno.test("v2 key envelopes bind sender, recipient, conversation and device cont
     unwrapStaffChatConversationKey(envelope, wrongRecipient, "conversation-3", 4),
     "envelope must not unwrap for a different recipient device",
   );
+});
+
+Deno.test("legacy v1 key envelopes remain readable with their original HKDF context", async () => {
+  const senderPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const recipientPair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const senderPublicKeyJwk = await crypto.subtle.exportKey("jwk", senderPair.publicKey);
+  const recipientPublicKeyJwk = await crypto.subtle.exportKey("jwk", recipientPair.publicKey);
+  const recipient: StaffChatDeviceIdentity = {
+    userId: "legacy-recipient",
+    deviceKeyId: "legacy-device",
+    deviceLabel: "Legacy recipient",
+    publicKeyJwk: recipientPublicKeyJwk,
+    privateKey: recipientPair.privateKey,
+  };
+  const conversationId = "legacy-conversation";
+  const keyVersion = 2;
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const rawConversationKey = crypto.getRandomValues(new Uint8Array(32));
+  const sharedBits = await crypto.subtle.deriveBits(
+    { name: "ECDH", public: recipientPair.publicKey },
+    senderPair.privateKey,
+    256,
+  );
+  const hkdfKey = await crypto.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
+  const legacyInfo = new TextEncoder().encode(`bridgefort-staff-chat|v1|${conversationId}|${keyVersion}|${recipient.deviceKeyId}`);
+  const wrappingKey = await crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt, info: legacyInfo },
+    hkdfKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"],
+  );
+  const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, wrappingKey, rawConversationKey);
+  const legacyEnvelope = {
+    wrapped_key: toBase64(new Uint8Array(wrapped)),
+    iv: toBase64(iv),
+    salt: toBase64(salt),
+    sender_public_key_jwk: senderPublicKeyJwk,
+  };
+  const unwrapped = await unwrapStaffChatConversationKey(legacyEnvelope, recipient, conversationId, keyVersion);
+  const recovered = new Uint8Array(await crypto.subtle.exportKey("raw", unwrapped));
+  assert(equalBytes(rawConversationKey, recovered), "legacy v1 envelope must still unwrap");
 });
