@@ -53,6 +53,12 @@ export default function BMC() {
                 <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#bd8b1e] px-7 font-bold text-[#3b064d] hover:bg-[#fff8e5] dark:text-white">
                   <Link to="/bmc-partner-agreement">Read Partner Agreement</Link>
                 </Button>
+                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#3b064d] px-7 font-bold text-[#3b064d] hover:bg-[#f7f0fb] dark:border-[#d5a62d] dark:text-white">
+                  <Link to="/bmc-partner-hub">Open BMC Partner Hub</Link>
+                </Button>
+                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#d5a62d] px-7 font-bold text-[#3b064d] hover:bg-[#fff8e5] dark:text-white">
+                  <Link to="/bmc-partner-hub#bmc-network">View BMC Network</Link>
+                </Button>
               </div>
               <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Designed for working professionals, 9-to-5 employees, entrepreneurs and self-employed people.</p>
             </div>
