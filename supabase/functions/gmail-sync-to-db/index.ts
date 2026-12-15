@@ -112,7 +112,7 @@ serve(async (req) => {
 
             const internalDate = Number(parsed.internalDate || 0);
             const createdAt = Number.isFinite(internalDate) && internalDate > 0 ? new Date(internalDate).toISOString() : new Date().toISOString();
-            const fromName = String(parsed.from || "").match(/^\\s*["']?([^"<]+?)["']?\\s*</)?.[1]?.trim() || null;
+            const fromName = String(parsed.from || "").match(/^\s*["']?([^"<]+?)["']?\s*</)?.[1]?.trim() || null;
             const { error: upsertError } = await svc.from("admin_emails").upsert(
               {
                 from_email: fromEmail,
