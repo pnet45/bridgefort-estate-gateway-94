@@ -140,28 +140,43 @@ serve(async (req) => {
               continue;
             }
 
-            const providerEventId = "gmail:" + mailboxEmail + ":" + parsed.id;
-            const eventPayload = { data: {
-              email_id: parsed.id, from: parsed.from, to: parsed.to, cc: parsed.cc || "",
-              bcc: parsed.bcc || "", thread_id: parsed.threadId, subject: parsed.subject,
-              direction: isSent ? "outbound" : "inbound",
-            } };
-            const { data: existingEvent, error: eventLookupError } = await svc.from("email_delivery_webhook_events")
-              .select("id").eq("provider", "gmail").eq("provider_event_id", providerEventId).maybeSingle();
-            if (eventLookupError) errors.push(`${id}: mailbox recipient metadata lookup failed: ${eventLookupError.message}`);
-            else if (existingEvent) {
-              const { error: eventUpdateError } = await svc.from("email_delivery_webhook_events")
-                .update({ event_type: isSent ? "email.sent" : "email.received", provider_message_id: parsed.id, payload: eventPayload, processed_at: new Date().toISOString(), processing_error: null })
-                .eq("id", existingEvent.id);
-              if (eventUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${eventUpdateError.message}`);
+            const messageMetadata = {
+              cc: parsed.cc || "", bcc: parsed.bcc || "", thread_id: parsed.threadId || null,
+              direction: isSent ? "outbound" : "inbound", account_email: mailboxEmail,
+            };
+            const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
+              .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
+              .order("created_at", { ascending: false }).limit(1).maybeSingle();
+            if (deliveryLookupError) {
+              errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
+            } else if (existingDelivery) {
+              const { error: deliveryUpdateError } = await svc.from("email_delivery_events")
+                .update({ metadata: { ...(existingDelivery.metadata || {}), ...messageMetadata }, updated_at: new Date().toISOString() })
+                .eq("id", existingDelivery.id);
+              if (deliveryUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${deliveryUpdateError.message}`);
             } else {
-              const { error: eventInsertError } = await svc.from("email_delivery_webhook_events").insert({
-                provider: "gmail", provider_event_id: providerEventId,
-                event_type: isSent ? "email.sent" : "email.received",
-                provider_message_id: parsed.id, payload: eventPayload,
-                processed_at: new Date().toISOString(),
+              const { error: deliveryInsertError } = await svc.from("email_delivery_events").insert({
+                event_key: "gmail_sync:" + mailboxEmail + ":" + parsed.id,
+                recipient_email: isSent ? (recipient || mailboxEmail) : mailboxEmail,
+                recipient_user_id: null,
+                recipient_name: null,
+                subject: parsed.subject,
+                provider: "gmail",
+                sender_email: fromEmail,
+                sender_name: fromName,
+                template_key: isSent ? "gmail_synced_sent" : "gmail_synced_inbound",
+                source_function: "gmail-sync-to-db",
+                source_reference: mailboxEmail,
+                status: isSent ? "sent" : "received",
+                attempt_count: 1,
+                retryable: false,
+                provider_message_id: parsed.id,
+                metadata: messageMetadata,
+                payload: {},
+                created_at: createdAt,
+                updated_at: new Date().toISOString(),
               });
-              if (eventInsertError) errors.push(`${id}: mailbox recipient metadata save failed: ${eventInsertError.message}`);
+              if (deliveryInsertError) errors.push(`${id}: mailbox recipient metadata save failed: ${deliveryInsertError.message}`);
             }
             synced++;
           } catch (msgErr: any) {
