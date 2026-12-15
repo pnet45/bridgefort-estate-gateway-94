@@ -145,13 +145,16 @@ export default function AdminEmailCenter() {
         let action: string | null = null;
         let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref };
         if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message';
-        else if (folder !== 'trash' && email.folder === 'trash') action = 'untrash-message';
-        else if (folder === 'archive' && email.folder !== 'archive') {
+        else if (folder === 'inbox' && email.folder === 'trash') action = 'untrash-message';
+        else if (folder === 'spam' && email.folder !== 'spam') {
           action = 'modify-message';
-          gmailPayload = { ...gmailPayload, removeLabelIds: ['INBOX'] };
-        } else if (folder === 'inbox' && email.folder === 'archive') {
+          gmailPayload = { ...gmailPayload, addLabelIds: ['SPAM'], removeLabelIds: ['INBOX'] };
+        } else if (folder === 'archive' && email.folder !== 'archive') {
           action = 'modify-message';
-          gmailPayload = { ...gmailPayload, addLabelIds: ['INBOX'] };
+          gmailPayload = { ...gmailPayload, removeLabelIds: email.folder === 'spam' ? ['SPAM'] : ['INBOX'] };
+        } else if (folder === 'inbox' && ['archive', 'spam'].includes(email.folder)) {
+          action = 'modify-message';
+          gmailPayload = { ...gmailPayload, addLabelIds: ['INBOX'], removeLabelIds: ['SPAM', 'TRASH'] };
         }
         if (action) {
           const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action, ...gmailPayload } });
@@ -159,6 +162,11 @@ export default function AdminEmailCenter() {
             toast.error(error?.message || data?.error || 'Gmail could not move this message');
             return false;
           }
+          if (data?.warning || data?.saved === false) toast.warning(data?.warning || 'Gmail changed the message, but the local mailbox record needs synchronization.');
+          toast.success(`Moved to ${folder}`);
+          fetchAllAdminEmails();
+          if (selectedEmailId === email.id) setSelectedEmailId(null);
+          return true;
         }
       }
       const { data, error } = await supabase.from('admin_emails')
