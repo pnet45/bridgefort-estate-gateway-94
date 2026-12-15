@@ -67,6 +67,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/sensitive_payment_reaction_privilege_behavior.sql
+      - name: Build Email Center assignment fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/email_message_assignment_fixture.sql
       - name: Apply candidate migration to disposable database
         env:
           PGPASSWORD: postgres
@@ -79,6 +83,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/departmental_mailbox_policy_behavior.sql
+      - name: Apply Email Center assignment migration to disposable database
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261215193000_email_message_assignment_and_history.sql
+      - name: Verify Email Center assignment and history boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/email_message_assignment_behavior.sql
       - name: Apply Admin Console support-ticket migration to disposable database
         env:
           PGPASSWORD: postgres
