@@ -10,7 +10,7 @@ import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail } from 'lucide-react';
+import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail } from 'lucide-react';
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
@@ -512,6 +512,7 @@ export default function BMCPartnerHub() {
 
         <section className="flex flex-wrap gap-3">
           {profile?.is_pbo && <a href="#existing-bh-membership" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">Existing BH-Realtors membership</a>}
+          <Link to="/bmc"><Button variant="outline">BMC Network Overview</Button></Link>
           <Link to="/bmc-partner-agreement"><Button variant="outline">BMC Partner Agreement</Button></Link>
           <Link to="/bmc-privacy-notice"><Button variant="outline">BMC Privacy Notice</Button></Link>
         </section>
