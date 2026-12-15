@@ -58,18 +58,18 @@ export default function AdminEmailCenter() {
     const [mailResult, deliveryResult, inboundResult] = await Promise.all([
       supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
       supabase.from('email_delivery_events').select('provider_message_id,metadata').not('provider_message_id', 'is', null).limit(1000),
-      supabase.from('email_delivery_webhook_events').select('provider_message_id,payload').eq('event_type', 'email.received').limit(1000),
+      supabase.from('email_delivery_webhook_events').select('provider_message_id,payload').in('event_type', ['email.received', 'email.sent']).limit(1000),
     ]);
     if (!mailResult.data) return;
-    const details = new Map<string, { cc_email?: string; bcc_email?: string }>();
+    const details = new Map<string, { cc_email?: string; bcc_email?: string; thread_id?: string }>();
     const formatRecipients = (value: unknown) => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean).join(', ') : typeof value === 'string' ? value : '';
     (deliveryResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc) });
+      details.set(row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
     });
     (inboundResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider_message_id, { cc_email: formatRecipients(row.payload?.data?.cc), bcc_email: formatRecipients(row.payload?.data?.bcc) });
+      details.set(row.provider_message_id, { cc_email: formatRecipients(row.payload?.data?.cc), bcc_email: formatRecipients(row.payload?.data?.bcc), thread_id: row.payload?.data?.thread_id || undefined });
     });
     setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.external_ref) || {}) })));
   }, []);
@@ -106,7 +106,7 @@ export default function AdminEmailCenter() {
   }, []);
   const handleMouseDown = useCallback((e: React.MouseEvent) => { e.preventDefault(); setIsResizing(true); const startX = e.clientX; const startWidth = listWidth; const move = (ev: MouseEvent) => setListWidth(Math.max(300, Math.min(650, startWidth + ev.clientX - startX))); const up = () => { setIsResizing(false); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }, [listWidth]);
   const allUnifiedEmails: UnifiedEmail[] = useMemo(() => {
-    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
+    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', thread_id: e.thread_id || undefined, has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
     const fromContactMessages = inboxMessages.map(m => ({ id: `cm-${m.id}`, from_email: m.email, from_name: m.name, to_email: 'info@bridgeforthomes.com', to_name: 'Admin', subject: m.subject, body: m.message, created_at: m.created_at, is_read: m.responded, is_starred: false, folder: m.folder || 'inbox', source: 'contact_form', _original: m }));
     const fromEmailLogs = sentEmails.map(e => ({ id: `log-${e.id}`, from_email: 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: e.recipient_email, to_name: e.recipient_name || '', subject: e.subject, body: e.body, created_at: e.sent_at, is_read: true, is_starred: false, folder: e.folder || 'sent', source: 'email_log', _original: e }));
     return [...fromAdminEmails, ...fromContactMessages, ...fromEmailLogs];
@@ -116,7 +116,7 @@ export default function AdminEmailCenter() {
   const accountEmails = useMemo(() => activeMailbox ? deduped.filter(e => e.account_email === activeMailbox || e.to_email === activeMailbox || e.to_email.split(/[,;]+/).map(value => value.trim().toLowerCase()).includes(activeMailbox.toLowerCase()) || e.from_email === activeMailbox) : [], [deduped, activeMailbox]);
   const folderEmails = useMemo(() => { let filtered = accountEmails; switch (activeFolder) { case 'inbox': filtered = filtered.filter(e => e.folder === 'inbox'); break; case 'sent': filtered = filtered.filter(e => e.folder === 'sent'); break; case 'drafts': filtered = filtered.filter(e => e.folder === 'drafts'); break; case 'starred': filtered = filtered.filter(e => e.is_starred); break; case 'spam': filtered = filtered.filter(e => e.folder === 'spam'); break; case 'archive': filtered = filtered.filter(e => e.folder === 'archive'); break; case 'trash': filtered = filtered.filter(e => e.folder === 'trash'); break; default: filtered = []; } if (unreadOnly) filtered = filtered.filter(e => !e.is_read); if (searchTerm.trim()) { const s = searchTerm.toLowerCase(); filtered = filtered.filter(e => [e.subject,e.from_email,e.from_name,e.to_email,e.body].some(v => v?.toLowerCase().includes(s))); } return [...filtered].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()); }, [accountEmails, activeFolder, searchTerm, unreadOnly]);
   const selectedEmail = folderEmails.find(e => e.id === selectedEmailId) || null;
-  const threadEmails = useMemo(() => { if (!selectedEmail) return []; const tid = getThreadId(selectedEmail.subject); return deduped.filter(e => getThreadId(e.subject) === tid && (e.from_email === selectedEmail.from_email || e.to_email === selectedEmail.from_email || e.from_email === selectedEmail.to_email)).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()); }, [selectedEmail,deduped]);
+  const threadEmails = useMemo(() => { if (!selectedEmail) return []; const tid = getThreadId(selectedEmail.subject); return deduped.filter(e => (selectedEmail.thread_id ? e.thread_id === selectedEmail.thread_id : getThreadId(e.subject) === tid) && (e.from_email === selectedEmail.from_email || e.to_email === selectedEmail.from_email || e.from_email === selectedEmail.to_email)).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()); }, [selectedEmail,deduped]);
   const counts = useMemo(() => ({ inbox: accountEmails.filter(e => e.folder === 'inbox').length, unread: accountEmails.filter(e => e.folder === 'inbox' && !e.is_read).length, starred: accountEmails.filter(e => e.is_starred).length, sent: accountEmails.filter(e => e.folder === 'sent').length, drafts: accountEmails.filter(e => e.folder === 'drafts').length, spam: accountEmails.filter(e => e.folder === 'spam').length, archive: accountEmails.filter(e => e.folder === 'archive').length, trash: accountEmails.filter(e => e.folder === 'trash').length, contacts: contacts.length }), [accountEmails,contacts]);
   const toggleStar = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) { toast.info('Star is available for admin emails'); return; } await supabase.from('admin_emails').update({ is_starred: !email.is_starred }).eq('id', email.id); fetchAllAdminEmails(); };
   const moveToFolder = async (email: UnifiedEmail, folder: string): Promise<boolean> => {
