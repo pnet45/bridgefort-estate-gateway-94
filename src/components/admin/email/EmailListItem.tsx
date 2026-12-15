@@ -17,6 +17,7 @@ export interface UnifiedEmail {
   is_starred: boolean;
   folder: string;
   source: string;
+  account_email?: string | null;
   has_attachments?: boolean;
   thread_id?: string;
   _original?: any;
