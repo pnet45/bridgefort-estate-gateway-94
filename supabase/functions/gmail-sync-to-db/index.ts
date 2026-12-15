@@ -110,10 +110,13 @@ serve(async (req) => {
             const fromEmail = isSent ? mailboxEmail : (sender || mailboxEmail);
             const toEmail = isSent ? (recipient || mailboxEmail) : mailboxEmail;
 
+            const internalDate = Number(parsed.internalDate || 0);
+            const createdAt = Number.isFinite(internalDate) && internalDate > 0 ? new Date(internalDate).toISOString() : new Date().toISOString();
+            const fromName = String(parsed.from || "").match(/^\\s*["']?([^"<]+?)["']?\\s*</)?.[1]?.trim() || null;
             const { error: upsertError } = await svc.from("admin_emails").upsert(
               {
                 from_email: fromEmail,
-                from_name: null,
+                from_name: isSent ? null : fromName,
                 to_email: toEmail,
                 to_name: null,
                 subject: parsed.subject,
@@ -121,15 +124,46 @@ serve(async (req) => {
                 html: parsed.html || null,
                 folder,
                 source: "gmail",
+                account_email: mailboxEmail,
                 is_read: !labels.includes("UNREAD"),
                 is_starred: labels.includes("STARRED"),
+                attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
                 external_ref: parsed.id,
+                created_at: createdAt,
+                updated_at: new Date().toISOString(),
               },
               { onConflict: "source,external_ref" },
             );
 
-            if (upsertError) errors.push(`${id}: ${upsertError.message}`);
-            else synced++;
+            if (upsertError) {
+              errors.push(`${id}: ${upsertError.message}`);
+              continue;
+            }
+
+            const providerEventId = "gmail:" + mailboxEmail + ":" + parsed.id;
+            const eventPayload = { data: {
+              email_id: parsed.id, from: parsed.from, to: parsed.to, cc: parsed.cc || "",
+              bcc: parsed.bcc || "", thread_id: parsed.threadId, subject: parsed.subject,
+              direction: isSent ? "outbound" : "inbound",
+            } };
+            const { data: existingEvent, error: eventLookupError } = await svc.from("email_delivery_webhook_events")
+              .select("id").eq("provider", "gmail").eq("provider_event_id", providerEventId).maybeSingle();
+            if (eventLookupError) errors.push(`${id}: mailbox recipient metadata lookup failed: ${eventLookupError.message}`);
+            else if (existingEvent) {
+              const { error: eventUpdateError } = await svc.from("email_delivery_webhook_events")
+                .update({ event_type: isSent ? "email.sent" : "email.received", provider_message_id: parsed.id, payload: eventPayload, processed_at: new Date().toISOString(), processing_error: null })
+                .eq("id", existingEvent.id);
+              if (eventUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${eventUpdateError.message}`);
+            } else {
+              const { error: eventInsertError } = await svc.from("email_delivery_webhook_events").insert({
+                provider: "gmail", provider_event_id: providerEventId,
+                event_type: isSent ? "email.sent" : "email.received",
+                provider_message_id: parsed.id, payload: eventPayload,
+                processed_at: new Date().toISOString(),
+              });
+              if (eventInsertError) errors.push(`${id}: mailbox recipient metadata save failed: ${eventInsertError.message}`);
+            }
+            synced++;
           } catch (msgErr: any) {
             if (/metadata scope/i.test(String(msgErr.message))) scopeRestricted = true;
             else errors.push(`${id}: ${msgErr.message}`);
@@ -140,7 +174,13 @@ serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ success: true, mailboxEmail, synced, scopeRestricted, errors: errors.slice(0, 10) }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const partial = errors.length > 0 || scopeRestricted;
+    return new Response(JSON.stringify({
+      success: !partial,
+      partial,
+      error: partial ? `Gmail sync completed with ${errors.length} record or access issue(s).` : undefined,
+      mailboxEmail, synced, scopeRestricted, errorCount: errors.length, errors: errors.slice(0, 10),
+    }), { status: errors.length > 0 ? (synced > 0 ? 207 : 502) : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error: any) {
     console.error("gmail-sync-to-db error:", error);
     return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
