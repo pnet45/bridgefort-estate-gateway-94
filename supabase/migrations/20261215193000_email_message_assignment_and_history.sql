@@ -37,7 +37,7 @@ create index if not exists email_message_assignment_history_idx on public.email_
 create or replace function private.email_assignment_user_mailbox_access(_user_id uuid, _mailbox_email text, _provider text)
 returns boolean
 language sql stable security definer set search_path = ''
-as $
+as $function$
   select case when public.is_global_admin(_user_id) then true else exists (
     select 1 from public.admin_mailboxes am
     where am.user_id=_user_id and am.status='active'
@@ -59,7 +59,7 @@ as $
         )
       )
   ) end;
-$;
+$function$;
 revoke all on function private.email_assignment_user_mailbox_access(uuid,text,text) from public, anon, authenticated;
 
 alter table public.email_message_assignments enable row level security;
