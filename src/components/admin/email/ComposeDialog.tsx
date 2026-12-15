@@ -31,7 +31,6 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
   const lastSavedSignature = useRef('');
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const signature = `${to}\n${name}\n${subject}\n${body}`;
-  const activeMailbox = typeof window !== 'undefined' ? localStorage.getItem(ACTIVE_MAILBOX_KEY) || '' : '';
 
   useEffect(() => {
     if (!open) return;
@@ -63,10 +62,10 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
   };
 
   const fetchGmailConnections = async () => {
-    if (!activeMailbox) return;
+    if (!mailboxEmail) return;
     setLoadingGmailConnections(true);
     try {
-      const { data, error } = await supabase.functions.invoke('gmail-list-connections', { body: { mailboxEmail: activeMailbox } });
+      const { data, error } = await supabase.functions.invoke('gmail-list-connections', { body: { mailboxEmail } });
       if (error) throw error;
       const connections = Array.isArray(data?.connections) ? data.connections as GmailConnection[] : [];
       setGmailConnections(connections);
@@ -117,14 +116,14 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
     <Dialog open={open} onOpenChange={(value) => { if (!value) setFullscreen(false); onOpenChange(value); }}>
       <DialogContent className={fullscreen ? 'w-screen h-screen max-w-none max-h-none rounded-none overflow-hidden flex flex-col p-0 gap-0' : 'w-[calc(100vw-1rem)] max-w-3xl max-h-[92vh] overflow-hidden flex flex-col p-0 gap-0'}>
         <DialogHeader className="shrink-0 px-5 py-3 bg-muted/50 border-b border-border rounded-t-lg flex flex-row items-center justify-between space-y-0">
-          <div><DialogTitle className="text-base font-semibold">New Message</DialogTitle><p className="mt-0.5 text-[11px] text-muted-foreground truncate max-w-[65vw]">From {activeMailbox || 'company mailbox'}</p></div>
+          <div><DialogTitle className="text-base font-semibold">New Message</DialogTitle><p className="mt-0.5 text-[11px] text-muted-foreground truncate max-w-[65vw]">From {mailboxEmail || 'company mailbox'}</p></div>
           <Button type="button" variant="ghost" size="icon" onClick={() => setFullscreen(v => !v)} aria-label={fullscreen ? 'Exit fullscreen' : 'Open fullscreen'} title={fullscreen ? 'Exit fullscreen' : 'Open fullscreen'}>{fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
         </DialogHeader>
         <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4 sm:px-5 py-2 space-y-1">
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2.5 shadow-sm">
             <div className="mb-2 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold text-slate-800">Send using</p><p className="text-[10px] text-slate-500">Choose how this message should leave the company.</p></div><span className="text-[10px] font-medium text-slate-400">{sendRoute === 'gmail' ? 'Google Gmail' : 'Resend'}</span></div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setSendRoute('resend')} disabled={mailboxProvider !== 'resend'} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${sendRoute === 'resend' ? 'border-slate-900 bg-slate-900 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Cloud className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Resend</span><span className={`block text-[10px] ${sendRoute === 'resend' ? 'text-slate-300' : 'text-slate-500'}`}>{activeMailbox || 'Company mailbox'}</span></span></button>
+              <button type="button" onClick={() => setSendRoute('resend')} disabled={mailboxProvider !== 'resend'} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${sendRoute === 'resend' ? 'border-slate-900 bg-slate-900 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Cloud className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Resend</span><span className={`block text-[10px] ${sendRoute === 'resend' ? 'text-slate-300' : 'text-slate-500'}`}>{mailboxEmail || 'Company mailbox'}</span></span></button>
               <button type="button" onClick={() => !gmailUnavailable && setSendRoute('gmail')} disabled={mailboxProvider !== 'gmail' || gmailUnavailable} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${sendRoute === 'gmail' ? 'border-emerald-700 bg-emerald-700 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Mail className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Gmail</span><span className={`block text-[10px] ${sendRoute === 'gmail' ? 'text-emerald-100' : 'text-slate-500'}`}>{loadingGmailConnections ? 'Checking connections…' : gmailUnavailable ? 'No connected account' : `${gmailConnections.length} connected account${gmailConnections.length === 1 ? '' : 's'}`}</span></span></button>
             </div>
             {sendRoute === 'gmail' && <div className="mt-2"><Label className="mb-1 block text-[11px] text-slate-500">Connected Gmail account</Label><Select value={selectedGmailAccount} onValueChange={setSelectedGmailAccount}><SelectTrigger className="h-9 rounded-xl bg-white text-xs"><SelectValue placeholder="Select connected Google account" /></SelectTrigger><SelectContent>{gmailConnections.map(c => <SelectItem key={c.id} value={c.google_account_email}>{c.google_account_email}</SelectItem>)}</SelectContent></Select></div>}
