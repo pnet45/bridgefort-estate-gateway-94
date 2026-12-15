@@ -195,14 +195,18 @@ export default function AdminEmailCenter() {
   const markRead = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) return; await supabase.from('admin_emails').update({ is_read: !email.is_read }).eq('id', email.id); fetchAllAdminEmails(); };
   const handleSelectEmail = (email: UnifiedEmail) => { setSelectedEmailId(email.id); if (!email.is_read && !email.id.startsWith('cm-') && !email.id.startsWith('log-')) supabase.from('admin_emails').update({ is_read: true }).eq('id', email.id).then(fetchAllAdminEmails); };
   const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string, provider: EmailAccount = activeAccount, googleAccountEmail?: string) => {
-    if (!to || !subj || !body) { toast.error('Fill in all required fields'); return { success: false, error: 'Missing fields' }; }
-    if (!activeMailbox) { toast.error('No mailbox selected'); return { success: false, error: 'No mailbox selected' }; }
+    if (!to || !subj || !body) return { success: false, error: 'Fill in all required fields.' };
+    if (!activeMailbox) return { success: false, error: 'No mailbox selected.' };
     let result: { success: boolean; error?: string; warning?: string };
-    if (provider === 'gmail') {
-      const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, googleAccountEmail, to, subject: subj, html: body, cc, bcc } });
-      result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning || (data?.saved === false ? 'The Sent folder record could not be saved.' : undefined) };
-    } else {
-      result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc, 'resend');
+    try {
+      if (provider === 'gmail') {
+        const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, googleAccountEmail, to, subject: subj, html: body, cc, bcc } });
+        result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning || (data?.saved === false ? 'The Sent folder record could not be saved.' : undefined) };
+      } else {
+        result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc, 'resend');
+      }
+    } catch (error: any) {
+      result = { success: false, error: error?.message || 'The email provider request failed.' };
     }
     if (result.success && activeDraftId) {
       const { data: draftRecord, error: draftError } = await supabase.from('admin_emails')
@@ -213,8 +217,7 @@ export default function AdminEmailCenter() {
       }
       setActiveDraftId(null);
     }
-    if (result.success) { toast.success(result.warning ? `Email sent, but mailbox history needs attention: ${result.warning}` : 'Email sent'); fetchAllAdminEmails(); }
-    else toast.error(result.error || 'Failed to send');
+    if (result.success) fetchAllAdminEmails();
     return result;
   };
   const handleSaveDraft = async (to: string, name: string, subj: string, body: string) => {
