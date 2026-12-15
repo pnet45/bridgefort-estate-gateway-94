@@ -193,8 +193,9 @@ serve(async (req: Request) => {
         updated_at: new Date().toISOString(),
       };
       if (existingDelivery?.id) {
+        const { event_key: _eventKey, ...deliveryUpdate } = deliveryRecord;
         const { error: deliveryUpdateError } = await supabase.from("email_delivery_events")
-          .update({ ...deliveryRecord, event_key: undefined })
+          .update(deliveryUpdate)
           .eq("id", existingDelivery.id);
         if (deliveryUpdateError) throw deliveryUpdateError;
       } else {
