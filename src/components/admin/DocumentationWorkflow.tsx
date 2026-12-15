@@ -278,7 +278,7 @@ const DocumentationWorkflow: React.FC = () => {
     const template = templateFor(type);
     return !!template?.enabled &&
       !/legal review required/i.test(String(template?.name || "")) &&
-      !/\\[(?:TO BE CONFIRMED|ESTATE-SPECIFIC|CURRENT APPROVED|VERIFY|INSERT AND VERIFY|SURVEY COORDINATES)/i.test(String(template?.body_html_template || ""));
+      !/\[(?:TO BE CONFIRMED|ESTATE-SPECIFIC|CURRENT APPROVED|VERIFY|INSERT AND VERIFY|SURVEY COORDINATES)/i.test(String(template?.body_html_template || ""));
   };
   const contractAutomationReady = deliveryControlsAvailable &&
     deliveryControls.contract_of_sale === true && templateApproved("contract_of_sale");
