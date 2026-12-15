@@ -132,7 +132,7 @@ serve(async (req: Request) => {
       if (!receiveResponse.ok) throw new Error("Resend receiving API failed (" + receiveResponse.status + "): " + (await receiveResponse.text()).slice(0, 500));
       const received = await receiveResponse.json();
       const sender = parseAddress(String(received?.headers?.from || received?.from || eventData?.from || ""));
-      const recipients = [...new Set([...asList(received?.to || eventData?.to), ...asList(received?.received_for || eventData?.received_for)])];
+      const recipients = [...new Set([...asList(received?.received_for || eventData?.received_for), ...asList(received?.to || eventData?.to)])];
       const accountEmail = recipients[0] || "";
       if (!sender.email || !accountEmail) throw new Error("Inbound email is missing a valid sender or destination mailbox.");
       const html = typeof received?.html === "string" ? received.html : "";
