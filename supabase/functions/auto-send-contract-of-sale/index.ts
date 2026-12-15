@@ -195,7 +195,11 @@ serve(async (req: Request) => {
     if (allocationError) throw allocationError;
     const verifiedAllocations = (allocationRows || []).filter((row: any) => String(row.plot_id || "").trim());
     if (verifiedAllocations.length < quantities) {
-      return json({ success: false, skipped: true, reason: "Authoritative plot allocation records are incomplete. Confirm and record every plot allocation before the Contract of Sale can be generated or emailed." });
+      const allocationReason = "Authoritative plot allocation records are incomplete. Confirm and record every plot allocation before the Contract of Sale can be generated or emailed.";
+      await admin.from("transaction_document_auto_send_claims").update({
+        status: "failed", last_error: allocationReason, updated_at: new Date().toISOString(),
+      }).eq("order_id", orderId);
+      return json({ success: false, skipped: true, reason: allocationReason });
     }
     const sizes = items.map((i:any)=>i.size||i.plot_size||i.size_sqm).filter(Boolean);
     const plotSize = sizes.join(", ") || "As specified in the approved purchase/allocation record";
