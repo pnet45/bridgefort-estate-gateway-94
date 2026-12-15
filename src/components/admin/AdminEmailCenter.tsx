@@ -104,15 +104,15 @@ export default function AdminEmailCenter() {
   const moveToFolder = async (email: UnifiedEmail, folder: string): Promise<boolean> => {
     const trashedAt = folder === 'trash' ? new Date().toISOString() : null;
     if (email.id.startsWith('cm-')) {
-      const { error } = await supabase.from('contact_messages')
-        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id);
-      if (error) { toast.error(error.message); return false; }
+      const { data, error } = await supabase.from('contact_messages')
+        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id).select('id').maybeSingle();
+      if (error || !data?.id) { toast.error(error?.message || 'The contact message was not updated. Refresh and check your mailbox access.'); return false; }
       toast.success(`Moved message to ${folder}`);
       fetchInboxMessages();
     } else if (email.id.startsWith('log-')) {
-      const { error } = await supabase.from('email_logs')
-        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id);
-      if (error) { toast.error(error.message); return false; }
+      const { data, error } = await supabase.from('email_logs')
+        .update({ folder, trashed_at: trashedAt }).eq('id', email._original.id).select('id').maybeSingle();
+      if (error || !data?.id) { toast.error(error?.message || 'The sent-email record was not updated. Refresh and check your mailbox access.'); return false; }
       toast.success(`Moved email to ${folder}`);
       fetchSentEmails();
     } else if (email.id.startsWith('resend-')) {
@@ -143,10 +143,10 @@ export default function AdminEmailCenter() {
           }
         }
       }
-      const { error } = await supabase.from('admin_emails')
+      const { data, error } = await supabase.from('admin_emails')
         .update({ folder, trashed_at: trashedAt, updated_at: new Date().toISOString() })
-        .eq('id', email.id);
-      if (error) { toast.error(error.message); return false; }
+        .eq('id', email.id).select('id').maybeSingle();
+      if (error || !data?.id) { toast.error(error?.message || 'The email was not updated. Refresh and check your mailbox access.'); return false; }
       toast.success(`Moved to ${folder}`);
       fetchAllAdminEmails();
     }
@@ -172,18 +172,18 @@ export default function AdminEmailCenter() {
     if (!activeMailbox) { toast.error('No mailbox selected'); return { success: false, error: 'No mailbox selected' }; }
     let result: { success: boolean; error?: string };
     if (activeAccount === 'gmail') {
-      const { error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, to, subject: subj, html: body, cc, bcc } });
-      result = error ? { success: false, error: error.message } : { success: true };
+      const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, to, subject: subj, html: body, cc, bcc } });
+      result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning };
     } else {
       result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc);
     }
-    if (result.success) { toast.success('Email sent'); fetchAllAdminEmails(); } else toast.error(result.error || 'Failed to send');
+    if (result.success) { toast.success(result.warning ? `Email sent, but mailbox history needs attention: ${result.warning}` : 'Email sent'); fetchAllAdminEmails(); } else toast.error(result.error || 'Failed to send');
     return result;
   };
   const handleSaveDraft = async (to: string, name: string, subj: string, body: string) => { const { error } = await supabase.from('admin_emails').insert({ from_email: activeMailbox || 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: to || 'draft', to_name: name || null, subject: subj || '(No Subject)', body: body || '', folder: 'drafts', is_read: true, source: 'draft' }); if (error) toast.error(error.message); else { toast.success('Draft saved'); fetchAllAdminEmails(); } };
-  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body); if (result.success) toast.success('Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
+  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body, activeAccount === 'resend' ? activeMailbox || undefined : undefined); if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
   const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
-  const handleOpenDraft = (email: UnifiedEmail) => { setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); if (!email.id.startsWith('cm-') && !email.id.startsWith('log-') && !email.id.startsWith('resend-')) supabase.from('admin_emails').delete().eq('id', email.id).then(fetchAllAdminEmails); };
+  const handleOpenDraft = (email: UnifiedEmail) => { setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
   const isToolView = ['contacts','templates','bulk','automations','monitoring','accountability'].includes(activeFolder);
   if (showEmailLogin || !activeMailbox) return <div className="email-center-shell min-h-[calc(100vh-8rem)] rounded-[28px] overflow-hidden border border-slate-200/80 bg-slate-900 shadow-2xl"><div className="h-full p-4 md:p-6"><EmailLoginScreen mailboxes={availableMailboxes} loading={mailboxesLoading} activeMailbox={activeMailbox} connectingEmail={connectingEmail} disconnectingEmail={disconnectingEmail} onSelect={selectMailbox} onConnectGmail={connectGmail} onDisconnectGmail={disconnectGmail} /></div></div>;
