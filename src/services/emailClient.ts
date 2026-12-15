@@ -101,8 +101,9 @@ export const emailService = {
   },
 
   async markAsResponded(messageId: string, respondedBy?: string) {
-    const { error } = await supabase.from('contact_messages').update({ responded: true, responded_at: new Date().toISOString(), responded_by: respondedBy }).eq('id', messageId);
+    const { data, error } = await supabase.from('contact_messages').update({ responded: true, responded_at: new Date().toISOString(), responded_by: respondedBy }).eq('id', messageId).select('id').maybeSingle();
     if (error) throw error;
+    if (!data?.id) throw new Error('The reply was sent, but the contact message record could not be updated.');
     return true;
   },
 
