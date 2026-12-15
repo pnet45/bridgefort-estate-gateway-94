@@ -137,6 +137,7 @@ export function parseMessage(msg: any) {
     from: h.from || '',
     to: h.to || '',
     cc: h.cc || '',
+    bcc: h.bcc || '',
     subject: h.subject || '(No Subject)',
     date: h.date || '',
     text: textBody,
