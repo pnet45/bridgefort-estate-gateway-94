@@ -21,6 +21,7 @@ interface GmailSidebarProps {
     spam: number;
     archive: number;
     trash: number;
+    assigned: number;
     contacts: number;
   };
 }
