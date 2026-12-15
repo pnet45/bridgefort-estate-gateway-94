@@ -15,6 +15,7 @@ export interface SendEmailPayload {
   fromName?: string;
   cc?: string;
   bcc?: string;
+  provider?: 'resend' | 'gmail';
 }
 
 export interface EmailDraft { id?: string; to: string; subject: string; body: string; savedAt: string; }
@@ -29,7 +30,7 @@ export interface EmailDraft { id?: string; to: string; subject: string; body: st
  * records.
  */
 export const emailService = {
-  async sendEmail(payload: SendEmailPayload): Promise<{ success: boolean; error?: string }> {
+  async sendEmail(payload: SendEmailPayload): Promise<{ success: boolean; error?: string; warning?: string }> {
     try {
       const html = payload.html || `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto"><div style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:20px;text-align:center"><h1 style="color:#fff;margin:0">Bridgefort Homes Development Ltd</h1></div><div style="padding:30px;background:#fff">${payload.name ? `<p>Dear ${payload.name},</p>` : ''}<div style="white-space:pre-wrap">${payload.body}</div></div></div>`;
 
@@ -37,7 +38,7 @@ export const emailService = {
       // mailbox is an OAuth/Gmail account. Route it through gmail-sync so the
       // backend checks the Gmail mailbox assignment and sends through the
       // actual connected Google account.
-      if (payload.fromMailbox) {
+      if (payload.provider === 'gmail') {
         const { data, error } = await supabase.functions.invoke('gmail-sync', {
           body: {
             action: 'send-message',
@@ -52,7 +53,7 @@ export const emailService = {
 
         if (error) throw new Error(error.message || 'Gmail send request failed');
         if (!data?.success) throw new Error(data?.error || 'Gmail could not send the message');
-        return { success: true };
+        return { success: true, warning: data?.warning || (data?.saved === false ? 'The Gmail message was sent, but the Sent folder record could not be saved.' : undefined) };
       }
 
       // Preserve the existing application-email path for callers that do not
@@ -64,13 +65,14 @@ export const emailService = {
           html,
           text: payload.body,
           fromName: payload.fromName,
+          fromMailbox: payload.fromMailbox,
           cc: payload.cc,
           bcc: payload.bcc,
         },
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'Email sending failed');
-      return { success: true };
+      return { success: true, warning: data?.warning || (data?.saved === false ? 'The email was sent, but the Sent folder record could not be saved.' : undefined) };
     } catch (error: any) {
       console.error('Email sending error:', error);
       return { success: false, error: error.message || 'Unable to send email' };
