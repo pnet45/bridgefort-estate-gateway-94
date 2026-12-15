@@ -107,7 +107,7 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
 
   const handleDiscard = async () => {
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
-    try { await void handleDiscard(); }
+    try { await onDiscard(); onOpenChange(false); }
     catch (error: any) { toast.error(error?.message || 'Draft could not be discarded.'); }
   };
   const recipientInputClass = 'border-0 shadow-none focus-visible:ring-0 h-9 min-w-0 flex-1';
