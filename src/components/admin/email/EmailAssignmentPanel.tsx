@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
+import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   mailboxEmail: string; provider: 'gmail'|'resend'; messageSource: string; messageId: string; onUpdated: () => void;
 }) {
   const { user, hasPermission } = useAuth();
+  const { isGlobalAdmin } = useIsGlobalAdmin();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [directory, setDirectory] = useState<Staff[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -35,7 +37,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   const [status, setStatus] = useState<(typeof statuses)[number]>('Open');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const canManage = hasPermission('admin:manage_mailboxes') || hasPermission('admin:assign_email') || hasPermission('admin:all');
+  const canManage = isGlobalAdmin || hasPermission('admin:manage_mailboxes') || hasPermission('admin:assign_email') || hasPermission('admin:all');
 
   const load = useCallback(async () => {
     setLoading(true);
