@@ -33,7 +33,8 @@ const FC: Record<string, string> = {
   drafts: 'text-slate-600',
   spam: 'text-estate-red',
   archive: 'text-slate-700',
-  trash: 'text-slate-500',\n  assigned: 'text-estate-purple'
+  trash: 'text-slate-500',
+  assigned: 'text-estate-purple'
 };
 
 const TC: Record<string, string> = {
@@ -60,7 +61,8 @@ export default function GmailSidebar({
     ['drafts', 'Drafts', FileText, counts.drafts, 0],
     ['spam', 'Spam', ShieldAlert, counts.spam, 0],
     ['archive', 'Archive', Archive, counts.archive, 0],
-    ['trash', 'Trash', Trash2, counts.trash, 0],\n    ['assigned', 'Assigned to me', Users, counts.assigned, 0]
+    ['trash', 'Trash', Trash2, counts.trash, 0],
+    ['assigned', 'Assigned to me', Users, counts.assigned, 0]
   ] as const;
 
   const tools = [
