@@ -76,8 +76,13 @@ end $$;
 revoke all on function public.get_email_assignment_staff(text,text) from public, anon;
 grant execute on function public.get_email_assignment_staff(text,text) to authenticated;
 
-create or replace function public.get_email_message_assignments(_mailbox_email text)
-returns setof public.email_message_assignments
+drop function if exists public.get_email_message_assignments(text);
+create function public.get_email_message_assignments(_mailbox_email text)
+returns table(
+  id uuid, mailbox_email text, message_source text, message_id text,
+  assigned_to uuid, assigned_by uuid, status text, assigned_at timestamptz, updated_at timestamptz,
+  assigned_to_name text, assigned_by_name text
+)
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
@@ -85,10 +90,16 @@ begin
   if not (public.user_mailbox_access(auth.uid(), lower(trim(_mailbox_email)), 'gmail') or public.user_mailbox_access(auth.uid(), lower(trim(_mailbox_email)), 'resend')) then
     raise exception 'Mailbox access required' using errcode='42501';
   end if;
-  return query select a.* from public.email_message_assignments a
-    where a.mailbox_email=lower(trim(_mailbox_email))
-      and ((public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid()) or public.user_has_permission(auth.uid(),'admin:assign_email')) or a.assigned_to=auth.uid())
-    order by a.updated_at desc;
+  return query
+  select a.id,a.mailbox_email,a.message_source,a.message_id,a.assigned_to,a.assigned_by,a.status,a.assigned_at,a.updated_at,
+    nullif(trim(concat_ws(' ', assigned_profile.first_name, assigned_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', assigner_profile.first_name, assigner_profile.last_name)), '')
+  from public.email_message_assignments a
+  left join public.profiles assigned_profile on assigned_profile.id=a.assigned_to
+  left join public.profiles assigner_profile on assigner_profile.id=a.assigned_by
+  where a.mailbox_email=lower(trim(_mailbox_email))
+    and ((public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid()) or public.user_has_permission(auth.uid(),'admin:assign_email')) or a.assigned_to=auth.uid())
+  order by a.updated_at desc;
 end $$;
 revoke all on function public.get_email_message_assignments(text) from public, anon;
 grant execute on function public.get_email_message_assignments(text) to authenticated;
@@ -176,8 +187,13 @@ end $$;
 revoke all on function public.update_email_message_assignment_status(uuid,text) from public, anon;
 grant execute on function public.update_email_message_assignment_status(uuid,text) to authenticated;
 
-create or replace function public.get_email_message_assignment_history(_assignment_id uuid)
-returns setof public.email_message_assignment_history
+drop function if exists public.get_email_message_assignment_history(uuid);
+create function public.get_email_message_assignment_history(_assignment_id uuid)
+returns table(
+  id uuid, assignment_id uuid, mailbox_email text, message_source text, message_id text,
+  action text, previous_assignee uuid, new_assignee uuid, previous_status text, new_status text,
+  changed_by uuid, changed_at timestamptz, previous_assignee_name text, new_assignee_name text, changed_by_name text
+)
 language plpgsql stable security definer set search_path = ''
 as $$
 begin
@@ -187,7 +203,17 @@ begin
     and (public.user_mailbox_access(auth.uid(),a.mailbox_email,'gmail') or public.user_mailbox_access(auth.uid(),a.mailbox_email,'resend'))) then
     raise exception 'Not authorised to view this assignment history' using errcode='42501';
   end if;
-  return query select h.* from public.email_message_assignment_history h where h.assignment_id=_assignment_id order by h.changed_at desc;
+  return query
+  select h.id,h.assignment_id,h.mailbox_email,h.message_source,h.message_id,h.action,h.previous_assignee,h.new_assignee,
+    h.previous_status,h.new_status,h.changed_by,h.changed_at,
+    nullif(trim(concat_ws(' ', previous_profile.first_name, previous_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', next_profile.first_name, next_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', actor_profile.first_name, actor_profile.last_name)), '')
+  from public.email_message_assignment_history h
+  left join public.profiles previous_profile on previous_profile.id=h.previous_assignee
+  left join public.profiles next_profile on next_profile.id=h.new_assignee
+  left join public.profiles actor_profile on actor_profile.id=h.changed_by
+  where h.assignment_id=_assignment_id order by h.changed_at desc;
 end $$;
 revoke all on function public.get_email_message_assignment_history(uuid) from public, anon;
 grant execute on function public.get_email_message_assignment_history(uuid) to authenticated;
