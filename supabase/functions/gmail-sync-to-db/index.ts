@@ -178,7 +178,7 @@ serve(async (req) => {
     return new Response(JSON.stringify({
       success: !partial,
       partial,
-      error: partial ? `Gmail sync completed with ${errors.length} record or access issue(s).` : undefined,
+      error: errors.length > 0 ? `Gmail sync completed with ${errors.length} record issue(s).` : scopeRestricted ? "Gmail access is limited; reconnect the mailbox to retrieve full message metadata." : undefined,
       mailboxEmail, synced, scopeRestricted, errorCount: errors.length, errors: errors.slice(0, 10),
     }), { status: errors.length > 0 ? (synced > 0 ? 207 : 502) : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error: any) {
