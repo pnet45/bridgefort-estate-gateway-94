@@ -57,21 +57,21 @@ export default function AdminEmailCenter() {
   const fetchAllAdminEmails = useCallback(async () => {
     const [mailResult, deliveryResult, inboundResult] = await Promise.all([
       supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
-      supabase.from('email_delivery_events').select('provider_message_id,metadata').not('provider_message_id', 'is', null).limit(1000),
-      supabase.from('email_delivery_webhook_events').select('provider_message_id,payload').in('event_type', ['email.received', 'email.sent']).limit(1000),
+      supabase.from('email_delivery_events').select('provider,provider_message_id,metadata').not('provider_message_id', 'is', null).limit(1000),
+      supabase.from('email_delivery_webhook_events').select('provider,provider_message_id,payload').in('event_type', ['email.received', 'email.sent']).limit(1000),
     ]);
     if (!mailResult.data) return;
     const details = new Map<string, { cc_email?: string; bcc_email?: string; thread_id?: string }>();
     const formatRecipients = (value: unknown) => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean).join(', ') : typeof value === 'string' ? value : '';
     (deliveryResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
+      details.set(row.provider + ':' + row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
     });
     (inboundResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider_message_id, { cc_email: formatRecipients(row.payload?.data?.cc), bcc_email: formatRecipients(row.payload?.data?.bcc), thread_id: row.payload?.data?.thread_id || undefined });
+      details.set(row.provider + ':' + row.provider_message_id, { cc_email: formatRecipients(row.payload?.data?.cc), bcc_email: formatRecipients(row.payload?.data?.bcc), thread_id: row.payload?.data?.thread_id || undefined });
     });
-    setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.external_ref) || {}) })));
+    setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.source + ':' + email.external_ref) || {}) })));
   }, []);
   const fetchAvailableMailboxes = useCallback(async () => {
     if (!user) return; setMailboxesLoading(true);
