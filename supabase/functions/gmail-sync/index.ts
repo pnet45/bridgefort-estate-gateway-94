@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   let svc: any = null;
   let gmailDeliveryEventId: string | null = null;
+  let persistenceWarning: string | null = null;
   try {
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) throw Object.assign(new Error("Unauthorized"), { status: 401 });
@@ -219,13 +220,14 @@ Deno.serve(async (req) => {
 
           if (!data?.id) throw new Error("Gmail accepted the request without returning a message ID");
 
-          await svc.from("email_delivery_events").update({
+          const { error: eventUpdateError } = await svc.from("email_delivery_events").update({
             status: "sent",
             provider_message_id: data.id,
             sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_provider_event_type: "gmail.sent",
           }).eq("id", gmailDeliveryEventId);
+          if (eventUpdateError) persistenceWarning = `Gmail accepted the message, but delivery tracking could not be updated: ${eventUpdateError.message}`;
           gmailDeliveryEventId = null;
         } catch (sendError) {
           const message = sendError instanceof Error ? sendError.message : "Gmail delivery failed";
@@ -239,7 +241,7 @@ Deno.serve(async (req) => {
         }
 
         if (data?.id) {
-          await svc.from("admin_emails").upsert({
+          const { error: mailboxRecordError } = await svc.from("admin_emails").upsert({
             from_email: mailboxEmail,
             to_email: body.to,
             subject: body.subject,
@@ -247,15 +249,17 @@ Deno.serve(async (req) => {
             html: body.html,
             folder: "sent",
             source: "gmail",
+            account_email: mailboxEmail,
             is_read: true,
             external_ref: data.id,
           }, { onConflict: "source,external_ref" });
+          if (mailboxRecordError) persistenceWarning = [persistenceWarning, `Gmail sent the message, but the Sent folder record could not be saved: ${mailboxRecordError.message}`].filter(Boolean).join(" ");
         }
         break;
       }
     }
 
-    return new Response(JSON.stringify({ success: true, data, mailboxEmail, googleAccountEmail }), {
+    return new Response(JSON.stringify({ success: true, saved: !persistenceWarning, warning: persistenceWarning, data, mailboxEmail, googleAccountEmail }), {
       status: 200, headers: { ...cors, "Content-Type": "application/json" }
     });
   } catch (e: any) {
