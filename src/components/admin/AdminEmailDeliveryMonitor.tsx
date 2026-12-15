@@ -42,7 +42,7 @@ const statusTone: Record<string, string> = {
   sending: "bg-blue-50 text-blue-700 border-blue-200",
 };
 
-export default function AdminEmailDeliveryMonitor() {
+export default function AdminEmailDeliveryMonitor({ mailboxEmail }: { mailboxEmail?: string }) {
   const [events, setEvents] = useState<DeliveryEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("all");
@@ -52,10 +52,12 @@ export default function AdminEmailDeliveryMonitor() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (!mailboxEmail) { setEvents([]); return; }
       const client = supabase as any;
       const { data, error } = await client
         .from("email_delivery_events")
         .select("id,event_key,recipient_email,recipient_name,subject,provider,sender_email,template_key,source_function,status,attempt_count,provider_message_id,error_message,queued_at,sent_at,created_at,updated_at")
+        .or("sender_email.eq." + mailboxEmail + ",recipient_email.eq." + mailboxEmail)
         .order("created_at", { ascending: false })
         .limit(250);
       if (error) throw error;
@@ -66,7 +68,7 @@ export default function AdminEmailDeliveryMonitor() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mailboxEmail]);
 
   useEffect(() => {
     load();
@@ -110,7 +112,7 @@ export default function AdminEmailDeliveryMonitor() {
               <Badge className="rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-50">Live</Badge>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              One event history for Gmail, Resend and automated mail, including inbound messages, provider delivery events and automatic retry recovery.
+              Mailbox-scoped event history for Gmail, Resend and automated mail, including inbound messages, provider delivery events and automatic retry recovery.
             </p>
           </div>
           <Button variant="outline" onClick={load} disabled={loading} className="rounded-xl">
