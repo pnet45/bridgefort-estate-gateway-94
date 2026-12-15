@@ -230,16 +230,15 @@ serve(async (req: Request) => {
         update.error_message = eventData?.failed?.message || "Provider reported email failure";
       }
 
-      const { data: updatedDelivery, error: updateError } = await supabase
+      const { data: updatedDeliveries, error: updateError } = await supabase
         .from("email_delivery_events")
         .update(update)
         .eq("provider", "resend")
         .eq("provider_message_id", providerMessageId)
-        .select("id")
-        .maybeSingle();
+        .select("id");
 
       if (updateError) processingError = updateError.message;
-      else if (!updatedDelivery) processingError = "No tracked Resend delivery matched provider message " + providerMessageId + ".";
+      else if (!updatedDeliveries?.length) processingError = "No tracked Resend delivery matched provider message " + providerMessageId + ".";
     }
 
     const { error: processedError } = await supabase
