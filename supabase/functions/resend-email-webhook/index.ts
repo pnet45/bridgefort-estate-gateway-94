@@ -202,7 +202,7 @@ serve(async (req: Request) => {
     if (processedError) throw processedError;
 
     if (processingError) return json({ received: true, processed: false, error: processingError }, 500);
-    return json({ received: true, processed: true, stored: eventType === "email.received" });
+    return json({ received: true, processed: !processingError, warning: processingError || undefined, stored: eventType === "email.received" });
   } catch (error) {
     console.error("Resend webhook handler error:", error);
     return json({ error: error instanceof Error ? error.message : "Webhook processing failed" }, 500);
