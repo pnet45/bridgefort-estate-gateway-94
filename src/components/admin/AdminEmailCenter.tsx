@@ -54,7 +54,25 @@ export default function AdminEmailCenter() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const activeAccount: EmailAccount = useMemo(() => availableMailboxes.find(m => m.mailbox_email === activeMailbox)?.mailbox_provider === 'gmail' ? 'gmail' : 'resend', [availableMailboxes, activeMailbox]);
-  const fetchAllAdminEmails = useCallback(async () => { const { data } = await supabase.from('admin_emails').select('*').order('created_at', { ascending: false }); if (data) setAdminEmails(data); }, []);
+  const fetchAllAdminEmails = useCallback(async () => {
+    const [mailResult, deliveryResult, inboundResult] = await Promise.all([
+      supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
+      supabase.from('email_delivery_events').select('provider_message_id,metadata').not('provider_message_id', 'is', null).limit(1000),
+      supabase.from('email_delivery_webhook_events').select('provider_message_id,payload').eq('event_type', 'email.received').limit(1000),
+    ]);
+    if (!mailResult.data) return;
+    const details = new Map<string, { cc_email?: string; bcc_email?: string }>();
+    const formatRecipients = (value: unknown) => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean).join(', ') : typeof value === 'string' ? value : '';
+    (deliveryResult.data || []).forEach((row: any) => {
+      if (!row.provider_message_id) return;
+      details.set(row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc) });
+    });
+    (inboundResult.data || []).forEach((row: any) => {
+      if (!row.provider_message_id) return;
+      details.set(row.provider_message_id, { cc_email: formatRecipients(row.payload?.data?.cc), bcc_email: formatRecipients(row.payload?.data?.bcc) });
+    });
+    setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.external_ref) || {}) })));
+  }, []);
   const fetchAvailableMailboxes = useCallback(async () => {
     if (!user) return; setMailboxesLoading(true);
     const { data } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
@@ -88,7 +106,7 @@ export default function AdminEmailCenter() {
   }, []);
   const handleMouseDown = useCallback((e: React.MouseEvent) => { e.preventDefault(); setIsResizing(true); const startX = e.clientX; const startWidth = listWidth; const move = (ev: MouseEvent) => setListWidth(Math.max(300, Math.min(650, startWidth + ev.clientX - startX))); const up = () => { setIsResizing(false); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }, [listWidth]);
   const allUnifiedEmails: UnifiedEmail[] = useMemo(() => {
-    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
+    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
     const fromContactMessages = inboxMessages.map(m => ({ id: `cm-${m.id}`, from_email: m.email, from_name: m.name, to_email: 'info@bridgeforthomes.com', to_name: 'Admin', subject: m.subject, body: m.message, created_at: m.created_at, is_read: m.responded, is_starred: false, folder: m.folder || 'inbox', source: 'contact_form', _original: m }));
     const fromEmailLogs = sentEmails.map(e => ({ id: `log-${e.id}`, from_email: 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: e.recipient_email, to_name: e.recipient_name || '', subject: e.subject, body: e.body, created_at: e.sent_at, is_read: true, is_starred: false, folder: e.folder || 'sent', source: 'email_log', _original: e }));
     return [...fromAdminEmails, ...fromContactMessages, ...fromEmailLogs];
