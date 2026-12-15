@@ -10,12 +10,12 @@ import { Clock3, UserRound, History, RefreshCw } from 'lucide-react';
 type Assignment = {
   id: string; mailbox_email: string; message_source: string; message_id: string;
   assigned_to: string | null; assigned_by: string; status: 'Open'|'In Progress'|'Waiting for Client'|'Resolved';
-  assigned_at: string; updated_at: string;
+  assigned_at: string; updated_at: string; assigned_to_name: string | null; assigned_by_name: string | null;
 };
 type Staff = { user_id: string; first_name: string | null; last_name: string | null };
 type HistoryEntry = {
   id: string; action: string; previous_assignee: string | null; new_assignee: string | null;
-  previous_status: string | null; new_status: string | null; changed_by: string; changed_at: string;
+  previous_status: string | null; new_status: string | null; changed_by: string; changed_at: string; previous_assignee_name: string | null; new_assignee_name: string | null; changed_by_name: string | null;
 };
 
 const statuses = ['Open','In Progress','Waiting for Client','Resolved'] as const;
@@ -112,17 +112,17 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
         </label>
         <Button className="self-end" size="sm" onClick={saveAssignment} disabled={saving || (selectedAssignee === (assignment?.assigned_to || '') && status === (assignment?.status || 'Open'))}>{saving?'Saving…':'Save'}</Button>
       </div> : <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-slate-700 dark:text-slate-200">Assigned to: <strong>{staffName(people.get(assignment?.assigned_to || ''), assignment?.assigned_to)}</strong></p>
+        <p className="text-sm text-slate-700 dark:text-slate-200">Assigned to: <strong>{assignment?.assigned_to_name || staffName(people.get(assignment?.assigned_to || ''), assignment?.assigned_to)}</strong></p>
         {assignment && <label className="text-xs text-slate-600 dark:text-slate-300">Update status
           <select value={assignment.status} disabled={saving || assignment.assigned_to !== user?.id} onChange={e=>changeStatus(e.target.value)} className="ml-2 h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900 disabled:opacity-50">
             {statuses.map(item=><option key={item}>{item}</option>)}
           </select>
         </label>}
       </div>}
-      {assignment && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><Clock3 className="h-3.5 w-3.5"/> Assigned {new Date(assignment.assigned_at).toLocaleString()} · Last updated {new Date(assignment.updated_at).toLocaleString()}</div>}
+      {assignment && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><Clock3 className="h-3.5 w-3.5"/> Assigned {new Date(assignment.assigned_at).toLocaleString()} · Assigned by {assignment.assigned_by_name || 'Authorised manager'} · Last updated {new Date(assignment.updated_at).toLocaleString()}</div>}
       <div className="mt-3 border-t border-violet-200 pt-3 dark:border-violet-400/20">
         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200"><History className="h-3.5 w-3.5"/> Assignment history</div>
-        {history.length ? <ol className="space-y-2">{history.map(entry=><li key={entry.id} className="text-xs text-slate-600 dark:text-slate-300"><span className="font-medium capitalize">{entry.action.replace('_',' ')}</span> · {entry.previous_status && entry.new_status && entry.previous_status !== entry.new_status ? entry.previous_status+' → '+entry.new_status : ''} {entry.previous_assignee !== entry.new_assignee ? ' · '+staffName(people.get(entry.previous_assignee || ''),entry.previous_assignee)+' → '+staffName(people.get(entry.new_assignee || ''),entry.new_assignee) : ''}<span className="block text-[10px] text-slate-400">{new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol> : <p className="text-xs text-slate-500">No assignment history yet.</p>}
+        {history.length ? <ol className="space-y-2">{history.map(entry=><li key={entry.id} className="text-xs text-slate-600 dark:text-slate-300"><span className="font-medium capitalize">{entry.action.replace('_',' ')}</span> · {entry.previous_status && entry.new_status && entry.previous_status !== entry.new_status ? entry.previous_status+' → '+entry.new_status : ''} {entry.previous_assignee !== entry.new_assignee ? ' · '+(entry.previous_assignee_name || staffName(people.get(entry.previous_assignee || ''),entry.previous_assignee))+' → '+(entry.new_assignee_name || staffName(people.get(entry.new_assignee || ''),entry.new_assignee)) : ''}<span className="block text-[10px] text-slate-400">By {entry.changed_by_name || 'Authorised user'} · {new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol> : <p className="text-xs text-slate-500">No assignment history yet.</p>}
       </div>
       <button type="button" onClick={load} className="mt-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"><RefreshCw className="h-3 w-3"/> Refresh assignment</button>
     </>}
