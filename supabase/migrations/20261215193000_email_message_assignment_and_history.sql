@@ -1,3 +1,4 @@
+create schema if not exists private;
 -- Secure staff assignment, status tracking and immutable accountability history for Email Center.
 create table if not exists public.email_message_assignments (
   id uuid primary key default gen_random_uuid(),
