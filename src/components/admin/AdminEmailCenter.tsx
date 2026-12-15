@@ -56,12 +56,13 @@ export default function AdminEmailCenter() {
   const activeAccount: EmailAccount = useMemo(() => availableMailboxes.find(m => m.mailbox_email === activeMailbox)?.mailbox_provider === 'gmail' ? 'gmail' : 'resend', [availableMailboxes, activeMailbox]);
   const fetchAllAdminEmails = useCallback(async () => {
     const mailbox = activeMailbox?.trim().toLowerCase();
-    const deliveryQuery = mailbox
-      ? supabase.from('email_delivery_events').select('provider,provider_message_id,metadata').not('provider_message_id', 'is', null).or('sender_email.eq.' + mailbox + ',recipient_email.eq.' + mailbox).limit(1000)
-      : Promise.resolve({ data: [] as any[] });
+    const deliveryQuery = supabase.from('email_delivery_events')
+      .select('provider,provider_message_id,metadata').not('provider_message_id', 'is', null);
+    if (mailbox) deliveryQuery.or('sender_email.eq.' + mailbox + ',recipient_email.eq.' + mailbox);
+    else deliveryQuery.eq('provider_message_id', '__no_selected_mailbox__');
     const [mailResult, deliveryResult] = await Promise.all([
       supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
-      deliveryQuery,
+      deliveryQuery.limit(1000),
     ]);
     if (!mailResult.data) return;
     const details = new Map<string, { cc_email?: string; bcc_email?: string; thread_id?: string }>();
