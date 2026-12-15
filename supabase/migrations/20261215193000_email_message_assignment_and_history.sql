@@ -30,6 +30,37 @@ create table if not exists public.email_message_assignment_history (
 );
 create index if not exists email_message_assignment_history_idx on public.email_message_assignment_history(assignment_id, changed_at desc);
 
+-- Internal eligibility check for another staff member. This intentionally mirrors
+-- the active mailbox assignment and departmental matrix rules without requiring
+-- the acting manager to hold permission to inspect another user's account directly.
+create or replace function private.email_assignment_user_mailbox_access(_user_id uuid, _mailbox_email text, _provider text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $
+  select case when public.is_global_admin(_user_id) then true else exists (
+    select 1 from public.admin_mailboxes am
+    where am.user_id=_user_id and am.status='active'
+      and lower(am.mailbox_email)=lower(_mailbox_email)
+      and lower(am.mailbox_provider)=lower(_provider)
+      and (
+        not exists (
+          select 1 from public.admin_roles ar
+          where ar.user_id=_user_id and (ar.expires_at is null or ar.expires_at>now())
+            and ar.role_name in ('admin_acct','admin_adm','admin_cs','admin_it','admin_legal','admin_sales')
+        )
+        or exists (
+          select 1 from public.admin_roles ar
+          join public.role_default_mailboxes rdm on rdm.role_name=ar.role_name
+          where ar.user_id=_user_id and (ar.expires_at is null or ar.expires_at>now())
+            and ar.role_name in ('admin_acct','admin_adm','admin_cs','admin_it','admin_legal','admin_sales')
+            and lower(rdm.mailbox_email)=lower(am.mailbox_email)
+            and lower(rdm.mailbox_provider)=lower(am.mailbox_provider)
+        )
+      )
+  ) end;
+$;
+revoke all on function private.email_assignment_user_mailbox_access(uuid,text,text) from public, anon, authenticated;
+
 alter table public.email_message_assignments enable row level security;
 alter table public.email_message_assignment_history enable row level security;
 
@@ -39,6 +70,7 @@ for select to authenticated using (
   public.is_global_admin(auth.uid())
   or public.can_manage_mailboxes(auth.uid())
   or (assigned_to = auth.uid() and (public.user_mailbox_access(auth.uid(), mailbox_email, 'resend') or public.user_mailbox_access(auth.uid(), mailbox_email, 'gmail')))
+  or public.user_has_permission(auth.uid(), 'admin:assign_email')
 );
 drop policy if exists email_assignment_history_read_authorized on public.email_message_assignment_history;
 create policy email_assignment_history_read_authorized on public.email_message_assignment_history
@@ -70,7 +102,7 @@ begin
   from public.admin_roles ar join public.profiles p on p.id=ar.user_id
   where ar.role_name in ('admin','super_admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','manager')
     and (ar.expires_at is null or ar.expires_at > now())
-    and public.user_mailbox_access(ar.user_id, lower(trim(_mailbox_email)), lower(_provider))
+    and private.email_assignment_user_mailbox_access(ar.user_id, lower(trim(_mailbox_email)), lower(_provider))
   order by p.first_name nulls last, p.last_name nulls last;
 end $$;
 revoke all on function public.get_email_assignment_staff(text,text) from public, anon;
@@ -124,7 +156,7 @@ begin
   if _status not in ('Open','In Progress','Waiting for Client','Resolved') then raise exception 'Invalid status' using errcode='22023'; end if;
   if _assignee is not null then
     if not exists (select 1 from public.admin_roles ar where ar.user_id=_assignee and ar.role_name in ('admin','super_admin','admin_dir','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','manager') and (ar.expires_at is null or ar.expires_at>now()))
-      or not public.user_mailbox_access(_assignee, lower(trim(_mailbox_email)), lower(_provider)) then
+      or not private.email_assignment_user_mailbox_access(_assignee, lower(trim(_mailbox_email)), lower(_provider)) then
       raise exception 'Selected staff member is not eligible for this mailbox' using errcode='42501';
     end if;
   end if;
@@ -199,7 +231,7 @@ as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required' using errcode='42501'; end if;
   if not exists(select 1 from public.email_message_assignments a where a.id=_assignment_id and
-    (public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid()) or a.assigned_to=auth.uid())
+    (public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid()) or public.user_has_permission(auth.uid(),'admin:assign_email') or a.assigned_to=auth.uid())
     and (public.user_mailbox_access(auth.uid(),a.mailbox_email,'gmail') or public.user_mailbox_access(auth.uid(),a.mailbox_email,'resend'))) then
     raise exception 'Not authorised to view this assignment history' using errcode='42501';
   end if;
