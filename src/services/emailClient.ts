@@ -106,8 +106,8 @@ export const emailService = {
     return true;
   },
 
-  async deleteEmailLog(id: string) { const { error } = await supabase.from('email_logs').update({ folder: 'trash', trashed_at: new Date().toISOString() }).eq('id', id); if (error) throw error; return true; },
-  async deleteContactMessage(id: string) { const { error } = await supabase.from('contact_messages').update({ folder: 'trash', trashed_at: new Date().toISOString() }).eq('id', id); if (error) throw error; return true; },
+  async deleteEmailLog(id: string) { const { data, error } = await supabase.from('email_logs').update({ folder: 'trash', trashed_at: new Date().toISOString() }).eq('id', id).select('id').maybeSingle(); if (error) throw error; if (!data?.id) throw new Error('No sent-email record was updated. Refresh the mailbox and check your access.'); return true; },
+  async deleteContactMessage(id: string) { const { data, error } = await supabase.from('contact_messages').update({ folder: 'trash', trashed_at: new Date().toISOString() }).eq('id', id).select('id').maybeSingle(); if (error) throw error; if (!data?.id) throw new Error('No contact message was updated. Refresh the mailbox and check your access.'); return true; },
 
   async getUserContacts() {
     const { data: profiles, error: profilesError } = await supabase.from('profiles').select('id, first_name, last_name');
