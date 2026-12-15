@@ -73,6 +73,21 @@ serve(async (req: Request) => {
       throw Object.assign(new Error("Contract of Sale can only be sent after the property payment is fully confirmed."), { status: 409 });
     }
 
+    if (documentType === "contract_of_sale") {
+      const items = Array.isArray(order.items) ? order.items : [];
+      const requiredPlots = items.reduce((sum: number, item: any) => sum + Math.max(1, Number(item.quantity || 1)), 0) || 1;
+      const { data: allocationRows, error: allocationError } = await admin.from("client_allocations")
+        .select("id,plot_id,allocation_status")
+        .eq("order_id", orderId)
+        .eq("user_id", order.user_id)
+        .in("allocation_status", ["allocated", "possession_ready", "possessed"]);
+      if (allocationError) throw allocationError;
+      const verifiedAllocations = (allocationRows || []).filter((row: any) => String(row.plot_id || "").trim());
+      if (verifiedAllocations.length < requiredPlots) {
+        throw Object.assign(new Error("The Contract of Sale is locked until every plot in this order has an authoritative allocation record."), { status: 409 });
+      }
+    }
+
     if (documentType !== "contract_of_sale") {
       const { data: docPayments, error: docPaymentError } = await admin.from("estate_documentation_payments")
         .select("id,status,amount,total_bundle_amount,order_id,user_id")
