@@ -790,7 +790,7 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
 /* Ensure portalled dialogs, menus, popovers and selects inherit light-theme
    foreground tokens even when rendered outside the workspace <main>. */
 .admin-theme-light :is(
-  [role="dialog], [role="menu], [role="listbox],
+  [role="dialog"], [role="menu"], [role="listbox"],
   [data-radix-popper-content-wrapper], [data-radix-portal]
 ) {
   color: #211a2b;
@@ -804,4 +804,72 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
   color: #62596d !important;
   -webkit-text-fill-color: #62596d;
   opacity: 1;
+}
+
+
+/* Dark theme contrast audit: normalize neutral utility text throughout nested
+   admin workspaces and overlays while leaving semantic status colors intact. */
+.admin-theme-dark {
+  color-scheme: dark;
+  --foreground: 220 20% 96%;
+  --card-foreground: 220 20% 96%;
+  --popover-foreground: 220 20% 96%;
+  --muted-foreground: 220 16% 78%;
+  --admin-ink-strong: #f4f6fb;
+  --admin-ink-muted: #d5dbe7;
+}
+.admin-theme-dark :is(
+  .text-black,
+  .text-slate-950, .text-slate-900, .text-slate-800, .text-slate-700,
+  .text-slate-600, .text-slate-500,
+  .text-gray-950, .text-gray-900, .text-gray-800, .text-gray-700,
+  .text-gray-600, .text-gray-500,
+  .text-zinc-950, .text-zinc-900, .text-zinc-800, .text-zinc-700,
+  .text-zinc-600, .text-zinc-500,
+  .text-neutral-950, .text-neutral-900, .text-neutral-800, .text-neutral-700,
+  .text-neutral-600, .text-neutral-500,
+  .text-stone-950, .text-stone-900, .text-stone-800, .text-stone-700,
+  .text-stone-600, .text-stone-500
+) {
+  color: #eef2f8 !important;
+  -webkit-text-fill-color: #eef2f8 !important;
+}
+.admin-theme-dark :is(
+  .text-muted-foreground,
+  .text-slate-400, .text-slate-300, .text-slate-200,
+  .text-gray-400, .text-gray-300, .text-gray-200,
+  .text-zinc-400, .text-zinc-300, .text-zinc-200,
+  .text-neutral-400, .text-neutral-300, .text-neutral-200,
+  .text-stone-400, .text-stone-300, .text-stone-200
+) {
+  color: #c6cedb !important;
+  -webkit-text-fill-color: #c6cedb !important;
+}
+.admin-theme-dark :is(
+  h1, h2, h3, h4, h5, h6, label,
+  [data-slot="card-title"], [data-slot="card-description"],
+  [data-slot="label"]
+) {
+  color: #f4f6fb;
+}
+.admin-theme-dark :is(
+  [role="dialog"], [role="menu"], [role="listbox"],
+  [data-radix-popper-content-wrapper], [data-radix-portal]
+) {
+  color: #f4f6fb;
+}
+.admin-theme-dark :is(input, textarea, select, [role="combobox"]) {
+  color: #f4f6fb !important;
+  -webkit-text-fill-color: #f4f6fb;
+  background-color: #1c1d25;
+  border-color: rgba(255,255,255,.24);
+}
+.admin-theme-dark :is(input, textarea, select)::placeholder {
+  color: #aeb8c8 !important;
+  -webkit-text-fill-color: #aeb8c8;
+  opacity: 1;
+}
+.admin-theme-dark :is(button, [role="button"]) :is(.text-black, .text-slate-900, .text-gray-900) {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
 }
