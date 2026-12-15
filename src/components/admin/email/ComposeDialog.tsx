@@ -15,13 +15,11 @@ interface ComposeDialogProps {
   open: boolean; onOpenChange: (open: boolean) => void;
   onSend: (to: string, name: string, subject: string, body: string, cc?: string, bcc?: string, provider?: SendRoute, googleAccountEmail?: string) => Promise<{ success: boolean; error?: string; warning?: string }>;
   onSaveDraft: (to: string, name: string, subject: string, body: string) => Promise<{ success: boolean; error?: string }> | void;
-  onDiscard: () => Promise<void> | void; sending: boolean; mailboxProvider: SendRoute; initialTo?: string; initialName?: string; initialSubject?: string; initialBody?: string;
+  onDiscard: () => Promise<void> | void; sending: boolean; mailboxProvider: SendRoute; mailboxEmail: string | null; initialTo?: string; initialName?: string; initialSubject?: string; initialBody?: string;
 }
 
 type SendRoute = 'resend' | 'gmail';
-const ACTIVE_MAILBOX_KEY = 'admin_email_active_mailbox';
-
-const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSend, onSaveDraft, onDiscard, sending, mailboxProvider, initialTo = '', initialName = '', initialSubject = '', initialBody = '' }) => {
+const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSend, onSaveDraft, onDiscard, sending, mailboxProvider, mailboxEmail, initialTo = '', initialName = '', initialSubject = '', initialBody = '' }) => {
   const [to, setTo] = useState(initialTo), [name, setName] = useState(initialName), [subject, setSubject] = useState(initialSubject), [body, setBody] = useState(initialBody);
   const [cc, setCc] = useState(''), [bcc, setBcc] = useState(''), [showCcBcc, setShowCcBcc] = useState(false), [fullscreen, setFullscreen] = useState(false);
   const [templates, setTemplates] = useState<EmailTemplate[]>([]), [loadingTemplates, setLoadingTemplates] = useState(false), [draftSaving, setDraftSaving] = useState(false), [draftSaved, setDraftSaved] = useState(false);
@@ -39,8 +37,8 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
     if (!open) return;
     setTo(initialTo); setName(initialName); setSubject(initialSubject); setBody(initialBody); setCc(''); setBcc(''); setShowCcBcc(false); setFullscreen(false); setDraftSaved(false); setSendRoute(mailboxProvider); setSelectedGmailAccount('');
     lastSavedSignature.current = `${initialTo}\n${initialName}\n${initialSubject}\n${initialBody}`;
-    fetchTemplates(); if (mailboxProvider === 'gmail') fetchGmailConnections();
-  }, [open, initialTo, initialName, initialSubject, initialBody, mailboxProvider]);
+    fetchTemplates(); if (mailboxProvider === 'gmail' && mailboxEmail) fetchGmailConnections();
+  }, [open, initialTo, initialName, initialSubject, initialBody, mailboxProvider, mailboxEmail]);
 
   useEffect(() => () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current); }, []);
 
@@ -81,7 +79,7 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
 
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim()) { toast.error('Fill in To, Subject and Message before sending.'); return; }
-    if (!activeMailbox) { toast.error('No company mailbox is selected.'); return; }
+    if (!mailboxEmail) { toast.error('No company mailbox is selected.'); return; }
     if (sendRoute === 'gmail' && !selectedGmailAccount) { toast.error('Select a connected Gmail account first.'); return; }
     setLocalSending(true);
     try {
