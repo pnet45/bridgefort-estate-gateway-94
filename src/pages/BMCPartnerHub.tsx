@@ -224,7 +224,7 @@ export default function BMCPartnerHub() {
                 { href: '#bmc-referrals', label: 'Referral links', icon: Users },
                 { href: '#bmc-network', label: 'My network', icon: Network },
                 { href: '#bmc-commissions', label: 'Commissions', icon: Coins },
-                { href: '#legacy-bh-membership', label: 'Legacy BH-Realtors', icon: Clock },
+                { href: '#existing-bh-membership', label: 'Existing membership', icon: Users },
               ].map(({ href, label, icon: Icon }) => (
                 <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} title={menuCollapsed ? label : undefined} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                   <Icon className="h-4 w-4 shrink-0 text-[#b98719]" />
@@ -496,22 +496,22 @@ export default function BMCPartnerHub() {
         )}
 
         {profile?.is_pbo && (
-          <section id="legacy-bh-membership" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <section id="existing-bh-membership" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="mb-4">
-              <h2 className="text-xl font-semibold text-foreground">Legacy BH-Realtors membership and network</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Your previous BH-Realtors membership, package, downline, sales, wallet, commission history and withdrawal workflow are retained and accessible here. These legacy records remain separate from BMC division applications and BMC commission eligibility.</p>
+              <h2 className="text-xl font-semibold text-foreground">BH-Realtors membership and sales history</h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">Your existing BH-Realtors membership, package, downline, sales, wallet, commission history and withdrawal workflow are retained here. These historical records remain separate from BMC division applications and BMC commission eligibility.</p>
             </div>
-            <details className="group rounded-xl border border-border">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-estate-blue">Open legacy membership workspace</summary>
+            <div className="rounded-xl border border-border">
+              <div className="px-4 py-3 text-sm font-semibold text-estate-blue">Membership, sales, wallet and network workspace</div>
               <div className="border-t border-border p-2 sm:p-4">
                 <BHRealtors embedded />
               </div>
-            </details>
+            </div>
           </section>
         )}
 
         <section className="flex flex-wrap gap-3">
-          {profile?.is_pbo && <a href="#legacy-bh-membership" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">Legacy BH-Realtors membership</a>}
+          {profile?.is_pbo && <a href="#existing-bh-membership" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">Existing BH-Realtors membership</a>}
           <Link to="/bmc-partner-agreement"><Button variant="outline">BMC Partner Agreement</Button></Link>
           <Link to="/bmc-privacy-notice"><Button variant="outline">BMC Privacy Notice</Button></Link>
         </section>
