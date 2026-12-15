@@ -197,7 +197,7 @@ serve(async (req: Request) => {
 
     const { error: processedError } = await supabase
       .from("email_delivery_webhook_events")
-      .update({ processed_at: new Date().toISOString(), processing_error: processingError })
+      .update({ processed_at: processingError ? null : new Date().toISOString(), processing_error: processingError })
       .eq("id", webhookEventId);
     if (processedError) throw processedError;
 
