@@ -4,7 +4,7 @@ create table if not exists public.email_message_assignments (
   mailbox_email text not null,
   message_source text not null check (message_source in ('gmail','resend','manual','draft','contact_form','email_log')),
   message_id text not null,
-  assigned_to uuid not null references public.profiles(id) on delete restrict,
+  assigned_to uuid references public.profiles(id) on delete set null,
   assigned_by uuid not null references public.profiles(id) on delete restrict,
   status text not null default 'Open' check (status in ('Open','In Progress','Waiting for Client','Resolved')),
   assigned_at timestamptz not null default now(),
@@ -38,8 +38,7 @@ create policy email_assignments_read_authorized on public.email_message_assignme
 for select to authenticated using (
   public.is_global_admin(auth.uid())
   or public.can_manage_mailboxes(auth.uid())
-  or (assigned_to = auth.uid() and public.user_mailbox_access(auth.uid(), mailbox_email, 'resend'))
-  or (assigned_to = auth.uid() and public.user_mailbox_access(auth.uid(), mailbox_email, 'gmail'))
+  or (assigned_to = auth.uid() and (public.user_mailbox_access(auth.uid(), mailbox_email, 'resend') or public.user_mailbox_access(auth.uid(), mailbox_email, 'gmail')))
 );
 drop policy if exists email_assignment_history_read_authorized on public.email_message_assignment_history;
 create policy email_assignment_history_read_authorized on public.email_message_assignment_history
@@ -121,10 +120,11 @@ begin
   select * into prior from public.email_message_assignments a where a.mailbox_email=lower(trim(_mailbox_email)) and a.message_source=_message_source and a.message_id=_message_id for update;
   if _assignee is null then
     if prior.id is null then return null; end if;
-    delete from public.email_message_assignments where id=prior.id;
+    update public.email_message_assignments set assigned_to=null, assigned_by=auth.uid(), updated_at=now() where id=prior.id;
     insert into public.email_message_assignment_history(assignment_id,mailbox_email,message_source,message_id,action,previous_assignee,new_assignee,previous_status,new_status,changed_by)
     values(prior.id,prior.mailbox_email,prior.message_source,prior.message_id,'unassigned',prior.assigned_to,null,prior.status,null,auth.uid());
-    return null;
+    select * into result from public.email_message_assignments where id=prior.id;
+    return result;
   end if;
   if prior.id is null then
     insert into public.email_message_assignments(mailbox_email,message_source,message_id,assigned_to,assigned_by,status)
