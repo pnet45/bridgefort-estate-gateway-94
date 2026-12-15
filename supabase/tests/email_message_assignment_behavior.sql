@@ -29,6 +29,21 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- Exercise table RLS as authenticated users, not as the postgres fixture owner.
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
+  select count(*) into history_count from public.email_message_assignments where mailbox_email='account@bridgeforthomes.com';
+  if history_count <> 0 then raise exception 'Staff without account mailbox access can read assignment rows'; end if;
+  select count(*) into history_count from public.email_message_assignment_history where mailbox_email='account@bridgeforthomes.com';
+  if history_count <> 0 then raise exception 'Staff without account mailbox access can read assignment history'; end if;
+
+  perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',true);
+  select count(*) into history_count from public.email_message_assignments where id=assignment_row.id;
+  if history_count <> 1 then raise exception 'Assigned staff cannot read their own assignment row'; end if;
+  select count(*) into history_count from public.email_message_assignment_history where assignment_id=assignment_row.id;
+  if history_count < 2 then raise exception 'Assigned staff cannot read their own assignment history'; end if;
+  reset role;
+
   perform set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000005',true);
   assignment_row := public.set_email_message_assignment(
     'account@bridgeforthomes.com','gmail','gmail',
