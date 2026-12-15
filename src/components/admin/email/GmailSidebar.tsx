@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Inbox, Send, FileText, Star, Archive, Trash2, PenSquare, Mail, ChevronDown, Users, LayoutTemplate, Megaphone, ShieldAlert, Workflow, Activity, ShieldCheck, type LucideIcon } from 'lucide-react';
 
-export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'contacts'|'templates'|'bulk'|'automations'|'monitoring'|'accountability';
+export type EmailFolder = 'inbox'|'starred'|'sent'|'drafts'|'spam'|'archive'|'trash'|'assigned'|'contacts'|'templates'|'bulk'|'automations'|'monitoring'|'accountability';
 
 interface GmailSidebarProps {
   activeFolder: EmailFolder;
@@ -21,6 +21,7 @@ interface GmailSidebarProps {
     spam: number;
     archive: number;
     trash: number;
+    assigned: number;
     contacts: number;
   };
 }
@@ -32,7 +33,8 @@ const FC: Record<string, string> = {
   drafts: 'text-slate-600',
   spam: 'text-estate-red',
   archive: 'text-slate-700',
-  trash: 'text-slate-500'
+  trash: 'text-slate-500',
+  assigned: 'text-estate-purple'
 };
 
 const TC: Record<string, string> = {
@@ -59,7 +61,8 @@ export default function GmailSidebar({
     ['drafts', 'Drafts', FileText, counts.drafts, 0],
     ['spam', 'Spam', ShieldAlert, counts.spam, 0],
     ['archive', 'Archive', Archive, counts.archive, 0],
-    ['trash', 'Trash', Trash2, counts.trash, 0]
+    ['trash', 'Trash', Trash2, counts.trash, 0],
+    ['assigned', 'Assigned to me', Users, counts.assigned, 0]
   ] as const;
 
   const tools = [
