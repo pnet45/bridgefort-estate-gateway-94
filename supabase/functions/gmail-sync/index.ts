@@ -177,8 +177,12 @@ Deno.serve(async (req) => {
           { method: "POST", body: JSON.stringify({ addLabelIds: [...addLabels], removeLabelIds: [...removeLabels] }) }, googleAccountEmail, googleMailboxId);
         if (!data?.id) throw new Error("Gmail did not confirm the folder update.");
         const mirrorPatch: Record<string, unknown> = {};
-        if (addLabels.has("TRASH") || addLabels.has("SPAM") || addLabels.has("INBOX") || removeLabels.has("INBOX") || removeLabels.has("SPAM") || removeLabels.has("TRASH")) {
-          mirrorPatch.folder = addLabels.has("TRASH") ? "trash" : addLabels.has("SPAM") ? "spam" : addLabels.has("INBOX") || removeLabels.has("SPAM") || removeLabels.has("TRASH") ? "inbox" : "archive";
+        const allowedFolders = new Set(["inbox", "archive", "spam", "trash"]);
+        if (allowedFolders.has(String(body.targetFolder || ""))) {
+          mirrorPatch.folder = String(body.targetFolder);
+          mirrorPatch.trashed_at = mirrorPatch.folder === "trash" ? new Date().toISOString() : null;
+        } else if (addLabels.has("TRASH") || addLabels.has("SPAM") || addLabels.has("INBOX") || removeLabels.has("INBOX") || removeLabels.has("SPAM") || removeLabels.has("TRASH")) {
+          mirrorPatch.folder = addLabels.has("TRASH") ? "trash" : addLabels.has("SPAM") ? "spam" : addLabels.has("INBOX") || removeLabels.has("TRASH") ? "inbox" : "archive";
           mirrorPatch.trashed_at = mirrorPatch.folder === "trash" ? new Date().toISOString() : null;
         }
         if (addLabels.has("UNREAD")) mirrorPatch.is_read = false;
