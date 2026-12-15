@@ -117,6 +117,15 @@ begin
       raise exception 'Selected staff member is not eligible for this mailbox' using errcode='42501';
     end if;
   end if;
+  if _message_source in ('gmail','resend','manual','draft') and not exists (
+    select 1 from public.admin_emails e where e.id::text=_message_id and e.source=_message_source
+  ) then raise exception 'Email message not found in this mailbox' using errcode='P0002'; end if;
+  if _message_source='contact_form' and not exists (
+    select 1 from public.contact_messages m where m.id::text=_message_id
+  ) then raise exception 'Contact message not found' using errcode='P0002'; end if;
+  if _message_source='email_log' and not exists (
+    select 1 from public.email_logs l where l.id::text=_message_id
+  ) then raise exception 'Sent email record not found' using errcode='P0002'; end if;
   select * into prior from public.email_message_assignments a where a.mailbox_email=lower(trim(_mailbox_email)) and a.message_source=_message_source and a.message_id=_message_id for update;
   if _assignee is null then
     if prior.id is null then return null; end if;
