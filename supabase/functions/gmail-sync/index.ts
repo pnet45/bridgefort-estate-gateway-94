@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   let svc: any = null;
   let gmailDeliveryEventId: string | null = null;
+  let persistenceWarning: string | null = null;
   try {
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) throw Object.assign(new Error("Unauthorized"), { status: 401 });
@@ -120,6 +121,15 @@ Deno.serve(async (req) => {
     }
 
     let data: any;
+    const updateMailboxMirror = async (messageId: string, patch: Record<string, unknown>) => {
+      const { data: updated, error: mirrorError } = await svc.from("admin_emails").update({
+        ...patch, updated_at: new Date().toISOString(),
+      }).eq("source", "gmail").eq("external_ref", messageId)
+        .or("account_email.eq." + mailboxEmail + ",from_email.eq." + mailboxEmail + ",to_email.eq." + mailboxEmail)
+        .select("id").maybeSingle();
+      if (mirrorError) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but its local mailbox record could not be updated: " + mirrorError.message].filter(Boolean).join(" ");
+      else if (!updated) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but no matching local mailbox record was found. Run mailbox sync to repair the mirror."].filter(Boolean).join(" ");
+    };
     switch (action) {
       case "list-labels":
         data = (await gmailFetch(svc, mailboxEmail, "/users/me/labels", {}, googleAccountEmail, googleMailboxId)).labels || [];
@@ -159,15 +169,40 @@ Deno.serve(async (req) => {
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/attachments/${body.attachmentId}`, {}, googleAccountEmail, googleMailboxId);
         break;
       }
-      case "modify-message":
+      case "modify-message": {
+        if (!body.messageId) throw new Error("messageId required");
+        const addLabels = new Set<string>(body.addLabelIds || []);
+        const removeLabels = new Set<string>(body.removeLabelIds || []);
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/modify`,
-          { method: "POST", body: JSON.stringify({ addLabelIds: body.addLabelIds || [], removeLabelIds: body.removeLabelIds || [] }) }, googleAccountEmail, googleMailboxId);
+          { method: "POST", body: JSON.stringify({ addLabelIds: [...addLabels], removeLabelIds: [...removeLabels] }) }, googleAccountEmail, googleMailboxId);
+        if (!data?.id) throw new Error("Gmail did not confirm the folder update.");
+        const mirrorPatch: Record<string, unknown> = {};
+        const allowedFolders = new Set(["inbox", "archive", "spam", "trash"]);
+        if (allowedFolders.has(String(body.targetFolder || ""))) {
+          mirrorPatch.folder = String(body.targetFolder);
+          mirrorPatch.trashed_at = mirrorPatch.folder === "trash" ? new Date().toISOString() : null;
+        } else if (addLabels.has("TRASH") || addLabels.has("SPAM") || addLabels.has("INBOX") || removeLabels.has("INBOX") || removeLabels.has("SPAM") || removeLabels.has("TRASH")) {
+          mirrorPatch.folder = addLabels.has("TRASH") ? "trash" : addLabels.has("SPAM") ? "spam" : addLabels.has("INBOX") || removeLabels.has("TRASH") ? "inbox" : "archive";
+          mirrorPatch.trashed_at = mirrorPatch.folder === "trash" ? new Date().toISOString() : null;
+        }
+        if (addLabels.has("UNREAD")) mirrorPatch.is_read = false;
+        if (removeLabels.has("UNREAD")) mirrorPatch.is_read = true;
+        if (addLabels.has("STARRED")) mirrorPatch.is_starred = true;
+        if (removeLabels.has("STARRED")) mirrorPatch.is_starred = false;
+        if (Object.keys(mirrorPatch).length) await updateMailboxMirror(String(body.messageId), mirrorPatch);
         break;
+      }
       case "trash-message":
+        if (!body.messageId) throw new Error("messageId required");
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/trash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
+        if (!data?.id) throw new Error("Gmail did not confirm that the message was moved to Trash.");
+        await updateMailboxMirror(String(body.messageId), { folder: "trash", trashed_at: new Date().toISOString() });
         break;
       case "untrash-message":
+        if (!body.messageId) throw new Error("messageId required");
         data = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${body.messageId}/untrash`, { method: "POST" }, googleAccountEmail, googleMailboxId);
+        if (!data?.id) throw new Error("Gmail did not confirm that the message was restored.");
+        await updateMailboxMirror(String(body.messageId), { folder: "inbox", trashed_at: null });
         break;
       case "send-message": {
         if (!body.to || !body.subject || !body.html) throw new Error("to, subject, html required");
@@ -219,13 +254,18 @@ Deno.serve(async (req) => {
 
           if (!data?.id) throw new Error("Gmail accepted the request without returning a message ID");
 
-          await svc.from("email_delivery_events").update({
+          const { error: eventUpdateError } = await svc.from("email_delivery_events").update({
             status: "sent",
             provider_message_id: data.id,
             sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_provider_event_type: "gmail.sent",
+            metadata: {
+              sender_id: ud.user.id, mailbox: mailboxEmail, google_account_email: googleAccountEmail,
+              to: body.to, cc: body.cc || null, bcc: body.bcc || null, thread_id: data.threadId || null,
+            },
           }).eq("id", gmailDeliveryEventId);
+          if (eventUpdateError) persistenceWarning = `Gmail accepted the message, but delivery tracking could not be updated: ${eventUpdateError.message}`;
           gmailDeliveryEventId = null;
         } catch (sendError) {
           const message = sendError instanceof Error ? sendError.message : "Gmail delivery failed";
@@ -239,7 +279,7 @@ Deno.serve(async (req) => {
         }
 
         if (data?.id) {
-          await svc.from("admin_emails").upsert({
+          const { error: mailboxRecordError } = await svc.from("admin_emails").upsert({
             from_email: mailboxEmail,
             to_email: body.to,
             subject: body.subject,
@@ -247,15 +287,17 @@ Deno.serve(async (req) => {
             html: body.html,
             folder: "sent",
             source: "gmail",
+            account_email: mailboxEmail,
             is_read: true,
             external_ref: data.id,
           }, { onConflict: "source,external_ref" });
+          if (mailboxRecordError) persistenceWarning = [persistenceWarning, `Gmail sent the message, but the Sent folder record could not be saved: ${mailboxRecordError.message}`].filter(Boolean).join(" ");
         }
         break;
       }
     }
 
-    return new Response(JSON.stringify({ success: true, data, mailboxEmail, googleAccountEmail }), {
+    return new Response(JSON.stringify({ success: true, saved: !persistenceWarning, warning: persistenceWarning, data, mailboxEmail, googleAccountEmail }), {
       status: 200, headers: { ...cors, "Content-Type": "application/json" }
     });
   } catch (e: any) {

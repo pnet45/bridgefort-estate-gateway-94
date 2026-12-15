@@ -29,12 +29,20 @@ type DeliveryEvent = {
 
 const statusTone: Record<string, string> = {
   sent: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  received: "bg-sky-50 text-sky-700 border-sky-200",
+  opened: "bg-violet-50 text-violet-700 border-violet-200",
+  clicked: "bg-violet-50 text-violet-700 border-violet-200",
+  delayed: "bg-amber-50 text-amber-700 border-amber-200",
+  bounced: "bg-red-50 text-red-700 border-red-200",
+  complained: "bg-red-50 text-red-700 border-red-200",
+  suppressed: "bg-slate-100 text-slate-700 border-slate-300",
   failed: "bg-red-50 text-red-700 border-red-200",
   queued: "bg-amber-50 text-amber-700 border-amber-200",
   sending: "bg-blue-50 text-blue-700 border-blue-200",
 };
 
-export default function AdminEmailDeliveryMonitor() {
+export default function AdminEmailDeliveryMonitor({ mailboxEmail }: { mailboxEmail?: string }) {
   const [events, setEvents] = useState<DeliveryEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("all");
@@ -44,10 +52,12 @@ export default function AdminEmailDeliveryMonitor() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (!mailboxEmail) { setEvents([]); return; }
       const client = supabase as any;
       const { data, error } = await client
         .from("email_delivery_events")
         .select("id,event_key,recipient_email,recipient_name,subject,provider,sender_email,template_key,source_function,status,attempt_count,provider_message_id,error_message,queued_at,sent_at,created_at,updated_at")
+        .or("sender_email.eq." + mailboxEmail + ",recipient_email.eq." + mailboxEmail)
         .order("created_at", { ascending: false })
         .limit(250);
       if (error) throw error;
@@ -58,7 +68,7 @@ export default function AdminEmailDeliveryMonitor() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [mailboxEmail]);
 
   useEffect(() => {
     load();
@@ -102,7 +112,7 @@ export default function AdminEmailDeliveryMonitor() {
               <Badge className="rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-50">Live</Badge>
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              One delivery history for automated and Resend-based emails, with idempotency and automatic retry recovery.
+              Mailbox-scoped event history for Gmail, Resend and automated mail, including inbound messages, provider delivery events and automatic retry recovery.
             </p>
           </div>
           <Button variant="outline" onClick={load} disabled={loading} className="rounded-xl">
@@ -113,7 +123,7 @@ export default function AdminEmailDeliveryMonitor() {
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[
-            ["24h deliveries", stats.total, Mail, "text-slate-700"],
+            ["24h mail events", stats.total, Mail, "text-slate-700"],
             ["Sent", stats.sent, CheckCircle2, "text-emerald-600"],
             ["Failed", stats.failed, XCircle, "text-red-600"],
             ["Pending", stats.pending, Clock3, "text-amber-600"],
@@ -153,6 +163,10 @@ export default function AdminEmailDeliveryMonitor() {
                 <SelectContent>
                   <SelectItem value="all">All statuses</SelectItem>
                   <SelectItem value="sent">Sent</SelectItem>
+                  <SelectItem value="delivered">Delivered</SelectItem>
+                  <SelectItem value="received">Received</SelectItem>
+                  <SelectItem value="bounced">Bounced</SelectItem>
+                  <SelectItem value="delayed">Delayed</SelectItem>
                   <SelectItem value="failed">Failed</SelectItem>
                   <SelectItem value="queued">Queued</SelectItem>
                   <SelectItem value="sending">Sending</SelectItem>

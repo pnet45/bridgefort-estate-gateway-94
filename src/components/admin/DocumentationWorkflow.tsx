@@ -274,6 +274,14 @@ const DocumentationWorkflow: React.FC = () => {
   };
 
   const docsForOrder = (orderId: string) => sent.filter((d) => d.order_id === orderId);
+  const templateApproved = (type: DocumentType) => {
+    const template = templateFor(type);
+    return !!template?.enabled &&
+      !/legal review required/i.test(String(template?.name || "")) &&
+      !/\[(?:TO BE CONFIRMED|ESTATE-SPECIFIC|CURRENT APPROVED|VERIFY|INSERT AND VERIFY|SURVEY COORDINATES)/i.test(String(template?.body_html_template || ""));
+  };
+  const contractAutomationReady = deliveryControlsAvailable &&
+    deliveryControls.contract_of_sale === true && templateApproved("contract_of_sale");
   const sentCount = sent.filter((d) => d.status === "sent").length;
   const propertyReady = enriched.filter((row) => row.propertyPaid).length;
   const documentationReady = enriched.filter((row) => !!row.feePayment).length;
@@ -288,6 +296,22 @@ const DocumentationWorkflow: React.FC = () => {
         {[{label:"Purchase fully paid",value:propertyReady},{label:"Documentation fee paid",value:documentationReady},{label:"Documents sent",value:sentCount},{label:"Orders in view",value:enriched.length}].map((m)=><div key={m.label} className="rounded-xl border border-white/15 bg-white/10 p-3"><p className="text-xs text-white/70">{m.label}</p><p className="mt-1 text-2xl font-bold">{m.value}</p></div>)}
       </div>
     </div>
+
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><h3 className="font-semibold text-foreground">End-to-end client documentation workflow</h3><p className="mt-1 text-sm text-muted-foreground">The system verifies each stage before a transaction document can leave Bridgefort.</p></div>
+        <Badge variant="outline" className={contractAutomationReady ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-amber-300 bg-amber-50 text-amber-800"}>{contractAutomationReady ? "Contract automation configured" : "Contract automation currently off"}</Badge>
+      </div>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">01 · Transaction</p><p className="mt-1 text-sm text-foreground">Client, contact email, order, estate and plot details are confirmed against the purchase record.</p></li>
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">02 · Payment</p><p className="mt-1 text-sm text-foreground">The Contract of Sale requires full property payment. Survey, demarcation and deed documents require confirmed documentation fees.</p></li>
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">03 · Allocation</p><p className="mt-1 text-sm text-foreground">Authoritative plot allocation records must exist before a Contract of Sale can be generated or sent.</p></li>
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">04 · Document preparation</p><p className="mt-1 text-sm text-foreground">Approved templates are personalized with client and property details. Staff review the PDF before manual document delivery.</p></li>
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">05 · Client delivery</p><p className="mt-1 text-sm text-foreground">An approved Contract of Sale can be generated and emailed automatically after final payment approval. Other documents remain staff-reviewed and uploaded before sending.</p></li>
+        <li className="rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">06 · Tracking</p><p className="mt-1 text-sm text-foreground">The delivery monitor records provider acceptance, delivery, delay, bounce, complaint and retry outcomes.</p></li>
+      </ol>
+      {!contractAutomationReady ? <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Automatic Contract of Sale delivery remains blocked until Legal approves and enables the template and an authorized administrator enables the delivery control. Deed of Assignment is not automatically generated yet; its email control is off and delivery remains staff-triggered after review. No legal document will be sent merely because a payment was received.</p> : <p className="mt-3 text-xs leading-5 text-muted-foreground">The server still rechecks payment, plot allocation, template approval and duplicate-send protection at the moment of delivery.</p>}
+    </section>
 
     <div className="flex flex-wrap gap-2 border-b pb-3">
       <Button variant={tab === "queue" ? "default" : "outline"} onClick={() => setTab("queue")} className="gap-2"><FileText className="h-4 w-4"/>Eligible clients & delivery</Button>

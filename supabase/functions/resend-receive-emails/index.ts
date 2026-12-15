@@ -76,7 +76,7 @@ serve(async (req) => {
         // endpoint — this used to call https://api.resend.com/emails/receiving
         // with no id, which doesn't exist and always failed, which is why
         // incoming mail never showed up here even though sending worked.
-        // Inbound emails now arrive automatically via the resend-inbound-webhook
+        // Inbound emails now arrive automatically via the resend-email-webhook
         // function (a real Resend feature: push webhooks, not polling) and
         // land directly in the admin_emails table, which the admin inbox UI
         // already reads and subscribes to in real time. So there is nothing

@@ -48,6 +48,13 @@ async function verifyResendWebhook(payload: string, headers: Headers, secret: st
   });
 }
 
+const asList = (value: unknown): string[] => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean) : typeof value === 'string' ? value.split(/[,;]+/).map((item) => item.trim()).filter(Boolean) : [];
+const htmlToText = (value: string) => value.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ').replace(/<br\s*\/?\s*>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/[ \t]+/g, ' ').trim();
+const parseAddress = (value: string) => {
+  const match = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/);
+  return { name: match?.[1]?.replace(/^["']|["']$/g, '').trim() || null, email: (match?.[2] || value).trim().toLowerCase() };
+};
+
 function statusForEvent(type: string) {
   switch (type) {
     case "email.sent": return "sent";
@@ -98,13 +105,106 @@ serve(async (req: Request) => {
       .select("id")
       .maybeSingle();
 
-    if (insertError?.code === "23505") return json({ received: true, duplicate: true });
-    if (insertError) throw insertError;
+    let webhookEventId = inserted?.id || null;
+    if (insertError?.code === "23505") {
+      const { data: existingEvent, error: existingError } = await supabase
+        .from("email_delivery_webhook_events")
+        .select("id,processed_at")
+        .eq("provider", "resend")
+        .eq("provider_event_id", providerEventId)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      if (existingEvent?.processed_at) return json({ received: true, duplicate: true, processed: true });
+      webhookEventId = existingEvent?.id || null;
+    } else if (insertError) {
+      throw insertError;
+    }
+    if (!webhookEventId) throw new Error("Webhook event could not be recorded for processing.");
 
     const status = statusForEvent(eventType);
     let processingError: string | null = null;
 
-    if (providerMessageId && status) {
+    if (eventType === "email.received") {
+      const resendApiKey = Deno.env.get("RESEND_API_KEY");
+      if (!providerMessageId || !resendApiKey) throw new Error("Inbound email ID or Resend API key is missing.");
+      const receiveUrl = "https://api.resend.com/emails/receiving/" + encodeURIComponent(providerMessageId);
+      const receiveResponse = await fetch(receiveUrl, { headers: { Authorization: "Bearer " + resendApiKey } });
+      if (!receiveResponse.ok) throw new Error("Resend receiving API failed (" + receiveResponse.status + "): " + (await receiveResponse.text()).slice(0, 500));
+      const received = await receiveResponse.json();
+      const sender = parseAddress(String(received?.headers?.from || received?.from || eventData?.from || ""));
+      const recipients = [...new Set([...asList(received?.received_for || eventData?.received_for), ...asList(received?.to || eventData?.to)])];
+      const { data: assignedMailboxes, error: mailboxLookupError } = await supabase.from("admin_mailboxes")
+        .select("mailbox_email").eq("mailbox_provider", "resend").eq("status", "active");
+      if (mailboxLookupError) throw mailboxLookupError;
+      const assignedAddresses = new Set((assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "").toLowerCase()));
+      const accountEmail = recipients.find((recipient) => assignedAddresses.has(recipient.toLowerCase())) || recipients[0] || "";
+      if (!sender.email || !accountEmail) throw new Error("Inbound email is missing a valid sender or destination mailbox.");
+      const html = typeof received?.html === "string" ? received.html : "";
+      const textBody = typeof received?.text === "string" && received.text.trim() ? received.text : htmlToText(html);
+      const { error: inboxError } = await supabase.from("admin_emails").upsert({
+        from_email: sender.email,
+        from_name: sender.name,
+        to_email: accountEmail,
+        subject: String(received?.subject || eventData?.subject || "(No Subject)"),
+        body: textBody,
+        html: html || null,
+        folder: "inbox",
+        source: "resend",
+        account_email: accountEmail,
+        is_read: false,
+        external_ref: providerMessageId,
+        attachments: Array.isArray(received?.attachments) ? received.attachments : [],
+        created_at: received?.created_at || event?.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "source,external_ref" });
+      if (inboxError) throw new Error("Inbound email could not be saved to the mailbox: " + inboxError.message);
+
+      const { data: existingDelivery, error: deliveryLookupError } = await supabase.from("email_delivery_events")
+        .select("id,metadata").eq("provider", "resend").eq("provider_message_id", providerMessageId)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (deliveryLookupError) throw deliveryLookupError;
+      const metadata = {
+        ...(existingDelivery?.metadata || {}),
+        cc: asList(received?.cc || eventData?.cc),
+        bcc: asList(received?.bcc || eventData?.bcc),
+        thread_id: received?.headers?.["in-reply-to"] || received?.headers?.["references"] || null,
+        direction: "inbound",
+        account_email: accountEmail,
+      };
+      const deliveryRecord = {
+        event_key: "resend_inbound:" + providerMessageId,
+        recipient_email: accountEmail,
+        recipient_user_id: null,
+        recipient_name: null,
+        subject: String(received?.subject || eventData?.subject || "(No Subject)"),
+        provider: "resend",
+        sender_email: sender.email,
+        sender_name: sender.name,
+        template_key: "inbound_email",
+        source_function: "resend-email-webhook",
+        source_reference: providerMessageId,
+        status: "received",
+        attempt_count: 1,
+        retryable: false,
+        provider_message_id: providerMessageId,
+        metadata,
+        payload: { event_type: "email.received" },
+        created_at: received?.created_at || event?.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      if (existingDelivery?.id) {
+        const { event_key: _eventKey, ...deliveryUpdate } = deliveryRecord;
+        const { error: deliveryUpdateError } = await supabase.from("email_delivery_events")
+          .update(deliveryUpdate)
+          .eq("id", existingDelivery.id);
+        if (deliveryUpdateError) throw deliveryUpdateError;
+      } else {
+        const { error: deliveryInsertError } = await supabase.from("email_delivery_events").upsert(deliveryRecord, { onConflict: "event_key" });
+        if (deliveryInsertError) throw deliveryInsertError;
+      }
+    }
+
+    if (providerMessageId && status && eventType !== "email.received") {
       const update: Record<string, unknown> = {
         status,
         last_provider_event_type: eventType,
@@ -131,22 +231,25 @@ serve(async (req: Request) => {
         update.error_message = eventData?.failed?.message || "Provider reported email failure";
       }
 
-      const { error: updateError } = await supabase
+      const { data: updatedDeliveries, error: updateError } = await supabase
         .from("email_delivery_events")
         .update(update)
         .eq("provider", "resend")
-        .eq("provider_message_id", providerMessageId);
+        .eq("provider_message_id", providerMessageId)
+        .select("id");
 
       if (updateError) processingError = updateError.message;
+      else if (!updatedDeliveries?.length) processingError = "No tracked Resend delivery matched provider message " + providerMessageId + ".";
     }
 
-    await supabase
+    const { error: processedError } = await supabase
       .from("email_delivery_webhook_events")
-      .update({ processed_at: new Date().toISOString(), processing_error: processingError })
-      .eq("id", inserted?.id);
+      .update({ processed_at: processingError ? null : new Date().toISOString(), processing_error: processingError })
+      .eq("id", webhookEventId);
+    if (processedError) throw processedError;
 
     if (processingError) return json({ received: true, processed: false, error: processingError }, 500);
-    return json({ received: true, processed: true });
+    return json({ received: true, processed: !processingError, warning: processingError || undefined, stored: eventType === "email.received" });
   } catch (error) {
     console.error("Resend webhook handler error:", error);
     return json({ error: error instanceof Error ? error.message : "Webhook processing failed" }, 500);

@@ -75,6 +75,7 @@ export function useEmail() {
       fromMailbox?: string,
       cc?: string,
       bcc?: string,
+      provider: 'resend' | 'gmail' = 'resend',
     ) => {
       setSending(true);
       try {
@@ -86,11 +87,11 @@ export function useEmail() {
           fromMailbox,
           cc,
           bcc,
+          provider,
         });
         if (result.success) {
-          await emailService.logEmail(to, recipientName || null, subject, body, user?.id);
           await fetchSentEmails();
-          return { success: true };
+          return result;
         }
         return { success: false, error: result.error };
       } catch (error: any) {
@@ -101,18 +102,23 @@ export function useEmail() {
   );
 
   const replyToMessage = useCallback(
-    async (message: ContactMessage, replySubject: string, replyBody: string, fromMailbox?: string) => {
+    async (message: ContactMessage, replySubject: string, replyBody: string, fromMailbox?: string, provider: 'resend' | 'gmail' = 'resend') => {
       setSending(true);
       try {
         const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto"><div style="padding:30px;background:#fff"><p>Dear ${message.name},</p><div>${replyBody}</div><hr style="margin:20px 0;border:none;border-top:1px solid #eee"><p style="color:#666;font-size:12px">This is a reply to your message: "${message.subject}"</p></div></div>`;
-        const { error: emailError } = await supabase.functions.invoke('send-email', {
-          body: { to: message.email, subject: replySubject, html, fromMailbox },
-        });
+        const { data, error: emailError } = provider === 'gmail'
+          ? await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: fromMailbox, to: message.email, subject: replySubject, html } })
+          : await supabase.functions.invoke('send-email', { body: { to: message.email, subject: replySubject, html, fromMailbox } });
         if (emailError) throw emailError;
-        await emailService.markAsResponded(message.id, user?.id);
-        await emailService.logEmail(message.email, message.name, replySubject, replyBody, user?.id);
+        if (!data?.success) throw new Error(data?.error || 'The email service did not confirm that the reply was sent.');
+        try {
+          await emailService.markAsResponded(message.id, user?.id);
+        } catch (markError: any) {
+          await fetchInboxMessages();
+          return { success: true, warning: `Reply sent, but the contact record could not be marked as responded: ${markError?.message || 'Unknown database error'}` };
+        }
         await fetchInboxMessages();
-        return { success: true };
+        return { success: true, warning: data?.warning || (data?.saved === false ? 'The reply was sent, but mailbox history could not be saved.' : undefined) };
       } catch (error: any) {
         return { success: false, error: error.message };
       } finally { setSending(false); }

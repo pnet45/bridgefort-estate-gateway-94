@@ -123,7 +123,7 @@ serve(async (req: Request) => {
       .maybeSingle();
     if (deliveryControlError) throw deliveryControlError;
     if (deliveryControl?.enabled !== true) {
-      return json({ success: true, skipped: true, reason: "Contract of Sale email automation is OFF in Admin Email Center > Automations. No email was sent." });
+      return json({ success: false, skipped: true, reason: "Contract of Sale email automation is OFF in Admin Email Center > Automations. No email was sent." });
     }
 
     const { payment_request_id } = await req.json();
@@ -131,9 +131,9 @@ serve(async (req: Request) => {
     const { data: request, error: requestError } = await admin.from("payment_requests")
       .select("id,user_id,type,reference,status,description").eq("id", payment_request_id).maybeSingle();
     if (requestError) throw requestError;
-    if (!request || request.status !== "approved") return json({ success: false, skipped: true, reason: "Payment request is not approved." });
-    if (String(request.type).toLowerCase() !== "property") return json({ success: true, skipped: true, reason: "Not a property purchase payment." });
-    if (!request.reference) return json({ success: true, skipped: true, reason: "Payment request has no gateway reference." });
+    if (!request || request.status !== "approved") return json({ success: false, skipped: true, reason: "Payment request is not approved." }, 409);
+    if (String(request.type).toLowerCase() !== "property") return json({ success: false, skipped: true, reason: "Not a property purchase payment; no Contract of Sale is required." });
+    if (!request.reference) return json({ success: false, skipped: true, reason: "Payment request has no gateway reference." });
 
     const { data: gatewayEvent } = await admin.from("payment_gateway_events")
       .select("order_id,user_id,status").eq("reference", request.reference).limit(1).maybeSingle();
@@ -142,7 +142,7 @@ serve(async (req: Request) => {
       const { data: byRef } = await admin.from("orders").select("id,user_id").eq("payment_reference", request.reference).maybeSingle();
       orderId = String(byRef?.id || "");
     }
-    if (!orderId) return json({ success: true, skipped: true, reason: "No purchase order is linked to this payment." });
+    if (!orderId) return json({ success: false, skipped: true, reason: "No purchase order is linked to this payment." });
     if (gatewayEvent?.user_id && gatewayEvent.user_id !== request.user_id) return json({ error: "Payment/order ownership mismatch." }, 409);
 
     const { data: order, error: orderError } = await admin.from("orders")
@@ -153,7 +153,7 @@ serve(async (req: Request) => {
     const total = Number(order.total_amount || 0), paid = Number(order.amount_paid || 0);
     const balance = Number(order.balance ?? Math.max(total-paid,0));
     if (!(total > 0 && paid >= total && balance <= 0 && ["paid","completed"].includes(String(order.payment_status||"").toLowerCase()))) {
-      return json({ success: true, skipped: true, reason: "The order is not fully paid and confirmed; no Contract of Sale was sent." });
+      return json({ success: false, skipped: true, reason: "The order is not fully paid and confirmed; no Contract of Sale was sent." });
     }
 
     const { data: existing } = await admin.from("transaction_documents")
@@ -165,12 +165,12 @@ serve(async (req: Request) => {
     if (claimError || !claim) {
       const { data: oldClaim } = await admin.from("transaction_document_auto_send_claims").select("status,updated_at,attempts").eq("order_id",orderId).maybeSingle();
       if (oldClaim?.status === "sent" || (oldClaim?.status === "processing" && Date.now()-new Date(oldClaim.updated_at).getTime() < 10*60*1000)) {
-        return json({ success: true, skipped: true, reason: "Automatic Contract of Sale delivery is already being processed or was sent." });
+        return json({ success: false, skipped: true, reason: "Automatic Contract of Sale delivery is already being processed or was sent." });
       }
       const { data: retry } = await admin.from("transaction_document_auto_send_claims").update({
         status:"processing", attempts:Number(oldClaim?.attempts||0)+1, last_error:null, updated_at:new Date().toISOString()
       }).eq("order_id",orderId).eq("status","failed").select("order_id").maybeSingle();
-      if (!retry) return json({ success: true, skipped: true, reason: "Automatic delivery is already claimed; refresh the documentation queue if it needs attention." });
+      if (!retry) return json({ success: false, skipped: true, reason: "Automatic delivery is already claimed; refresh the documentation queue if it needs attention." });
     }
 
     const { data: template, error: templateError } = await admin.from("transaction_document_templates")
@@ -187,6 +187,20 @@ serve(async (req: Request) => {
     const locations = items.map((i:any)=>i.location||i.address||i.estate_location).filter(Boolean);
     const propertyAddress = locations[0] || "";
     const quantities = items.reduce((sum:number,i:any)=>sum+Math.max(1,Number(i.quantity||1)),0) || 1;
+    const { data: allocationRows, error: allocationError } = await admin.from("client_allocations")
+      .select("id,plot_id,allocation_status")
+      .eq("order_id", orderId)
+      .eq("user_id", order.user_id)
+      .in("allocation_status", ["allocated", "possession_ready", "possessed"]);
+    if (allocationError) throw allocationError;
+    const verifiedAllocations = (allocationRows || []).filter((row: any) => String(row.plot_id || "").trim());
+    if (verifiedAllocations.length < quantities) {
+      const allocationReason = "Authoritative plot allocation records are incomplete. Confirm and record every plot allocation before the Contract of Sale can be generated or emailed.";
+      await admin.from("transaction_document_auto_send_claims").update({
+        status: "failed", last_error: allocationReason, updated_at: new Date().toISOString(),
+      }).eq("order_id", orderId);
+      return json({ success: false, skipped: true, reason: allocationReason });
+    }
     const sizes = items.map((i:any)=>i.size||i.plot_size||i.size_sqm).filter(Boolean);
     const plotSize = sizes.join(", ") || "As specified in the approved purchase/allocation record";
     const { data: profile } = await admin.from("profiles").select("first_name,last_name,address,current_residence,phone_number").eq("id",order.user_id).maybeSingle();

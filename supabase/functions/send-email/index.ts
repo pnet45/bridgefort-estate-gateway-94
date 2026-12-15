@@ -83,22 +83,23 @@ serve(async (req: Request) => {
     if (emailResponse.error) {
       throw new Error(emailResponse.error.message || "Email could not be sent");
     }
+    const providerMessageId = (emailResponse as any)?.data?.id ?? (emailResponse as any)?.id ?? null;
+    if (!providerMessageId) throw new Error("The email provider did not return a message ID; delivery cannot be confirmed.");
 
-    if (emailResponse.duplicate) {
-      return new Response(JSON.stringify({ success: true, duplicate: true, data: emailResponse }), {
+    const { error: sentInsertError } = await serviceClient.from("admin_emails").upsert({
+      sender_id: userData.user.id, from_email: targetMailbox, from_name: senderDisplayName,
+      to_email: toRecipients.join(", "),
+      subject: subject.trim(), body: plainText, html, folder: "sent", source: "resend", is_read: true,
+      account_email: targetMailbox, external_ref: providerMessageId,
+    }, { onConflict: "source,external_ref" });
+    if (sentInsertError) {
+      console.error("Email was accepted by Resend but mailbox history could not be saved:", sentInsertError);
+      return new Response(JSON.stringify({ success: true, saved: false, warning: "Email was accepted by the provider, but the Sent folder record could not be saved. Check the delivery monitor.", data: emailResponse }), {
         status: 200, headers: { "Content-Type": "application/json", ...corsHeaders }
       });
     }
 
-    const { error: sentInsertError } = await serviceClient.from("admin_emails").insert({
-      sender_id: userData.user.id, from_email: targetMailbox, from_name: senderDisplayName,
-      to_email: toRecipients.join(", "), cc_email: ccRecipients.join(", ") || null, bcc_email: bccRecipients.join(", ") || null,
-      subject: subject.trim(), body: plainText, html, folder: "sent", source: "resend", is_read: true,
-      external_ref: (emailResponse as any)?.data?.id || (emailResponse as any)?.id || null,
-    });
-    if (sentInsertError) console.error("Failed to record sent email:", sentInsertError);
-
-    return new Response(JSON.stringify({ success: true, data: emailResponse }), {
+    return new Response(JSON.stringify({ success: true, saved: true, duplicate: Boolean(emailResponse.duplicate), data: emailResponse }), {
       status: 200, headers: { "Content-Type": "application/json", ...corsHeaders }
     });
   } catch (error: any) {

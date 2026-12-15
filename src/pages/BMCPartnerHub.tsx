@@ -10,7 +10,7 @@ import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, Clock, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail } from 'lucide-react';
+import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail } from 'lucide-react';
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
@@ -224,7 +224,7 @@ export default function BMCPartnerHub() {
                 { href: '#bmc-referrals', label: 'Referral links', icon: Users },
                 { href: '#bmc-network', label: 'My network', icon: Network },
                 { href: '#bmc-commissions', label: 'Commissions', icon: Coins },
-                { href: '#legacy-bh-membership', label: 'Legacy BH-Realtors', icon: Clock },
+                { href: '#existing-bh-membership', label: 'Existing membership', icon: Users },
               ].map(({ href, label, icon: Icon }) => (
                 <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} title={menuCollapsed ? label : undefined} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                   <Icon className="h-4 w-4 shrink-0 text-[#b98719]" />
@@ -272,7 +272,7 @@ export default function BMCPartnerHub() {
             <div className="rounded-xl border border-border bg-muted/30 p-4">
               <p className="text-xs text-muted-foreground">BMC account reference</p>
               <p className="mt-1 font-mono text-lg font-semibold text-foreground">{'BMC-' + user.id.slice(0, 8).toUpperCase()}</p>
-              <p className="mt-1 text-xs text-muted-foreground">This is your account reference. Your single shareable BMC referral code works across all three businesses. Any existing BH-Realtors referral code remains valid for legacy referrals.</p>
+              <p className="mt-1 text-xs text-muted-foreground">This is your account reference. Your single shareable BMC referral code works across all three businesses. Any existing BH-Realtors referral code remains valid for referrals already using that code.</p>
             </div>
           </div>
         </section>
@@ -315,7 +315,7 @@ export default function BMCPartnerHub() {
                     <p className="mt-4 text-xs text-muted-foreground">Application recorded {new Date(application.requested_at).toLocaleDateString()}</p>
                     {application.application_status === 'pending_review' && <p className="mt-2 text-sm leading-5 text-muted-foreground">Your application is awaiting review. Referral attribution is active, but commission eligibility and division access remain on hold until approval.</p>}
                     {application.application_status === 'referral_only' && <p className="mt-2 text-sm leading-5 text-muted-foreground">Your central BMC referral code works for this business, so referrals can be recorded. Apply for this division when you are ready to request operational approval; commissions remain on hold until approval.</p>}
-                    {application.application_status === 'legacy_existing' && <p className="mt-2 text-sm leading-5 text-muted-foreground">Your previous BH-Realtors account has been retained. This legacy status does not change your existing membership or independently approve other divisions.</p>}
+                    {application.application_status === 'legacy_existing' && <p className="mt-2 text-sm leading-5 text-muted-foreground">Your previous BH-Realtors account has been retained. This existing membership status does not change your membership or independently approve other divisions.</p>}
                     {application.application_status === 'approved' && <p className="mt-2 flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" /> Division approval recorded.</p>}
                     {application.application_status === 'rejected' && <p className="mt-2 text-sm text-muted-foreground">Contact Bridgefort support if you need clarification about this decision.</p>}
                     {application.application_status === 'suspended' && <p className="mt-2 text-sm text-muted-foreground">Contact Bridgefort support for information about this restriction.</p>}
@@ -395,24 +395,27 @@ export default function BMCPartnerHub() {
 
           {applications.some((application) => application.division === 'homes' && application.application_status === 'legacy_existing') && profile?.is_pbo && referralCode && (
             <div className="mt-5 rounded-xl border border-dashed border-border p-4">
-              <p className="text-sm font-semibold text-foreground">Legacy BH-Realtors referral code</p>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">This is your separate historical BH-Realtors referral identity. It is not part of the new unified BMC code and remains valid for existing legacy referrals.</p>
+              <p className="text-sm font-semibold text-foreground">Existing BH-Realtors referral code</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">This is your separate historical BH-Realtors referral identity. It is not part of the new unified BMC code and remains valid for referrals already using that code.</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <code className="min-w-0 flex-1 break-all rounded-lg bg-muted/50 p-2 text-sm text-foreground">{referralCode}</code>
                 <Button type="button" size="sm" variant="outline" onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(`${window.location.origin}/bridgefort-realtors-login?ref=${encodeURIComponent(referralCode)}`);
-                    toast({ title: 'Legacy BH-Realtors link copied' });
+                    toast({ title: 'Existing BH-Realtors link copied' });
                   } catch {
-                    toast({ title: 'Unable to copy legacy link', description: 'Please copy it manually.', variant: 'destructive' });
+                    toast({ title: 'Unable to copy existing referral link', description: 'Please copy it manually.', variant: 'destructive' });
                   }
-                }}><Copy className="mr-2 h-4 w-4" /> Copy legacy link</Button>
+                }}><Copy className="mr-2 h-4 w-4" /> Copy existing referral link</Button>
               </div>
             </div>
           )}
         </section>
 
-        <BMCNetworkTree />
+        <section id="bmc-network" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-semibold text-foreground">BMC Network</h2><p className="mt-1 text-sm text-muted-foreground">View your network structure and return to the BMC overview at any time.</p></div><Link to="/bmc"><Button variant="outline">BMC Network Overview</Button></Link></div>
+          <BMCNetworkTree />
+        </section>
 
         <section id="bmc-commissions" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
@@ -496,22 +499,23 @@ export default function BMCPartnerHub() {
         )}
 
         {profile?.is_pbo && (
-          <section id="legacy-bh-membership" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <section id="existing-bh-membership" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="mb-4">
-              <h2 className="text-xl font-semibold text-foreground">Legacy BH-Realtors membership and network</h2>
-              <p className="mt-1 text-sm leading-6 text-muted-foreground">Your previous BH-Realtors membership, package, downline, sales, wallet, commission history and withdrawal workflow are retained and accessible here. These legacy records remain separate from BMC division applications and BMC commission eligibility.</p>
+              <h2 className="text-xl font-semibold text-foreground">BH-Realtors membership and sales history</h2>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">Your existing BH-Realtors membership, package, downline, sales, wallet, commission history and withdrawal workflow are retained here. These historical records remain separate from BMC division applications and BMC commission eligibility.</p>
             </div>
-            <details className="group rounded-xl border border-border">
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-estate-blue">Open legacy membership workspace</summary>
+            <div className="rounded-xl border border-border">
+              <div className="px-4 py-3 text-sm font-semibold text-estate-blue">Membership, sales, wallet and network workspace</div>
               <div className="border-t border-border p-2 sm:p-4">
                 <BHRealtors embedded />
               </div>
-            </details>
+            </div>
           </section>
         )}
 
         <section className="flex flex-wrap gap-3">
-          {profile?.is_pbo && <a href="#legacy-bh-membership" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">Legacy BH-Realtors membership</a>}
+          {profile?.is_pbo && <a href="#existing-bh-membership" className="inline-flex items-center rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted">Existing BH-Realtors membership</a>}
+          <Link to="/bmc"><Button variant="outline">BMC Network Overview</Button></Link>
           <Link to="/bmc-partner-agreement"><Button variant="outline">BMC Partner Agreement</Button></Link>
           <Link to="/bmc-privacy-notice"><Button variant="outline">BMC Privacy Notice</Button></Link>
         </section>
