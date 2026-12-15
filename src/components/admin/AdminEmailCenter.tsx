@@ -36,6 +36,7 @@ export default function AdminEmailCenter() {
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeInitial, setComposeInitial] = useState({ to: '', name: '', subject: '', body: '' });
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [fullViewEmail, setFullViewEmail] = useState(false);
   const [listWidth, setListWidth] = useState(430);
   const [isResizing, setIsResizing] = useState(false);
@@ -193,23 +194,64 @@ export default function AdminEmailCenter() {
   };
   const markRead = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) return; await supabase.from('admin_emails').update({ is_read: !email.is_read }).eq('id', email.id); fetchAllAdminEmails(); };
   const handleSelectEmail = (email: UnifiedEmail) => { setSelectedEmailId(email.id); if (!email.is_read && !email.id.startsWith('cm-') && !email.id.startsWith('log-')) supabase.from('admin_emails').update({ is_read: true }).eq('id', email.id).then(fetchAllAdminEmails); };
-  const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string) => {
+  const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string, provider: EmailAccount = activeAccount, googleAccountEmail?: string) => {
     if (!to || !subj || !body) { toast.error('Fill in all required fields'); return { success: false, error: 'Missing fields' }; }
     if (!activeMailbox) { toast.error('No mailbox selected'); return { success: false, error: 'No mailbox selected' }; }
     let result: { success: boolean; error?: string; warning?: string };
-    if (activeAccount === 'gmail') {
-      const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, to, subject: subj, html: body, cc, bcc } });
+    if (provider === 'gmail') {
+      const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, googleAccountEmail, to, subject: subj, html: body, cc, bcc } });
       result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning || (data?.saved === false ? 'The Sent folder record could not be saved.' : undefined) };
     } else {
       result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc, 'resend');
     }
-    if (result.success) { toast.success(result.warning ? `Email sent, but mailbox history needs attention: ${result.warning}` : 'Email sent'); fetchAllAdminEmails(); } else toast.error(result.error || 'Failed to send');
+    if (result.success && activeDraftId) {
+      const { data: draftRecord, error: draftError } = await supabase.from('admin_emails')
+        .update({ folder: 'trash', trashed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('id', activeDraftId).select('id').maybeSingle();
+      if (draftError || !draftRecord?.id) {
+        result.warning = [result.warning, 'The email was sent, but its saved draft could not be moved to Trash.'].filter(Boolean).join(' ');
+      }
+      setActiveDraftId(null);
+    }
+    if (result.success) { toast.success(result.warning ? `Email sent, but mailbox history needs attention: ${result.warning}` : 'Email sent'); fetchAllAdminEmails(); }
+    else toast.error(result.error || 'Failed to send');
     return result;
   };
-  const handleSaveDraft = async (to: string, name: string, subj: string, body: string) => { const { error } = await supabase.from('admin_emails').insert({ from_email: activeMailbox || 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: to || 'draft', to_name: name || null, subject: subj || '(No Subject)', body: body || '', folder: 'drafts', is_read: true, source: 'draft' }); if (error) toast.error(error.message); else { toast.success('Draft saved'); fetchAllAdminEmails(); } };
+  const handleSaveDraft = async (to: string, name: string, subj: string, body: string) => {
+    const now = new Date().toISOString();
+    const draftPayload = {
+      from_email: activeMailbox || 'noreply@bridgeforthomes.com',
+      from_name: 'Bridgefort Homes Development Ltd',
+      to_email: to || 'draft', to_name: name || null,
+      subject: subj || '(No Subject)', body: body || '', folder: 'drafts',
+      is_read: true, source: 'draft', account_email: activeMailbox || null,
+      updated_at: now,
+    };
+    if (activeDraftId) {
+      const { data, error } = await supabase.from('admin_emails').update(draftPayload)
+        .eq('id', activeDraftId).select('id').maybeSingle();
+      if (error || !data?.id) return { success: false, error: error?.message || 'The existing draft could not be updated.' };
+    } else {
+      const { data, error } = await supabase.from('admin_emails').insert({ ...draftPayload, sender_id: user?.id || null })
+        .select('id').maybeSingle();
+      if (error || !data?.id) return { success: false, error: error?.message || 'The draft could not be saved.' };
+      setActiveDraftId(data.id);
+    }
+    fetchAllAdminEmails();
+    return { success: true };
+  };
+  const handleDiscardDraft = async () => {
+    if (!activeDraftId) return;
+    const { data, error } = await supabase.from('admin_emails')
+      .update({ folder: 'trash', trashed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', activeDraftId).select('id').maybeSingle();
+    if (error || !data?.id) throw new Error(error?.message || 'The saved draft could not be moved to Trash.');
+    setActiveDraftId(null);
+    fetchAllAdminEmails();
+  };
   const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body, activeMailbox || undefined, activeAccount); if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
   const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
-  const handleOpenDraft = (email: UnifiedEmail) => { setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
+  const handleOpenDraft = (email: UnifiedEmail) => { setActiveDraftId(email.id); setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
   const isToolView = ['contacts','templates','bulk','automations','monitoring','accountability'].includes(activeFolder);
   if (showEmailLogin || !activeMailbox) return <div className="email-center-shell min-h-[calc(100vh-8rem)] rounded-[28px] overflow-hidden border border-slate-200/80 bg-slate-900 shadow-2xl"><div className="h-full p-4 md:p-6"><EmailLoginScreen mailboxes={availableMailboxes} loading={mailboxesLoading} activeMailbox={activeMailbox} connectingEmail={connectingEmail} disconnectingEmail={disconnectingEmail} onSelect={selectMailbox} onConnectGmail={connectGmail} onDisconnectGmail={disconnectGmail} /></div></div>;
@@ -225,5 +267,5 @@ export default function AdminEmailCenter() {
     {activeFolder==='bulk'&&<ScrollArea className="min-w-0 flex-1 bg-slate-50 p-5"><AdminBulkEmail/></ScrollArea>}
     {activeFolder==='automations'&&<ScrollArea className="min-w-0 flex-1 bg-slate-50 p-5"><AdminClientEngagementAutomations/></ScrollArea>}{activeFolder==='monitoring'&&<AdminEmailDeliveryMonitor mailboxEmail={activeMailbox || undefined} />}{activeFolder==='accountability'&&isGlobalAdmin&&<AdminEmailAccountability/>}
     {!isToolView&&<section className={`${selectedEmailId?'flex':'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white ${fullViewEmail ? 'w-full max-w-full' : ''}`}>{selectedEmail?<><div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-2.5 md:px-6"><div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100"><Send className="h-3.5 w-3.5"/></span><span className="text-xs text-slate-500">Conversation</span><span className="text-xs text-slate-300">•</span><span className="truncate text-xs font-medium">{activeMailbox}</span></div><div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>toggleStar(selectedEmail)}><Star className={`h-4 w-4 ${selectedEmail.is_starred?'fill-current text-amber-500':'text-slate-400'}`}/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'archive')}><Archive className="h-4 w-4 text-slate-400"/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'trash')}><Trash2 className="h-4 w-4 text-slate-400"/></Button></div></div><EmailReadingPane email={selectedEmail} threadEmails={threadEmails} onBack={()=>{setSelectedEmailId(null);setFullViewEmail(false);}} onReply={handleReply} onForward={handleForward} onStar={toggleStar} onArchive={e=>moveToFolder(e,'archive')} onDelete={e=>moveToFolder(e,'trash')} onMarkRead={markRead} sending={sending} isFullView={fullViewEmail} onToggleFullView={()=>setFullViewEmail(v=>!v)}/></>:<div className="hidden h-full flex-col items-center justify-center bg-slate-50 px-8 text-center md:flex"><div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-white shadow-sm ring-1 ring-slate-200"><Sparkles className="h-7 w-7 text-slate-500"/></div><h2 className="text-lg font-semibold">Your inbox, organized</h2><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">Select a conversation to read, reply, forward, archive or connect it to your client workflow.</p><Button className="mt-5 rounded-xl bg-slate-900 text-white" onClick={()=>{setComposeInitial({to:'',name:'',subject:'',body:''});setComposeOpen(true);}}><Plus className="mr-2 h-4 w-4"/>Compose a message</Button></div>}</section>}
-    </div><footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 py-2 text-[10px] text-slate-400 md:flex"><span className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 text-emerald-500"/>Mailbox access is permission-controlled</span><span className="flex items-center gap-1.5"><Clock3 className="h-3 w-3"/>{activeAccount==='gmail'?(syncingGmail?'Syncing Gmail…':'Gmail sync ready'):'Connected mail ready'}</span></footer></div><Button type="button" onClick={() => { setComposeInitial({to:'',name:'',subject:'',body:''}); setComposeOpen(true); }} className="fixed bottom-5 right-5 z-[90] h-12 rounded-full bg-[#5b2a86] px-5 text-white shadow-2xl ring-2 ring-white/70 hover:bg-[#472069] focus-visible:ring-4 focus-visible:ring-[#b98719]"><Plus className="mr-2 h-5 w-5" />Compose</Button><ComposeDialog open={composeOpen} onOpenChange={setComposeOpen} onSend={handleComposeSend} onSaveDraft={handleSaveDraft} onDiscard={()=>{}} sending={sending} initialTo={composeInitial.to} initialName={composeInitial.name} initialSubject={composeInitial.subject} initialBody={composeInitial.body}/></div>;
+    </div><footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 py-2 text-[10px] text-slate-400 md:flex"><span className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 text-emerald-500"/>Mailbox access is permission-controlled</span><span className="flex items-center gap-1.5"><Clock3 className="h-3 w-3"/>{activeAccount==='gmail'?(syncingGmail?'Syncing Gmail…':'Gmail sync ready'):'Connected mail ready'}</span></footer></div><Button type="button" onClick={() => { setActiveDraftId(null); setComposeInitial({to:'',name:'',subject:'',body:''}); setComposeOpen(true); }} className="fixed bottom-5 right-5 z-[90] h-12 rounded-full bg-[#5b2a86] px-5 text-white shadow-2xl ring-2 ring-white/70 hover:bg-[#472069] focus-visible:ring-4 focus-visible:ring-[#b98719]"><Plus className="mr-2 h-5 w-5" />Compose</Button><ComposeDialog open={composeOpen} onOpenChange={(open) => { setComposeOpen(open); if (!open) setActiveDraftId(null); }} onSend={handleComposeSend} onSaveDraft={handleSaveDraft} onDiscard={handleDiscardDraft} sending={sending} mailboxProvider={activeAccount} initialTo={composeInitial.to} initialName={composeInitial.name} initialSubject={composeInitial.subject} initialBody={composeInitial.body}/></div>;
 }
