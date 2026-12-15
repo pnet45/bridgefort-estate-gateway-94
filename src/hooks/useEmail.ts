@@ -88,9 +88,8 @@ export function useEmail() {
           bcc,
         });
         if (result.success) {
-          await emailService.logEmail(to, recipientName || null, subject, body, user?.id);
           await fetchSentEmails();
-          return { success: true };
+          return result;
         }
         return { success: false, error: result.error };
       } catch (error: any) {
@@ -105,12 +104,17 @@ export function useEmail() {
       setSending(true);
       try {
         const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto"><div style="padding:30px;background:#fff"><p>Dear ${message.name},</p><div>${replyBody}</div><hr style="margin:20px 0;border:none;border-top:1px solid #eee"><p style="color:#666;font-size:12px">This is a reply to your message: "${message.subject}"</p></div></div>`;
-        const { error: emailError } = await supabase.functions.invoke('send-email', {
+        const { data, error: emailError } = await supabase.functions.invoke('send-email', {
           body: { to: message.email, subject: replySubject, html, fromMailbox },
         });
         if (emailError) throw emailError;
-        await emailService.markAsResponded(message.id, user?.id);
-        await emailService.logEmail(message.email, message.name, replySubject, replyBody, user?.id);
+        if (!data?.success) throw new Error(data?.error || 'The email service did not confirm that the reply was sent.');
+        try {
+          await emailService.markAsResponded(message.id, user?.id);
+        } catch (markError: any) {
+          await fetchInboxMessages();
+          return { success: true, warning: `Reply sent, but the contact record could not be marked as responded: ${markError?.message || 'Unknown database error'}` };
+        }
         await fetchInboxMessages();
         return { success: true };
       } catch (error: any) {
