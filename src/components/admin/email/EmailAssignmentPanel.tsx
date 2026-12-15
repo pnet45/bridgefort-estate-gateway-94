@@ -35,13 +35,13 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   const [status, setStatus] = useState<(typeof statuses)[number]>('Open');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const canManage = hasPermission('admin:manage_mailboxes') || hasPermission('admin:assign_email');
+  const canManage = hasPermission('admin:manage_mailboxes') || hasPermission('admin:assign_email') || hasPermission('admin:all');
 
   const load = useCallback(async () => {
     setLoading(true);
     const [assignmentResult, directoryResult] = await Promise.all([
-      supabase.rpc('get_email_message_assignments', { _mailbox_email: mailboxEmail }),
-      canManage ? supabase.rpc('get_email_assignment_staff', { _mailbox_email: mailboxEmail, _provider: provider }) : Promise.resolve({ data: [], error: null })
+      (supabase.rpc as any)('get_email_message_assignments', { _mailbox_email: mailboxEmail }),
+      canManage ? (supabase.rpc as any)('get_email_assignment_staff', { _mailbox_email: mailboxEmail, _provider: provider }) : Promise.resolve({ data: [], error: null })
     ]);
     if (assignmentResult.error) toast.error(assignmentResult.error.message);
     const found = (assignmentResult.data || []).find((item: Assignment) =>
@@ -51,7 +51,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
     setStatus(found?.status || 'Open');
     setDirectory((directoryResult.data || []) as Staff[]);
     if (found?.id) {
-      const { data, error } = await supabase.rpc('get_email_message_assignment_history', { _assignment_id: found.id });
+      const { data, error } = await (supabase.rpc as any)('get_email_message_assignment_history', { _assignment_id: found.id });
       if (!error) setHistory((data || []) as HistoryEntry[]);
       else setHistory([]);
     } else setHistory([]);
@@ -63,7 +63,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   const saveAssignment = async () => {
     if (!canManage) return;
     setSaving(true);
-    const { data, error } = await supabase.rpc('set_email_message_assignment', {
+    const { data, error } = await (supabase.rpc as any)('set_email_message_assignment', {
       _mailbox_email: mailboxEmail, _provider: provider, _message_source: messageSource,
       _message_id: messageId, _assignee: selectedAssignee || null, _status: status
     });
@@ -78,7 +78,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   const changeStatus = async (nextStatus: string) => {
     if (!assignment?.id || !statuses.includes(nextStatus as any)) return;
     setSaving(true);
-    const { error } = await supabase.rpc('update_email_message_assignment_status', {
+    const { error } = await (supabase.rpc as any)('update_email_message_assignment_status', {
       _assignment_id: assignment.id, _status: nextStatus
     });
     setSaving(false);
