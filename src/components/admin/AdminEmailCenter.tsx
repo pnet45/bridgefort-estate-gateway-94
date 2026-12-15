@@ -148,10 +148,10 @@ export default function AdminEmailCenter() {
         else if (folder === 'inbox' && email.folder === 'trash') action = 'untrash-message';
         else if (folder === 'spam' && email.folder !== 'spam') {
           action = 'modify-message';
-          gmailPayload = { ...gmailPayload, addLabelIds: ['SPAM'], removeLabelIds: ['INBOX'] };
+          gmailPayload = { ...gmailPayload, addLabelIds: ['SPAM'], removeLabelIds: email.folder === 'trash' ? ['INBOX', 'TRASH'] : ['INBOX'] };
         } else if (folder === 'archive' && email.folder !== 'archive') {
           action = 'modify-message';
-          gmailPayload = { ...gmailPayload, removeLabelIds: email.folder === 'spam' ? ['SPAM'] : ['INBOX'] };
+          gmailPayload = { ...gmailPayload, removeLabelIds: email.folder === 'spam' ? ['SPAM'] : email.folder === 'trash' ? ['TRASH', 'INBOX'] : ['INBOX'] };
         } else if (folder === 'inbox' && ['archive', 'spam'].includes(email.folder)) {
           action = 'modify-message';
           gmailPayload = { ...gmailPayload, addLabelIds: ['INBOX'], removeLabelIds: ['SPAM', 'TRASH'] };
