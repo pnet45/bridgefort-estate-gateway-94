@@ -13,15 +13,15 @@ interface EmailTemplate { id: string; name: string; subject: string; body: strin
 interface GmailConnection { id: string; google_account_email: string; is_active: boolean; updated_at?: string; }
 interface ComposeDialogProps {
   open: boolean; onOpenChange: (open: boolean) => void;
-  onSend: (to: string, name: string, subject: string, body: string, cc?: string, bcc?: string) => Promise<{ success: boolean; error?: string }>;
-  onSaveDraft: (to: string, name: string, subject: string, body: string) => void;
-  onDiscard: () => void; sending: boolean; initialTo?: string; initialName?: string; initialSubject?: string; initialBody?: string;
+  onSend: (to: string, name: string, subject: string, body: string, cc?: string, bcc?: string, provider?: SendRoute, googleAccountEmail?: string) => Promise<{ success: boolean; error?: string; warning?: string }>;
+  onSaveDraft: (to: string, name: string, subject: string, body: string) => Promise<{ success: boolean; error?: string }> | void;
+  onDiscard: () => Promise<void> | void; sending: boolean; mailboxProvider: SendRoute; initialTo?: string; initialName?: string; initialSubject?: string; initialBody?: string;
 }
 
 type SendRoute = 'resend' | 'gmail';
 const ACTIVE_MAILBOX_KEY = 'admin_email_active_mailbox';
 
-const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSend: _onSend, onSaveDraft, onDiscard, sending, initialTo = '', initialName = '', initialSubject = '', initialBody = '' }) => {
+const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSend, onSaveDraft, onDiscard, sending, mailboxProvider, initialTo = '', initialName = '', initialSubject = '', initialBody = '' }) => {
   const [to, setTo] = useState(initialTo), [name, setName] = useState(initialName), [subject, setSubject] = useState(initialSubject), [body, setBody] = useState(initialBody);
   const [cc, setCc] = useState(''), [bcc, setBcc] = useState(''), [showCcBcc, setShowCcBcc] = useState(false), [fullscreen, setFullscreen] = useState(false);
   const [templates, setTemplates] = useState<EmailTemplate[]>([]), [loadingTemplates, setLoadingTemplates] = useState(false), [draftSaving, setDraftSaving] = useState(false), [draftSaved, setDraftSaved] = useState(false);
@@ -37,10 +37,10 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
 
   useEffect(() => {
     if (!open) return;
-    setTo(initialTo); setName(initialName); setSubject(initialSubject); setBody(initialBody); setCc(''); setBcc(''); setShowCcBcc(false); setFullscreen(false); setDraftSaved(false); setSendRoute('resend'); setSelectedGmailAccount('');
+    setTo(initialTo); setName(initialName); setSubject(initialSubject); setBody(initialBody); setCc(''); setBcc(''); setShowCcBcc(false); setFullscreen(false); setDraftSaved(false); setSendRoute(mailboxProvider); setSelectedGmailAccount('');
     lastSavedSignature.current = `${initialTo}\n${initialName}\n${initialSubject}\n${initialBody}`;
-    fetchTemplates(); fetchGmailConnections();
-  }, [open, initialTo, initialName, initialSubject, initialBody]);
+    fetchTemplates(); if (mailboxProvider === 'gmail') fetchGmailConnections();
+  }, [open, initialTo, initialName, initialSubject, initialBody, mailboxProvider]);
 
   useEffect(() => () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current); }, []);
 
@@ -51,7 +51,8 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
     autosaveTimer.current = setTimeout(async () => {
       if (signature === lastSavedSignature.current) return;
       setDraftSaving(true);
-      try { await Promise.resolve(onSaveDraft(to, name, subject, body)); lastSavedSignature.current = signature; setDraftSaved(true); }
+      try { const result = await Promise.resolve(onSaveDraft(to, name, subject, body)); if (result && !result.success) throw new Error(result.error || 'Draft could not be saved.'); lastSavedSignature.current = signature; setDraftSaved(true); }
+      catch (error: any) { setDraftSaved(false); toast.error(error?.message || 'Draft could not be saved.'); }
       finally { setDraftSaving(false); }
     }, 5000);
     return () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current); };
@@ -84,20 +85,31 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
     if (sendRoute === 'gmail' && !selectedGmailAccount) { toast.error('Select a connected Gmail account first.'); return; }
     setLocalSending(true);
     try {
-      const invokeBody = sendRoute === 'gmail'
-        ? { action: 'send-message', mailboxEmail: activeMailbox, googleAccountEmail: selectedGmailAccount, to: to.trim(), subject: subject.trim(), html: body, cc: cc.trim() || undefined, bcc: bcc.trim() || undefined }
-        : { to: to.trim(), subject: subject.trim(), html: body, text: body.replace(/<[^>]*>/g, ''), fromMailbox: activeMailbox, cc: cc.trim() || undefined, bcc: bcc.trim() || undefined };
-      const { data, error } = await supabase.functions.invoke(sendRoute === 'gmail' ? 'gmail-sync' : 'send-email', { body: invokeBody });
-      if (error) throw new Error(error.message || 'Email service request failed');
-      if (!data?.success) throw new Error(data?.error || 'Email could not be sent');
-      toast.success(sendRoute === 'gmail' ? `Sent with Gmail · ${selectedGmailAccount}` : `Sent with Resend · ${activeMailbox}`);
+      const result = await onSend(to.trim(), name, subject.trim(), body, cc.trim() || undefined, bcc.trim() || undefined, sendRoute, sendRoute === 'gmail' ? selectedGmailAccount : undefined);
+      if (!result.success) throw new Error(result.error || 'Email could not be sent.');
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       onOpenChange(false);
     } catch (error: any) { toast.error(error?.message || 'Failed to send email'); }
     finally { setLocalSending(false); }
   };
 
-  const handleSaveDraft = () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current); onSaveDraft(to, name, subject, body); lastSavedSignature.current = signature; setDraftSaved(true); };
+  const handleSaveDraft = async () => {
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    setDraftSaving(true);
+    try {
+      const result = await Promise.resolve(onSaveDraft(to, name, subject, body));
+      if (result && !result.success) throw new Error(result.error || 'Draft could not be saved.');
+      lastSavedSignature.current = signature;
+      setDraftSaved(true);
+    } catch (error: any) { setDraftSaved(false); toast.error(error?.message || 'Draft could not be saved.'); }
+    finally { setDraftSaving(false); }
+  };
+
+  const handleDiscard = async () => {
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    try { await void handleDiscard(); }
+    catch (error: any) { toast.error(error?.message || 'Draft could not be discarded.'); }
+  };
   const recipientInputClass = 'border-0 shadow-none focus-visible:ring-0 h-9 min-w-0 flex-1';
   const isSending = sending || localSending;
   const gmailUnavailable = !loadingGmailConnections && gmailConnections.length === 0;
@@ -113,8 +125,8 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
           <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2.5 shadow-sm">
             <div className="mb-2 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold text-slate-800">Send using</p><p className="text-[10px] text-slate-500">Choose how this message should leave the company.</p></div><span className="text-[10px] font-medium text-slate-400">{sendRoute === 'gmail' ? 'Google Gmail' : 'Resend'}</span></div>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setSendRoute('resend')} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${sendRoute === 'resend' ? 'border-slate-900 bg-slate-900 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Cloud className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Resend</span><span className={`block text-[10px] ${sendRoute === 'resend' ? 'text-slate-300' : 'text-slate-500'}`}>{activeMailbox || 'Company mailbox'}</span></span></button>
-              <button type="button" onClick={() => !gmailUnavailable && setSendRoute('gmail')} disabled={gmailUnavailable} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${sendRoute === 'gmail' ? 'border-emerald-700 bg-emerald-700 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Mail className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Gmail</span><span className={`block text-[10px] ${sendRoute === 'gmail' ? 'text-emerald-100' : 'text-slate-500'}`}>{loadingGmailConnections ? 'Checking connections…' : gmailUnavailable ? 'No connected account' : `${gmailConnections.length} connected account${gmailConnections.length === 1 ? '' : 's'}`}</span></span></button>
+              <button type="button" onClick={() => setSendRoute('resend')} disabled={mailboxProvider !== 'resend'} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition ${sendRoute === 'resend' ? 'border-slate-900 bg-slate-900 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Cloud className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Resend</span><span className={`block text-[10px] ${sendRoute === 'resend' ? 'text-slate-300' : 'text-slate-500'}`}>{activeMailbox || 'Company mailbox'}</span></span></button>
+              <button type="button" onClick={() => !gmailUnavailable && setSendRoute('gmail')} disabled={mailboxProvider !== 'gmail' || gmailUnavailable} className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${sendRoute === 'gmail' ? 'border-emerald-700 bg-emerald-700 text-white shadow' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}`}><Mail className="h-4 w-4"/><span><span className="block text-xs font-semibold">Send with Gmail</span><span className={`block text-[10px] ${sendRoute === 'gmail' ? 'text-emerald-100' : 'text-slate-500'}`}>{loadingGmailConnections ? 'Checking connections…' : gmailUnavailable ? 'No connected account' : `${gmailConnections.length} connected account${gmailConnections.length === 1 ? '' : 's'}`}</span></span></button>
             </div>
             {sendRoute === 'gmail' && <div className="mt-2"><Label className="mb-1 block text-[11px] text-slate-500">Connected Gmail account</Label><Select value={selectedGmailAccount} onValueChange={setSelectedGmailAccount}><SelectTrigger className="h-9 rounded-xl bg-white text-xs"><SelectValue placeholder="Select connected Google account" /></SelectTrigger><SelectContent>{gmailConnections.map(c => <SelectItem key={c.id} value={c.google_account_email}>{c.google_account_email}</SelectItem>)}</SelectContent></Select></div>}
           </div>
