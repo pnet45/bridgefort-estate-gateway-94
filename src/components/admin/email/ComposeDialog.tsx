@@ -87,6 +87,7 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
     try {
       const result = await onSend(to.trim(), name, subject.trim(), body, cc.trim() || undefined, bcc.trim() || undefined, sendRoute, sendRoute === 'gmail' ? selectedGmailAccount : undefined);
       if (!result.success) throw new Error(result.error || 'Email could not be sent.');
+      if (result.warning) toast.warning('Email sent, but needs attention: ' + result.warning); else toast.success('Email sent.');
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
       onOpenChange(false);
     } catch (error: any) { toast.error(error?.message || 'Failed to send email'); }
