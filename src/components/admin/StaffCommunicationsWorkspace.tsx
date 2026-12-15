@@ -1159,7 +1159,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       <Button variant="ghost" size="icon" className={`h-8 w-8 ${unverifiedDevices.length ? 'text-amber-300' : 'text-emerald-300'}`} onClick={() => setShowDeviceVerification(true)} title="Verify device safety codes"><ShieldCheck className="h-4 w-4" /></Button>
 
                       {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
-                      <div id="staff-chat-call-controls" className="flex shrink-0 items-center gap-0.5 rounded-xl border border-slate-800 bg-slate-900/80 px-1" />
+                      {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
                       <div className="relative w-full sm:w-36"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-9 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
                     </div>
 
@@ -1391,8 +1391,6 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           <div className="flex justify-end"><Button type="button" variant="outline" onClick={() => setShowForwardDialog(false)}>Cancel</Button></div>
         </DialogContent>
       </Dialog>
-
-      {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
 
       <Dialog open={!!attachmentPreview} onOpenChange={open => { if (!open) closeAttachmentPreview(); }}>
         <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel flex h-[90dvh] w-[96vw] max-w-5xl flex-col p-3`}>
