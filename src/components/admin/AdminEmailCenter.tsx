@@ -170,18 +170,18 @@ export default function AdminEmailCenter() {
   const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string) => {
     if (!to || !subj || !body) { toast.error('Fill in all required fields'); return { success: false, error: 'Missing fields' }; }
     if (!activeMailbox) { toast.error('No mailbox selected'); return { success: false, error: 'No mailbox selected' }; }
-    let result: { success: boolean; error?: string };
+    let result: { success: boolean; error?: string; warning?: string };
     if (activeAccount === 'gmail') {
       const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, to, subject: subj, html: body, cc, bcc } });
-      result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning };
+      result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning || (data?.saved === false ? 'The Sent folder record could not be saved.' : undefined) };
     } else {
-      result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc);
+      result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc, 'resend');
     }
     if (result.success) { toast.success(result.warning ? `Email sent, but mailbox history needs attention: ${result.warning}` : 'Email sent'); fetchAllAdminEmails(); } else toast.error(result.error || 'Failed to send');
     return result;
   };
   const handleSaveDraft = async (to: string, name: string, subj: string, body: string) => { const { error } = await supabase.from('admin_emails').insert({ from_email: activeMailbox || 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: to || 'draft', to_name: name || null, subject: subj || '(No Subject)', body: body || '', folder: 'drafts', is_read: true, source: 'draft' }); if (error) toast.error(error.message); else { toast.success('Draft saved'); fetchAllAdminEmails(); } };
-  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body, activeAccount === 'resend' ? activeMailbox || undefined : undefined); if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
+  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body, activeMailbox || undefined, activeAccount); if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
   const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
   const handleOpenDraft = (email: UnifiedEmail) => { setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
