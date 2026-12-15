@@ -235,7 +235,6 @@ Deno.serve(async (req) => {
               to: body.to,
               cc: body.cc || null,
               bcc: body.bcc || null,
-              thread_id: data.threadId || null,
             },
             payload: {},
           })
@@ -256,6 +255,10 @@ Deno.serve(async (req) => {
             sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_provider_event_type: "gmail.sent",
+            metadata: {
+              sender_id: ud.user.id, mailbox: mailboxEmail, google_account_email: googleAccountEmail,
+              to: body.to, cc: body.cc || null, bcc: body.bcc || null, thread_id: data.threadId || null,
+            },
           }).eq("id", gmailDeliveryEventId);
           if (eventUpdateError) persistenceWarning = `Gmail accepted the message, but delivery tracking could not be updated: ${eventUpdateError.message}`;
           gmailDeliveryEventId = null;
