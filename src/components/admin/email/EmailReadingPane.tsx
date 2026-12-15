@@ -99,6 +99,8 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
       const safeFromEmail = escapeHtml(email.from_email);
       const safeToName = escapeHtml(email.to_name || email.to_email);
       const safeDate = escapeHtml(format(new Date(email.created_at), 'PPpp'));
+      const safeCc = escapeHtml(email.cc_email || '');
+      const safeBcc = escapeHtml(email.bcc_email || '');
       const safeBody = email.html
         ? sanitizeHtml(email.html)
         : `<pre>${escapeHtml(email.body || '')}</pre>`;
@@ -107,6 +109,8 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
         <h2>${safeSubject}</h2>
         <p><strong>From:</strong> ${safeFromName} &lt;${safeFromEmail}&gt;</p>
         <p><strong>To:</strong> ${safeToName}</p>
+        ${safeCc ? "<p><strong>Cc:</strong> " + safeCc + "</p>" : ""}
+        ${safeBcc ? "<p><strong>Bcc:</strong> " + safeBcc + "</p>" : ""}
         <p><strong>Date:</strong> ${safeDate}</p>
         <hr/>
         ${safeBody}
@@ -263,6 +267,8 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
                   </div>
                   <div className="text-sm text-muted-foreground flex items-center gap-1 flex-wrap">
                     <span>to {e.to_name || e.to_email}</span>
+                    {e.cc_email ? <span className="ml-2">Cc: {e.cc_email}</span> : null}
+                    {e.bcc_email ? <span className="ml-2">Bcc: {e.bcc_email}</span> : null}
                     <span className="mx-1">·</span>
                     <Clock className="h-3 w-3" />
                     <span>{format(new Date(e.created_at), 'MMM d, yyyy h:mm a')}</span>
