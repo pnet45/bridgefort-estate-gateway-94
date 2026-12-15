@@ -143,7 +143,7 @@ export default function AdminEmailCenter() {
       }
       if (email.source === 'gmail' && activeMailbox && email._original?.external_ref) {
         let action: string | null = null;
-        let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref };
+        let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref, targetFolder: folder };
         if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message';
         else if (folder === 'inbox' && email.folder === 'trash') action = 'untrash-message';
         else if (folder === 'spam' && email.folder !== 'spam') {
