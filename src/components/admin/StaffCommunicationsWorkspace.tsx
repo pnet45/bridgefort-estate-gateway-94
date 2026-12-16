@@ -1065,7 +1065,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
   return (
     <>
       <Card className={`staff-chat-theme admin-theme admin-skeuo-panel admin-theme-${adminTheme}`}>
-        <CardHeader className="border-b border-slate-700 py-3">
+        <CardHeader className="border-b border-current/10 py-3">
           <CardTitle className="flex items-center justify-between gap-3 text-white text-base">
             <span className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /> Staff Communications</span>
             <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15">Private workspace</Badge>
@@ -1093,8 +1093,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
       </Card>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel fixed inset-0 left-0 top-0 flex h-[100dvh] w-[100dvw] max-h-[100dvh] max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:left-1/2 sm:top-1/2 sm:h-[min(92dvh,900px)] sm:w-[min(98vw,1440px)] sm:max-h-[92dvh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl`}>
-          <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-slate-800 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel fixed left-1/2 top-1/2 flex h-[92dvh] w-[min(96vw,1440px)] max-h-[92dvh] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_28px_90px_rgba(0,0,0,.42)]`}>
+          <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-current/10 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
                 <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
@@ -1103,7 +1103,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-slate-700 bg-slate-900 text-slate-200"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
+              <Button variant="outline" size="sm" onClick={() => void initialize()} disabled={loading} className="border-border bg-background text-foreground"><RefreshCw className={`mr-2 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh</Button>
             </div>
           </DialogHeader>
 
