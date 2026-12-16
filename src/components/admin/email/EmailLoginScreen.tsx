@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Mail, Plug, Loader2, LogOut, CheckCircle2, ArrowRight, ShieldCheck, ChevronDown } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 
 export interface AvailableMailbox {
   mailbox_email: string;
@@ -24,20 +22,6 @@ interface EmailLoginScreenProps {
 }
 
 export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, accountEmail, connectingEmail, disconnectingEmail, onSelect, onConnectGmail, onDisconnectGmail }: EmailLoginScreenProps) {
-  const [localConnecting, setLocalConnecting] = useState<string | null>(null);
-
-  const connectSelectedMailbox = async (mailboxEmail: string) => {
-    setLocalConnecting(mailboxEmail);
-    try {
-      const { data, error } = await supabase.functions.invoke('gmail-oauth-start', { body: { mailboxEmail } });
-      if (error || !data?.url) throw new Error(error?.message || 'Could not start Gmail connection');
-      window.location.href = data.url;
-    } catch (error: any) {
-      toast.error(error?.message || 'Could not start Gmail connection');
-      setLocalConnecting(null);
-    }
-  };
-
   const [showGmailMailboxes, setShowGmailMailboxes] = useState(false);
   const mailboxRows = useMemo(() => loading ? [] : mailboxes.filter(mailbox => showGmailMailboxes || mailbox.mailbox_provider !== 'gmail'), [loading, mailboxes, showGmailMailboxes]);
   const accountMailboxAssigned = mailboxes.some(mailbox => accountEmail && mailbox.mailbox_email.toLowerCase() === accountEmail.toLowerCase());
@@ -48,13 +32,13 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, ac
   const renderMailbox = (mb: AvailableMailbox) => {
     const isGmail = mb.mailbox_provider === 'gmail';
     const needsConnect = isGmail && !mb.is_connected;
-    const isConnecting = connectingEmail === mb.mailbox_email || localConnecting === mb.mailbox_email;
+    const isConnecting = connectingEmail === mb.mailbox_email;
     const isDisconnecting = disconnectingEmail === mb.mailbox_email;
     const isActive = activeMailbox === mb.mailbox_email;
     return <div key={`${mb.mailbox_provider}-${mb.mailbox_email}`} className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm backdrop-blur-xl transition-all ${isActive ? 'border-primary/30 bg-primary/5 shadow-primary/10' : 'border-slate-200/70 bg-white/70 hover:-translate-y-0.5 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'}`}>
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white/80 text-primary shadow-sm dark:border-white/10 dark:bg-white/10"><Mail className="h-5 w-5" /></div>
       <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{mb.mailbox_email}</p><div className="mt-1 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="rounded-full text-[10px] capitalize">{mb.mailbox_provider}</Badge>{isGmail && <span className={`flex items-center gap-1 text-[11px] ${mb.is_connected ? 'text-emerald-600 dark:text-emerald-300' : 'text-muted-foreground'}`}>{mb.is_connected ? <CheckCircle2 className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}{mb.is_connected ? 'Google connected' : 'Google account required'}</span>}</div></div>
-      <div className="flex shrink-0 items-center gap-1.5">{needsConnect ? <Button size="sm" onClick={() => connectSelectedMailbox(mb.mailbox_email)} disabled={isConnecting} className="gap-1.5 rounded-full">{isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}Connect</Button> : <><Button size="sm" variant={isActive ? 'secondary' : 'default'} onClick={() => onSelect(mb.mailbox_email)} className="gap-1.5 rounded-full">{isActive ? 'Current' : 'Open'}{!isActive && <ArrowRight className="h-3.5 w-3.5" />}</Button>{isGmail && <Button size="sm" variant="ghost" onClick={() => onDisconnectGmail(mb.mailbox_email)} disabled={isDisconnecting} title="Disconnect Gmail" className="text-muted-foreground hover:text-red-500">{isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}</Button>}</>}</div>
+      <div className="flex shrink-0 items-center gap-1.5">{needsConnect ? <Button size="sm" onClick={() => onConnectGmail(mb.mailbox_email)} disabled={isConnecting} className="gap-1.5 rounded-full">{isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}Connect</Button> : <><Button size="sm" variant={isActive ? 'secondary' : 'default'} onClick={() => onSelect(mb.mailbox_email)} className="gap-1.5 rounded-full">{isActive ? 'Current' : 'Open'}{!isActive && <ArrowRight className="h-3.5 w-3.5" />}</Button>{isGmail && <Button size="sm" variant="ghost" onClick={() => onDisconnectGmail(mb.mailbox_email)} disabled={isDisconnecting} title="Disconnect Gmail" className="text-muted-foreground hover:text-red-500">{isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}</Button>}</>}</div>
     </div>;
   };
 
