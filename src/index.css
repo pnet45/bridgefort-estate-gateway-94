@@ -1106,3 +1106,93 @@
 .admin-theme-light .email-center-shell .email-center-compose-button:hover {
   background: #4b2d6d !important;
 }
+
+
+/* Responsive Email Center assignment panel: preserve the reading viewport on
+   phones while keeping the full audit trail available on demand. */
+.email-assignment-panel {
+  max-height: min(30dvh, 220px);
+  border-color: var(--admin-border, rgba(91,42,134,.22));
+  background: var(--admin-panel, #fff);
+  color: var(--admin-ink, #20202a);
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-muted, #8b8493) transparent;
+}
+.email-assignment-panel select {
+  color: var(--admin-ink, #20202a) !important;
+  background: var(--admin-input, #fff) !important;
+  border-color: var(--admin-border, #d7d0df) !important;
+}
+.admin-theme-dark .email-assignment-panel {
+  border-color: var(--admin-border) !important;
+  background: var(--admin-panel) !important;
+  color: var(--admin-ink) !important;
+}
+.admin-theme-light .email-assignment-panel {
+  border-color: #d8d0e1 !important;
+  background: #fff !important;
+  color: #24202c !important;
+}
+@media (min-width: 768px) {
+  .email-assignment-panel { max-height: min(38vh, 320px); }
+}
+
+/* Navigation remains dark-text on pale surfaces in light mode; active items
+   retain the Bridgefort purple skeuomorphic button treatment. */
+.admin-theme-light .admin-console-nav [role="tab"] {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"]:hover {
+  color: #292333 !important;
+  background: #ece7f2 !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"][data-state="active"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #512b78 !important;
+}
+
+/* Staff Communications uses the same theme tokens as the Admin Console.
+   Neutral utility classes are normalized inside its skeuomorphic window so
+   nested cards and shaded sections never retain the opposite theme's ink. */
+.admin-theme-light .staff-chat-theme.admin-skeuo-panel {
+  background: #fff !important;
+  color: #24202c !important;
+  border-color: #d8d0e1 !important;
+  box-shadow: 10px 12px 28px rgba(31,24,43,.16), inset 0 1px 0 #fff !important;
+}
+.admin-theme-light .staff-chat-theme :is(.bg-slate-950,.bg-slate-900,.bg-slate-800,.bg-slate-700,.bg-slate-900\/70,.bg-slate-800\/70) {
+  background: #f1eef6 !important;
+  color: #292333 !important;
+}
+.admin-theme-light .staff-chat-theme :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500) {
+  color: #40394b !important;
+  -webkit-text-fill-color: #40394b !important;
+}
+.admin-theme-light .staff-chat-theme :is(.border-slate-700,.border-slate-800,.border-slate-800\/70) {
+  border-color: #ddd6e7 !important;
+}
+.admin-theme-light .staff-chat-theme :is(button.bg-primary,button[class*="bg-primary"],button.bg-emerald-500,button.bg-emerald-600) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme-dark .staff-chat-theme.admin-skeuo-panel {
+  background: #17151f !important;
+  color: #f4f1f8 !important;
+  border-color: rgba(255,255,255,.14) !important;
+}
+.admin-theme-dark .staff-chat-theme :is(.bg-slate-950,.bg-slate-900,.bg-slate-800,.bg-slate-700) {
+  background: #211e2b !important;
+  color: #f4f1f8 !important;
+}
+.admin-theme-dark .staff-chat-theme :is(.text-black,.text-slate-900,.text-slate-800,.text-gray-900,.text-gray-800) {
+  color: #f4f1f8 !important;
+  -webkit-text-fill-color: #f4f1f8 !important;
+}
+
+/* A soft-focus scrim makes the opened mobile navigation the clear foreground
+   without losing the context of the page underneath it. */
+@media (max-width: 1023px) {
+  .admin-theme .admin-console-nav { box-shadow: 18px 0 48px rgba(15,10,25,.28) !important; }
+}
