@@ -5,7 +5,7 @@ import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Clock3, UserRound, History, RefreshCw } from 'lucide-react';
+import { Clock3, UserRound, History, RefreshCw, ChevronDown } from 'lucide-react';
 
 type Assignment = {
   id: string; mailbox_email: string; message_source: string; message_id: string;
@@ -37,6 +37,16 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
   const [status, setStatus] = useState<(typeof statuses)[number]>('Open');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [historyExpanded, setHistoryExpanded] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 768px)');
+    setExpanded(media.matches);
+    const sync = (event: MediaQueryListEvent) => setExpanded(event.matches);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
   const canManage = isGlobalAdmin || hasPermission('admin:manage_mailboxes') || hasPermission('admin:assign_email') || hasPermission('admin:all');
 
   const load = useCallback(async () => {
@@ -92,12 +102,17 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
 
   const people = useMemo(() => new Map(directory.map(person => [person.user_id, person])), [directory]);
 
-  return <section className="mx-4 my-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-400/20 dark:bg-violet-950/20">
-    <div className="mb-3 flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100"><UserRound className="h-4 w-4"/> Staff assignment</div>
-      <Badge variant="outline">{assignment?.status || 'Not assigned'}</Badge>
+  return <section className="email-assignment-panel mx-3 my-2 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-sm md:mx-4 md:my-3 md:p-4">
+    <div className="flex items-center justify-between gap-2">
+      <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left text-sm font-semibold">
+        <UserRound className="h-4 w-4 shrink-0"/> <span>Staff assignment</span>
+        <Badge variant="outline" className="ml-1 shrink-0">{assignment?.status || 'Not assigned'}</Badge>
+      </button>
+      <button type="button" onClick={() => setExpanded(value => !value)} aria-label={expanded ? 'Collapse assignment panel' : 'Expand assignment panel'} className="rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10">
+        <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}/>
+      </button>
     </div>
-    {loading ? <p className="text-xs text-slate-500">Loading assignment…</p> : <>
+    {!expanded ? <p className="mt-1 truncate text-xs text-muted-foreground">{assignment?.assigned_to_name ? `Assigned to ${assignment.assigned_to_name}` : 'No staff member assigned'} · Tap to manage</p> : loading ? <p className="py-3 text-xs text-muted-foreground">Loading assignment…</p> : <>
       {canManage ? <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <label className="text-xs text-slate-600 dark:text-slate-300">Assign to
           <select value={selectedAssignee} onChange={e=>setSelectedAssignee(e.target.value)} className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-900">
@@ -120,11 +135,14 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
         </label>}
       </div>}
       {assignment && <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><Clock3 className="h-3.5 w-3.5"/> Assigned {new Date(assignment.assigned_at).toLocaleString()} · Assigned by {assignment.assigned_by_name || 'Authorised manager'} · Last updated {new Date(assignment.updated_at).toLocaleString()}</div>}
-      <div className="mt-3 border-t border-violet-200 pt-3 dark:border-violet-400/20">
-        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200"><History className="h-3.5 w-3.5"/> Assignment history</div>
-        {history.length ? <ol className="space-y-2">{history.map(entry=><li key={entry.id} className="text-xs text-slate-600 dark:text-slate-300"><span className="font-medium capitalize">{entry.action.replace('_',' ')}</span> · {entry.previous_status && entry.new_status && entry.previous_status !== entry.new_status ? entry.previous_status+' → '+entry.new_status : ''} {entry.previous_assignee !== entry.new_assignee ? ' · '+(entry.previous_assignee_name || staffName(people.get(entry.previous_assignee || ''),entry.previous_assignee))+' → '+(entry.new_assignee_name || staffName(people.get(entry.new_assignee || ''),entry.new_assignee)) : ''}<span className="block text-[10px] text-slate-400">By {entry.changed_by_name || 'Authorised user'} · {new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol> : <p className="text-xs text-slate-500">No assignment history yet.</p>}
+      <div className="mt-3 border-t border-current/10 pt-2">
+        <button type="button" onClick={() => setHistoryExpanded(value => !value)} aria-expanded={historyExpanded} className="flex w-full items-center gap-2 text-xs font-semibold">
+          <History className="h-3.5 w-3.5"/> Assignment history <span className="text-muted-foreground">({history.length})</span>
+          <ChevronDown className={`ml-auto h-3.5 w-3.5 transition-transform ${historyExpanded ? 'rotate-180' : ''}`}/>
+        </button>
+        {historyExpanded && (history.length ? <ol className="mt-2 max-h-32 space-y-2 overflow-y-auto pr-1">{history.map(entry=><li key={entry.id} className="text-xs text-foreground"><span className="font-medium capitalize">{entry.action.replace('_',' ')}</span> · {entry.previous_status && entry.new_status && entry.previous_status !== entry.new_status ? entry.previous_status+' → '+entry.new_status : ''} {entry.previous_assignee !== entry.new_assignee ? ' · '+(entry.previous_assignee_name || staffName(people.get(entry.previous_assignee || ''),entry.previous_assignee))+' → '+(entry.new_assignee_name || staffName(people.get(entry.new_assignee || ''),entry.new_assignee)) : ''}<span className="block text-[10px] text-muted-foreground">By {entry.changed_by_name || 'Authorised user'} · {new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol> : <p className="mt-2 text-xs text-muted-foreground">No assignment history yet.</p>)}
       </div>
-      <button type="button" onClick={load} className="mt-3 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800"><RefreshCw className="h-3 w-3"/> Refresh assignment</button>
+      <button type="button" onClick={load} className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><RefreshCw className="h-3 w-3"/> Refresh assignment</button>
     </>}
   </section>;
 }
