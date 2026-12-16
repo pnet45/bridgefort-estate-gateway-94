@@ -1196,3 +1196,43 @@
 @media (max-width: 1023px) {
   .admin-theme .admin-console-nav { box-shadow: 18px 0 48px rgba(15,10,25,.28) !important; }
 }
+
+
+/* Admin-wide nested-card contrast guard. Theme changes now reach nested cards,
+   inset panels and their neutral text instead of only the outer workspace. */
+.admin-theme-light :is([data-slot="card"], .admin-skeuo-panel, .rounded-xl.border, .rounded-2xl.border) {
+  border-color: #d8d2df !important;
+}
+.admin-theme-light :is([data-slot="card"], .admin-skeuo-panel) {
+  color: #24202c !important;
+}
+.admin-theme-light :is([data-slot="card"], .admin-skeuo-panel, .rounded-xl.border, .rounded-2xl.border) :is(
+  .text-white, .text-slate-100, .text-slate-200, .text-slate-300,
+  .text-slate-400, .text-gray-100, .text-gray-200, .text-gray-300,
+  .text-gray-400, .text-black, .text-slate-950, .text-slate-900,
+  .text-gray-950, .text-gray-900
+):not(button *):not([role="button"] *) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.admin-theme-dark :is([data-slot="card"], .admin-skeuo-panel, .rounded-xl.border, .rounded-2xl.border) :is(
+  .text-black, .text-slate-950, .text-slate-900, .text-slate-800,
+  .text-gray-950, .text-gray-900, .text-gray-800
+):not(button *):not([role="button"] *) {
+  color: #f2eef8 !important;
+  -webkit-text-fill-color: #f2eef8 !important;
+}
+.admin-theme-light :is([data-slot="card"], .admin-skeuo-panel, .rounded-xl.border, .rounded-2xl.border) :is(
+  .text-slate-500, .text-slate-600, .text-gray-500, .text-gray-600,
+  .text-muted-foreground
+):not(button *):not([role="button"] *) {
+  color: #5d5668 !important;
+  -webkit-text-fill-color: #5d5668 !important;
+}
+.admin-theme-dark :is([data-slot="card"], .admin-skeuo-panel, .rounded-xl.border, .rounded-2xl.border) :is(
+  .text-slate-400, .text-slate-500, .text-slate-600, .text-gray-400,
+  .text-gray-500, .text-gray-600, .text-muted-foreground
+):not(button *):not([role="button"] *) {
+  color: #c7bfd4 !important;
+  -webkit-text-fill-color: #c7bfd4 !important;
+}
