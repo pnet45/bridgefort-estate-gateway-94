@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Mail, Plug, Loader2, LogOut, CheckCircle2, ArrowRight, ShieldCheck, ChevronDown } from 'lucide-react';
@@ -13,6 +13,7 @@ export interface AvailableMailbox {
 
 interface EmailLoginScreenProps {
   mailboxes: AvailableMailbox[];
+  accountEmail?: string | null;
   loading: boolean;
   activeMailbox: string | null;
   connectingEmail: string | null;
@@ -22,7 +23,7 @@ interface EmailLoginScreenProps {
   onDisconnectGmail: (mailboxEmail: string) => void;
 }
 
-export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, connectingEmail, disconnectingEmail, onSelect, onConnectGmail, onDisconnectGmail }: EmailLoginScreenProps) {
+export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, accountEmail, connectingEmail, disconnectingEmail, onSelect, onConnectGmail, onDisconnectGmail }: EmailLoginScreenProps) {
   const [localConnecting, setLocalConnecting] = useState<string | null>(null);
 
   const connectSelectedMailbox = async (mailboxEmail: string) => {
@@ -37,7 +38,23 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, co
     }
   };
 
-  const mailboxRows = loading ? [] : mailboxes;
+  const [showGmailMailboxes, setShowGmailMailboxes] = useState(false);
+  const mailboxRows = useMemo(() => loading ? [] : mailboxes.filter(mailbox => showGmailMailboxes || mailbox.mailbox_provider !== 'gmail'), [loading, mailboxes, showGmailMailboxes]);
+  const accountMailboxes = mailboxRows.filter(mailbox => accountEmail && mailbox.mailbox_email.toLowerCase() === accountEmail.toLowerCase());
+  const departmentMailboxes = mailboxRows.filter(mailbox => !accountEmail || mailbox.mailbox_email.toLowerCase() !== accountEmail.toLowerCase());
+
+  const renderMailbox = (mb: AvailableMailbox) => {
+    const isGmail = mb.mailbox_provider === 'gmail';
+    const needsConnect = isGmail && !mb.is_connected;
+    const isConnecting = connectingEmail === mb.mailbox_email || localConnecting === mb.mailbox_email;
+    const isDisconnecting = disconnectingEmail === mb.mailbox_email;
+    const isActive = activeMailbox === mb.mailbox_email;
+    return <div key={`${mb.mailbox_provider}-${mb.mailbox_email}`} className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm backdrop-blur-xl transition-all ${isActive ? 'border-primary/30 bg-primary/5 shadow-primary/10' : 'border-slate-200/70 bg-white/70 hover:-translate-y-0.5 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'}`}>
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white/80 text-primary shadow-sm dark:border-white/10 dark:bg-white/10"><Mail className="h-5 w-5" /></div>
+      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{mb.mailbox_email}</p><div className="mt-1 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="rounded-full text-[10px] capitalize">{mb.mailbox_provider}</Badge>{isGmail && <span className={`flex items-center gap-1 text-[11px] ${mb.is_connected ? 'text-emerald-600 dark:text-emerald-300' : 'text-muted-foreground'}`}>{mb.is_connected ? <CheckCircle2 className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}{mb.is_connected ? 'Google connected' : 'Google account required'}</span>}</div></div>
+      <div className="flex shrink-0 items-center gap-1.5">{needsConnect ? <Button size="sm" onClick={() => connectSelectedMailbox(mb.mailbox_email)} disabled={isConnecting} className="gap-1.5 rounded-full">{isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}Connect</Button> : <><Button size="sm" variant={isActive ? 'secondary' : 'default'} onClick={() => onSelect(mb.mailbox_email)} className="gap-1.5 rounded-full">{isActive ? 'Current' : 'Open'}{!isActive && <ArrowRight className="h-3.5 w-3.5" />}</Button>{isGmail && <Button size="sm" variant="ghost" onClick={() => onDisconnectGmail(mb.mailbox_email)} disabled={isDisconnecting} title="Disconnect Gmail" className="text-muted-foreground hover:text-red-500">{isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}</Button>}</>}</div>
+    </div>;
+  };
 
   // When a mailbox is already selected, this component is opened by the
   // Email Center's "Switch mailbox" control. Keep that interaction compact:
@@ -81,7 +98,15 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, co
           <div className="mb-2 flex items-center justify-center gap-2"><h2 className="text-2xl font-bold tracking-tight">Email Center</h2><span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Secure</span></div>
           <p className="mx-auto max-w-xl text-sm leading-6 text-muted-foreground">Sign in to an authorized company mailbox. Each mailbox can have one or more Google accounts assigned by an authorized administrator.</p>
         </div>
-        {loading ? <div className="flex justify-center py-10"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : mailboxes.length === 0 ? <div className="rounded-2xl border border-white/20 bg-white/40 p-10 text-center backdrop-blur-xl dark:bg-white/5"><Mail className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" /><p className="font-medium">No mailboxes are assigned to your account yet.</p><p className="mt-1 text-sm text-muted-foreground">Ask an authorized administrator to grant you mailbox access.</p></div> : <div className="grid gap-3">{mailboxes.map((mb) => { const isGmail = mb.mailbox_provider === 'gmail'; const needsConnect = isGmail && !mb.is_connected; const isConnecting = connectingEmail === mb.mailbox_email || localConnecting === mb.mailbox_email; const isDisconnecting = disconnectingEmail === mb.mailbox_email; const isActive = activeMailbox === mb.mailbox_email; return <div key={`${mb.mailbox_provider}-${mb.mailbox_email}`} className={`group flex items-center gap-3 rounded-2xl border p-4 shadow-sm backdrop-blur-xl transition-all ${isActive ? 'border-primary/30 bg-primary/5 shadow-primary/10' : 'border-white/25 bg-white/45 hover:-translate-y-0.5 hover:bg-white/65 dark:bg-white/5 dark:hover:bg-white/10'}`}><div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/30 bg-white/60 text-primary shadow-sm dark:bg-white/10"><Mail className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{mb.mailbox_email}</p><div className="mt-1 flex flex-wrap items-center gap-2"><Badge variant="secondary" className="rounded-full text-[10px] capitalize">{mb.mailbox_provider}</Badge>{isGmail && <span className={`flex items-center gap-1 text-[11px] ${mb.is_connected ? 'text-emerald-600 dark:text-emerald-300' : 'text-muted-foreground'}`}>{mb.is_connected ? <CheckCircle2 className="h-3 w-3" /> : <ShieldCheck className="h-3 w-3" />}{mb.is_connected ? 'Google connected' : 'Google account required'}</span>}</div></div><div className="flex shrink-0 items-center gap-1.5">{needsConnect ? <Button size="sm" onClick={() => connectSelectedMailbox(mb.mailbox_email)} disabled={isConnecting} className="gap-1.5 rounded-full">{isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}Connect</Button> : <><Button size="sm" variant={isActive ? 'secondary' : 'default'} onClick={() => onSelect(mb.mailbox_email)} className="gap-1.5 rounded-full">{isActive ? 'Current' : 'Sign In'}{!isActive && <ArrowRight className="h-3.5 w-3.5" />}</Button>{isGmail && <Button size="sm" variant="ghost" onClick={() => onDisconnectGmail(mb.mailbox_email)} disabled={isDisconnecting} title="Sign out this mailbox" className="text-muted-foreground hover:text-red-500">{isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />}</Button>}</>}</div></div>; })}</div>}
+        {loading ? <div className="flex justify-center py-10"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/70 p-3 dark:border-white/10 dark:bg-white/5">
+            <div className="min-w-0"><p className="text-xs font-semibold text-slate-900 dark:text-white">Gmail messages are optional</p><p className="text-[11px] text-muted-foreground">Enable this only when you want Gmail-backed mailboxes listed.</p></div>
+            <label className="flex items-center gap-2 text-xs font-medium text-foreground"><input type="checkbox" checked={showGmailMailboxes} onChange={event => setShowGmailMailboxes(event.target.checked)} className="h-4 w-4 accent-violet-700" /> Show Gmail</label>
+          </div>
+          {accountEmail && <section className="space-y-2"><div><h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">My account email</h3><p className="text-[11px] text-muted-foreground">{accountEmail}</p></div>{accountMailboxes.length ? <div className="grid gap-3">{accountMailboxes.map(renderMailbox)}</div> : <div className="rounded-xl border border-dashed border-slate-300 bg-white/60 p-3 text-xs text-muted-foreground dark:border-white/15 dark:bg-white/5">This address is not yet assigned as an inbox. A Global Admin must approve and map it as a mailbox before messages can be opened here.</div>}</section>}
+          <section className="space-y-2"><div><h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Department mailboxes</h3><p className="text-[11px] text-muted-foreground">Only mailboxes approved for your account are shown.</p></div>{departmentMailboxes.length ? <div className="grid gap-3">{departmentMailboxes.map(renderMailbox)}</div> : <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-muted-foreground dark:border-white/15">No additional department mailbox access has been assigned.</p>}</section>
+          {!accountEmail && mailboxes.length === 0 && <p className="text-center text-xs text-muted-foreground">Ask a Global Admin to approve your account email or department mailbox access.</p>}
+        </div>}
       </div>
     </div>
   );
