@@ -1096,10 +1096,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         <div className="flex shrink-0 items-center justify-end border-b border-current/10 px-3 py-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} className="border-border bg-background text-foreground">Close workspace</Button></div>
           <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-current/10 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
-              <DialogTitle className="flex items-center gap-2 text-base text-white">
+              <h2 className="flex items-center gap-2 text-base text-white">
                 <MessageSquare className="h-5 w-5 text-primary" /> Bridgefort Staff Communications
                 <Badge className="bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/15"><LockKeyhole className="mr-1 h-3 w-3" /> Client-side encrypted</Badge>
-              </DialogTitle>
+              </h2>
               <p className="mt-1 text-xs text-slate-400">Private direct and group conversations · encrypted files · staff-only access</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
