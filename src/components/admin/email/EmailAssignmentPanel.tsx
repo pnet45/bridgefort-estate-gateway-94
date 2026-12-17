@@ -102,7 +102,7 @@ export default function EmailAssignmentPanel({ mailboxEmail, provider, messageSo
 
   const people = useMemo(() => new Map(directory.map(person => [person.user_id, person])), [directory]);
 
-  return <section className="email-assignment-panel mx-3 my-2 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-sm md:mx-4 md:my-3 md:p-4">
+  return <section className="email-assignment-panel admin-skeuo-panel mx-3 my-2 shrink-0 overflow-y-auto overscroll-contain rounded-2xl border p-3 shadow-sm md:mx-4 md:my-3 md:p-4">
     <div className="flex items-center justify-between gap-2">
       <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left text-sm font-semibold">
         <UserRound className="h-4 w-4 shrink-0"/> <span>Staff assignment</span>

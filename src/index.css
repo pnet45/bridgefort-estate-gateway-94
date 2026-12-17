@@ -1236,3 +1236,62 @@
   color: #c7bfd4 !important;
   -webkit-text-fill-color: #c7bfd4 !important;
 }
+
+
+/* Admin Console accessibility + restrained skeuomorphic surfaces (Dec 2026). */
+.admin-theme.admin-theme-light .admin-console-nav,
+.admin-theme.admin-theme-light .admin-console-nav [role="tab"] {
+  color: #20202a !important; -webkit-text-fill-color: #20202a !important;
+}
+.admin-theme.admin-theme-light .admin-console-nav [role="tab"] svg { color: #4b3a62 !important; opacity: 1 !important; }
+.admin-theme.admin-theme-light .admin-console-nav [role="tab"][data-state="active"] {
+  color: #fff !important; -webkit-text-fill-color: #fff !important; background: #4b216d !important;
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / .18), 0 3px 7px rgb(35 20 55 / .16) !important;
+}
+.admin-theme.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]) {
+  background: #f4f2f8 !important; border: 1px solid #d9d3e2 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 3px rgb(35 20 55 / .10) !important;
+}
+.admin-theme.admin-theme-light .admin-console-nav [role="tab"]:hover { background: #e9e3f1 !important; }
+.admin-theme .admin-skeuo-panel, .admin-theme .admin-mailbox-management, .admin-theme .admin-inbox-widget {
+  border: 1px solid var(--admin-border) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .65), 0 5px 14px rgb(25 20 40 / .12), 0 1px 2px rgb(25 20 40 / .08) !important;
+}
+.admin-theme-light .admin-mailbox-management, .admin-theme-light .admin-inbox-widget { color: #20202a !important; background: #f8f7fb !important; }
+.admin-theme-light .admin-mailbox-management :is(h1,h2,h3,h4,p,span,label,td,th), .admin-theme-light .admin-inbox-widget :is(h1,h2,h3,h4,p,span,label,td,th) { color: #292533; }
+.admin-theme-light .admin-mailbox-management .text-muted-foreground, .admin-theme-light .admin-inbox-widget .text-muted-foreground { color: #5b5666 !important; }
+.admin-theme-dark .admin-mailbox-management, .admin-theme-dark .admin-inbox-widget { color: #f4f1f8 !important; }
+.admin-theme-dark .admin-mailbox-management :is(h1,h2,h3,h4,p,span,label,td,th), .admin-theme-dark .admin-inbox-widget :is(h1,h2,h3,h4,p,span,label,td,th) { color: #eeeaf5; }
+.admin-theme-dark .admin-mailbox-management .text-muted-foreground, .admin-theme-dark .admin-inbox-widget .text-muted-foreground { color: #bcb4ca !important; }
+.admin-theme button, .admin-theme a, .admin-theme [role="tab"], .admin-theme [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.admin-theme :is(button,a,[role="tab"],[role="button"]):focus:not(:focus-visible) { outline: none !important; box-shadow: none; }
+.admin-theme :is(button,a,[role="tab"],[role="button"]):focus-visible { outline: 2px solid #a78bfa !important; outline-offset: 2px; }
+.admin-inbox-dialog { max-height: min(88dvh, 820px) !important; overflow: hidden !important; border: 1px solid var(--admin-border, #b9b2c4) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 18px 50px rgb(10 10 20 / .28) !important; }
+body:has(.admin-theme-light) .admin-inbox-dialog { background: #fbfaff !important; color: #20202a !important; }
+body:has(.admin-theme-light) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #292533; }
+body:has(.admin-theme-dark) .admin-inbox-dialog { background: #171420 !important; color: #f4f1f8 !important; }
+body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #eeeaf5; }
+.admin-inbox-dialog .admin-inbox-message-body { max-height: min(55dvh, 520px); overflow: auto; overscroll-behavior: contain; border-radius: 12px; padding: 16px; }
+
+/* Department email assignment + opened email reader surfaces. */
+.admin-theme .email-assignment-panel {
+  border-color: var(--admin-border) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .58), 0 3px 10px rgb(20 15 35 / .10) !important;
+}
+.admin-theme-light .email-assignment-panel { background: #f7f5fa !important; color: #24212d !important; }
+.admin-theme-light .email-assignment-panel :is(p,span,label,strong) { color: #34303e; }
+.admin-theme-light .email-assignment-panel select { background: #fff !important; color: #20202a !important; border-color: #c9c3d1 !important; }
+.admin-theme-dark .email-assignment-panel { background: #1b1724 !important; color: #f2eef8 !important; }
+.admin-theme-dark .email-assignment-panel :is(p,span,label,strong) { color: #e8e2f0; }
+.admin-theme-dark .email-assignment-panel select { background: #171420 !important; color: #f4f1f8 !important; border-color: #51485e !important; }
+.admin-theme .email-reading-pane { background: var(--admin-panel) !important; color: var(--admin-ink) !important; }
+.admin-theme-light .email-reading-pane .bg-white\/30 { background: #f1eef5 !important; }
+.admin-theme-dark .email-reading-pane .bg-white\/30 { background: #211c2b !important; }
+.admin-theme-light .email-reading-pane .bg-slate-200 { background: #e7e3ed !important; color: #292533 !important; }
+.admin-theme-dark .email-reading-pane .bg-slate-200 { background: #302a3b !important; color: #f4f1f8 !important; }
+.admin-theme .email-reading-pane .email-body-content { color: var(--admin-ink) !important; }
+.admin-theme-light .email-reading-pane .text-slate-400,
+.admin-theme-light .email-reading-pane .text-slate-500 { color: #5d5867 !important; }
+.admin-theme-dark .email-reading-pane .text-slate-400,
+.admin-theme-dark .email-reading-pane .text-slate-500 { color: #bdb5ca !important; }
+.admin-theme button, .admin-theme a, .admin-theme [role="button"] { caret-color: transparent; }

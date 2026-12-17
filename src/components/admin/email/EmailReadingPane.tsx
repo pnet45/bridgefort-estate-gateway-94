@@ -212,7 +212,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   };
 
   const content = (
-    <div className={`email-reading-pane flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isFullView ? "email-reading-pane-full w-full max-w-full" : ""}`}>
+    <div className={`email-reading-pane admin-skeuo-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isFullView ? "email-reading-pane-full w-full max-w-full" : ""}`}>
       {/* Toolbar */}
       <div className="flex items-center gap-1 px-4 py-2.5 border-b border-black/5 shrink-0 flex-wrap bg-white/30">
         <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onBack} title="Back">
