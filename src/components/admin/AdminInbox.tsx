@@ -77,7 +77,7 @@ const AdminInbox = () => {
   const unreadCount = messages.filter((m) => !m.is_read).length;
 
   return (
-    <Card className="bg-slate-800 border-slate-700">
+    <Card className="admin-inbox-widget admin-skeuo-panel bg-slate-800 border-slate-700">
       <CardHeader className="border-b border-slate-700">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -150,7 +150,7 @@ const AdminInbox = () => {
       </CardContent>
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="bg-slate-800 border-slate-700 max-w-2xl">
+        <DialogContent className="admin-inbox-dialog max-w-2xl rounded-2xl">
           {selected && (
             <>
               <DialogHeader>
@@ -164,7 +164,7 @@ const AdminInbox = () => {
                   {format(new Date(selected.created_at), 'PPp')}
                 </div>
               </div>
-              <div className="bg-slate-700/50 rounded-lg p-4 max-h-96 overflow-y-auto">
+              <div className="admin-inbox-message-body bg-slate-700/50 rounded-lg p-4 max-h-96 overflow-y-auto">
                 {selected.html ? (
                   <div className="text-slate-200" dangerouslySetInnerHTML={{ __html: sanitizeHtml(selected.html) }} />
                 ) : (
