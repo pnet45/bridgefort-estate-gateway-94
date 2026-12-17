@@ -1272,3 +1272,26 @@ body:has(.admin-theme-light) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #
 body:has(.admin-theme-dark) .admin-inbox-dialog { background: #171420 !important; color: #f4f1f8 !important; }
 body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #eeeaf5; }
 .admin-inbox-dialog .admin-inbox-message-body { max-height: min(55dvh, 520px); overflow: auto; overscroll-behavior: contain; border-radius: 12px; padding: 16px; }
+
+/* Department email assignment + opened email reader surfaces. */
+.admin-theme .email-assignment-panel {
+  border-color: var(--admin-border) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .58), 0 3px 10px rgb(20 15 35 / .10) !important;
+}
+.admin-theme-light .email-assignment-panel { background: #f7f5fa !important; color: #24212d !important; }
+.admin-theme-light .email-assignment-panel :is(p,span,label,strong,button) { color: #34303e; }
+.admin-theme-light .email-assignment-panel select { background: #fff !important; color: #20202a !important; border-color: #c9c3d1 !important; }
+.admin-theme-dark .email-assignment-panel { background: #1b1724 !important; color: #f2eef8 !important; }
+.admin-theme-dark .email-assignment-panel :is(p,span,label,strong,button) { color: #e8e2f0; }
+.admin-theme-dark .email-assignment-panel select { background: #171420 !important; color: #f4f1f8 !important; border-color: #51485e !important; }
+.admin-theme .email-reading-pane { background: var(--admin-panel) !important; color: var(--admin-ink) !important; }
+.admin-theme-light .email-reading-pane .bg-white\/30 { background: #f1eef5 !important; }
+.admin-theme-dark .email-reading-pane .bg-white\/30 { background: #211c2b !important; }
+.admin-theme-light .email-reading-pane .bg-slate-200 { background: #e7e3ed !important; color: #292533 !important; }
+.admin-theme-dark .email-reading-pane .bg-slate-200 { background: #302a3b !important; color: #f4f1f8 !important; }
+.admin-theme .email-reading-pane .email-body-content { color: var(--admin-ink) !important; }
+.admin-theme-light .email-reading-pane .text-slate-400,
+.admin-theme-light .email-reading-pane .text-slate-500 { color: #5d5867 !important; }
+.admin-theme-dark .email-reading-pane .text-slate-400,
+.admin-theme-dark .email-reading-pane .text-slate-500 { color: #bdb5ca !important; }
+.admin-theme button, .admin-theme a, .admin-theme [role="button"] { caret-color: transparent; }
