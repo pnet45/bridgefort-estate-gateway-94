@@ -913,9 +913,6 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
   border-color: #d6cfdf !important;
   box-shadow: inset 0 1px 0 #fff, 0 10px 28px rgba(31, 24, 43, .12), 0 2px 5px rgba(31, 24, 43, .08) !important;
 }
-.admin-theme-light .admin-mailbox-management :is(h1,h2,h3,h4,h5,p,span,label,div) {
-  --tw-text-opacity: 1;
-}
 .admin-theme-light .admin-mailbox-management :is(.text-muted-foreground,.text-slate-500,.text-gray-500) {
   color: #5b5367 !important;
   -webkit-text-fill-color: #5b5367 !important;
@@ -1115,7 +1112,7 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
 .admin-theme-light .admin-inbox-widget :is(.border-slate-700,.border-slate-600,.divide-slate-700 > *) {
   border-color: #d9d2e1 !important;
 }
-.admin-theme-light .admin-inbox-widget :is(.hover\\:bg-slate-700\\/50:hover) {
+.admin-theme-light .admin-inbox-widget [class*="hover:bg-slate-700/50"]:hover {
   background: #e9e4f0 !important;
 }
 .admin-theme-light .admin-inbox-widget .admin-skeuo-panel {
@@ -1140,30 +1137,30 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
 .admin-theme-dark .admin-inbox-widget :is(.border-slate-700,.border-slate-600,.divide-slate-700 > *) {
   border-color: #453b52 !important;
 }
-.admin-theme-light .admin-inbox-dialog {
+body:has(.admin-theme-light) .admin-inbox-dialog {
   background: #fbfaff !important;
   color: #292333 !important;
 }
-.admin-theme-light .admin-inbox-dialog .admin-inbox-message-body {
+body:has(.admin-theme-light) .admin-inbox-dialog .admin-inbox-message-body {
   background: #f0edf5 !important;
   color: #292333 !important;
   border: 1px solid #d9d2e1;
   box-shadow: inset 2px 2px 6px rgba(31,24,43,.06);
 }
-.admin-theme-light .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
+body:has(.admin-theme-light) .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
   color: #292333 !important;
 }
-.admin-theme-dark .admin-inbox-dialog {
+body:has(.admin-theme-dark) .admin-inbox-dialog {
   background: #191621 !important;
   color: #f0ebf6 !important;
 }
-.admin-theme-dark .admin-inbox-dialog .admin-inbox-message-body {
+body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body {
   background: #211c2b !important;
   color: #f0ebf6 !important;
   border: 1px solid #453b52;
   box-shadow: inset 2px 2px 7px rgba(0,0,0,.35);
 }
-.admin-theme-dark .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
+body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
   color: #f0ebf6 !important;
 }
 
