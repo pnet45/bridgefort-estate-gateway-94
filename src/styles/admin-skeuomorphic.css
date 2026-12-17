@@ -873,3 +873,33 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
   color: inherit !important;
   -webkit-text-fill-color: currentColor !important;
 }
+
+
+/* Final Admin Console navigation contrast guard (PR #209 follow-up).
+   Radix tab triggers and their nested labels/icons must stay dark on every
+   inactive light-theme surface, including hover/focus; active stays white. */
+.admin-theme-light .admin-console-nav button[role="tab"]:not([data-state="active"]),
+.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]) {
+  color: #17131f !important;
+  -webkit-text-fill-color: #17131f !important;
+  background-color: #f4f0fa !important;
+  border-color: #d8cfe5 !important;
+}
+.admin-theme-light .admin-console-nav button[role="tab"]:not([data-state="active"]):is(:hover, :focus-visible),
+.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]):is(:hover, :focus-visible) {
+  color: #17131f !important;
+  -webkit-text-fill-color: #17131f !important;
+  background-color: #e9e0f4 !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"]:not([data-state="active"]) :is(span, svg, svg *, [data-slot="icon"]) {
+  color: #17131f !important;
+  -webkit-text-fill-color: #17131f !important;
+  stroke: currentColor !important;
+  opacity: 1 !important;
+}
+.admin-theme-light .admin-console-nav [role="tab"][data-state="active"],
+.admin-theme-light .admin-console-nav [role="tab"][data-state="active"] :is(span, svg, svg *, [data-slot="icon"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  stroke: currentColor !important;
+}
