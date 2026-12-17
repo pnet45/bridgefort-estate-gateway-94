@@ -109,8 +109,8 @@ const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 const COMMON_REACTIONS = ['👍', '❤️', '👏', '😂', '🙏'];
 
 function displayName(member?: StaffMember | null) {
-  if (!member) return 'Staff member';
-  return `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Staff member';
+  if (!member) return 'Name unavailable';
+  return `${member.first_name || ''} ${member.last_name || ''}`.trim() || 'Name unavailable';
 }
 
 function initials(member?: StaffMember | null) {
@@ -1092,8 +1092,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel fixed left-1/2 top-1/2 flex h-[92dvh] w-[min(96vw,1440px)] max-h-[92dvh] max-w-none -translate-x-1/2 -translate-y-1/2 flex-col gap-0 overflow-hidden rounded-2xl p-0 shadow-[0_28px_90px_rgba(0,0,0,.42)]`}>
+      {open && <section className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel mt-3 flex h-[min(78dvh,760px)] min-h-[560px] w-full max-w-full flex-col gap-0 overflow-hidden rounded-2xl border border-current/10 p-0 shadow-[0_12px_34px_rgba(0,0,0,.18)]`}>
+        <div className="flex shrink-0 items-center justify-end border-b border-current/10 px-3 py-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} className="border-border bg-background text-foreground">Close workspace</Button></div>
           <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-current/10 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
               <DialogTitle className="flex items-center gap-2 text-base text-white">
@@ -1112,7 +1112,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             <div className="flex flex-1 items-center justify-center text-sm text-slate-400"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Preparing secure device keys…</div>
           ) : (
             <div className="flex min-h-0 flex-1">
-              <aside className={`${showConversationList ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-r sm:w-[280px] border-slate-800 bg-slate-900/70`}>
+              <aside className={`${showConversationList ? 'flex' : 'hidden'} w-[38%] min-w-[104px] max-w-[148px] shrink-0 flex-col border-r border-slate-800 bg-slate-900/70 sm:w-[260px] sm:max-w-[260px]`}>
                 <div className="flex items-center justify-between border-b border-slate-800 p-3">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Conversations</span>
                   <Button size="icon" variant="ghost" className="h-8 w-8 text-slate-300 hover:bg-slate-800" onClick={() => setShowNewConversation(true)} title="New conversation"><Plus className="h-4 w-4" /></Button>
@@ -1146,7 +1146,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                 </div>
               </aside>
 
-              <main className={`flex min-w-0 flex-1 flex-col bg-slate-950 ${showConversationList ? 'max-sm:hidden' : ''}`}>
+              <main className="flex min-w-0 flex-1 flex-col bg-slate-950">
                 {selectedConversation ? (
                   <>
                     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3">
@@ -1242,8 +1242,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               </main>
             </div>
           )}
-        </DialogContent>
-      </Dialog>
+        </section>}
 
       <Dialog open={showNewConversation} onOpenChange={setShowNewConversation}>
         <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
