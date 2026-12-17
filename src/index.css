@@ -1279,10 +1279,10 @@ body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #e
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .58), 0 3px 10px rgb(20 15 35 / .10) !important;
 }
 .admin-theme-light .email-assignment-panel { background: #f7f5fa !important; color: #24212d !important; }
-.admin-theme-light .email-assignment-panel :is(p,span,label,strong,button) { color: #34303e; }
+.admin-theme-light .email-assignment-panel :is(p,span,label,strong) { color: #34303e; }
 .admin-theme-light .email-assignment-panel select { background: #fff !important; color: #20202a !important; border-color: #c9c3d1 !important; }
 .admin-theme-dark .email-assignment-panel { background: #1b1724 !important; color: #f2eef8 !important; }
-.admin-theme-dark .email-assignment-panel :is(p,span,label,strong,button) { color: #e8e2f0; }
+.admin-theme-dark .email-assignment-panel :is(p,span,label,strong) { color: #e8e2f0; }
 .admin-theme-dark .email-assignment-panel select { background: #171420 !important; color: #f4f1f8 !important; border-color: #51485e !important; }
 .admin-theme .email-reading-pane { background: var(--admin-panel) !important; color: var(--admin-ink) !important; }
 .admin-theme-light .email-reading-pane .bg-white\/30 { background: #f1eef5 !important; }
