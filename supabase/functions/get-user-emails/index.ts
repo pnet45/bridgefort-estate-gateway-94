@@ -1,3 +1,4 @@
+import { filterUserEmailsToVisibleProfiles } from "../_shared/user-email-visibility.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -46,10 +47,26 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
+    // Only disclose email addresses for profiles visible to this caller under
+    // the caller's JWT/RLS. The service-role listUsers result is never returned
+    // wholesale, because that would expose every auth user's email to any admin.
+    const { data: visibleProfiles, error: profileError } = await authed
+      .from("profiles")
+      .select("id");
+    if (profileError) throw profileError;
+
+    const visibleIds = new Set((visibleProfiles || []).map((profile: { id: string }) => profile.id));
+    if (visibleIds.size === 0) {
+      return new Response(JSON.stringify({ users: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     const { data: { users }, error } = await service.auth.admin.listUsers();
     if (error) throw error;
 
-    const userEmails = users?.map((u) => ({ id: u.id, email: u.email })) || [];
+    const userEmails = filterUserEmailsToVisibleProfiles(users || [], visibleProfiles || []);
 
     return new Response(JSON.stringify({ users: userEmails }), {
       status: 200,
