@@ -53,6 +53,10 @@ verify_jwt = false
 [functions.resend-inbound-webhook]
 verify_jwt = false
 
+# Resend authenticates this endpoint with its Svix signature, verified in-function.
+[functions.resend-email-webhook]
+verify_jwt = false
+
 [functions.submit-travel-booking]
 verify_jwt = false
 
