@@ -79,6 +79,19 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/departmental_mailbox_policy_behavior.sql
+
+      - name: Build disposable Resend inbox RLS fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/resend_inbox_rls_fixture.sql
+      - name: Apply Resend inbox recipient-scoped RLS migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261218210000_resend_inbox_recipient_scoped_rls.sql
+      - name: Verify Resend inbox recipient access boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/resend_inbox_rls_behavior.sql
       - name: Apply Admin Console support-ticket migration to disposable database
         env:
           PGPASSWORD: postgres
