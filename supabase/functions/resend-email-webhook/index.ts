@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
+import { readBodyWithLimit } from "../_shared/webhookSecurity.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,7 +79,13 @@ serve(async (req: Request) => {
   const webhookSecret = Deno.env.get("RESEND_WEBHOOK_SECRET");
   if (!webhookSecret) return json({ error: "Webhook secret is not configured" }, 503);
 
-  const rawBody = await req.text();
+  let rawBody: string;
+  try {
+    rawBody = await readBodyWithLimit(req);
+  } catch (error) {
+    const tooLarge = error instanceof Error && error.message === "Webhook payload too large";
+    return json({ error: tooLarge ? "Webhook payload too large" : "Unable to read webhook payload" }, tooLarge ? 413 : 400);
+  }
   if (!(await verifyResendWebhook(rawBody, req.headers, webhookSecret))) {
     return json({ error: "Invalid webhook signature" }, 401);
   }
