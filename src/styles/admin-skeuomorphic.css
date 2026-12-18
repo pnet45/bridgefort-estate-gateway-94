@@ -903,3 +903,283 @@ html[data-admin-font-size="x-large"] { font-size: 18px; }
   -webkit-text-fill-color: #fff !important;
   stroke: currentColor !important;
 }
+
+
+/* Admin mail surfaces — final theme-aware skeuomorphic pass.
+   Presentation-only: no mailbox, message, assignment, or permission data is changed. */
+.admin-theme-light .admin-mailbox-management {
+  color: #211a2b !important;
+  background: #f3f1f7 !important;
+  border-color: #d6cfdf !important;
+  box-shadow: inset 0 1px 0 #fff, 0 10px 28px rgba(31, 24, 43, .12), 0 2px 5px rgba(31, 24, 43, .08) !important;
+}
+.admin-theme-light .admin-mailbox-management :is(.text-muted-foreground,.text-slate-500,.text-gray-500) {
+  color: #5b5367 !important;
+  -webkit-text-fill-color: #5b5367 !important;
+}
+.admin-theme-light .admin-mailbox-management :is(input,select,textarea) {
+  color: #211a2b !important;
+  -webkit-text-fill-color: #211a2b !important;
+  background: #fff !important;
+  border-color: #c9c1d2 !important;
+  box-shadow: inset 2px 2px 5px rgba(31, 24, 43, .07), 0 1px 0 #fff !important;
+}
+.admin-theme-light .admin-mailbox-management :is(.bg-white\/45,.bg-white\/55,.bg-white\/60,.bg-white\/35) {
+  background-color: #faf9fc !important;
+  border-color: #d9d2e1 !important;
+}
+.admin-theme-light .admin-mailbox-management :is(button,[role="button"]) {
+  color: #292333;
+}
+.admin-theme-light .admin-mailbox-management button[class*="bg-primary"],
+.admin-theme-light .admin-mailbox-management button[class*="bg-estate"],
+.admin-theme-light .admin-mailbox-management button[class*="bg-[#"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme-dark .admin-mailbox-management {
+  color: #f3eff8 !important;
+  background: #191621 !important;
+  border-color: #453b52 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.34), 0 2px 6px rgba(0,0,0,.24) !important;
+}
+.admin-theme-dark .admin-mailbox-management :is(.text-muted-foreground,.text-slate-500,.text-gray-500) {
+  color: #c2b8d0 !important;
+  -webkit-text-fill-color: #c2b8d0 !important;
+}
+.admin-theme-dark .admin-mailbox-management :is(input,select,textarea) {
+  color: #f3eff8 !important;
+  -webkit-text-fill-color: #f3eff8 !important;
+  background: #211c2b !important;
+  border-color: #554a63 !important;
+  box-shadow: inset 2px 2px 6px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.04) !important;
+}
+.admin-theme-dark .admin-mailbox-management :is(.bg-white\/45,.bg-white\/55,.bg-white\/60,.bg-white\/35) {
+  background-color: #211c2b !important;
+  border-color: #453b52 !important;
+}
+
+/* Message assignment panel controls and history use the same tactile surfaces
+   in both themes, including native select text and compact metadata. */
+.admin-theme-light .email-assignment-panel {
+  background: #f6f3fa !important;
+  color: #211a2b !important;
+  border-color: #d3cadf !important;
+  box-shadow: inset 0 1px 0 #fff, 0 5px 14px rgba(31,24,43,.10), 0 1px 2px rgba(31,24,43,.08) !important;
+}
+.admin-theme-light .email-assignment-panel :is(p,span,label,strong,button) {
+  color: #30283a;
+  -webkit-text-fill-color: currentColor;
+}
+.admin-theme-light .email-assignment-panel :is(.text-muted-foreground,.text-slate-500,.text-slate-600) {
+  color: #5b5367 !important;
+  -webkit-text-fill-color: #5b5367 !important;
+}
+.admin-theme-light .email-assignment-panel select {
+  color: #211a2b !important;
+  -webkit-text-fill-color: #211a2b !important;
+  background: #fff !important;
+  border: 1px solid #c9c1d2 !important;
+  box-shadow: inset 2px 2px 5px rgba(31,24,43,.07), 0 1px 0 #fff !important;
+}
+.admin-theme-dark .email-assignment-panel {
+  background: #1b1724 !important;
+  color: #f3eff8 !important;
+  border-color: #4a4056 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 5px 16px rgba(0,0,0,.3) !important;
+}
+.admin-theme-dark .email-assignment-panel :is(p,span,label,strong,button) {
+  color: #eee8f5;
+  -webkit-text-fill-color: currentColor;
+}
+.admin-theme-dark .email-assignment-panel :is(.text-muted-foreground,.text-slate-500,.text-slate-600) {
+  color: #c2b8d0 !important;
+  -webkit-text-fill-color: #c2b8d0 !important;
+}
+.admin-theme-dark .email-assignment-panel select {
+  color: #f3eff8 !important;
+  -webkit-text-fill-color: #f3eff8 !important;
+  background: #211c2b !important;
+  border: 1px solid #554a63 !important;
+  box-shadow: inset 2px 2px 6px rgba(0,0,0,.35) !important;
+}
+
+/* Full Email Center reader: toolbar, message cards, metadata, attachments,
+   HTML email content and reply composer all follow the active admin theme. */
+.admin-theme-light .email-reading-pane {
+  background: #f5f3f8 !important;
+  color: #211a2b !important;
+  border-color: #d5cedd !important;
+  box-shadow: inset 0 1px 0 #fff, 0 8px 24px rgba(31,24,43,.10) !important;
+}
+.admin-theme-light .email-reading-pane :is(.border-border,.border-b,.border-t) {
+  border-color: #ddd6e5 !important;
+}
+.admin-theme-light .email-reading-pane :is(.text-foreground,.text-white,.text-slate-100,.text-slate-200,.text-slate-300) {
+  color: #292333 !important;
+  -webkit-text-fill-color: #292333 !important;
+}
+.admin-theme-light .email-reading-pane :is(.text-muted-foreground,.text-slate-400,.text-slate-500) {
+  color: #62596d !important;
+  -webkit-text-fill-color: #62596d !important;
+}
+.admin-theme-light .email-reading-pane :is(.bg-white\/30,.bg-slate-200,.bg-slate-100,.bg-slate-50) {
+  background: #eeebf3 !important;
+  color: #292333 !important;
+}
+.admin-theme-light .email-reading-pane :is(.rounded-lg.border,.border.rounded-lg) {
+  border-color: #d7d0df !important;
+  background: #fbfaff;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(31,24,43,.07);
+}
+.admin-theme-light .email-reading-pane .email-html-content {
+  color: #292333 !important;
+  background: #fff !important;
+  border: 1px solid #e2dce9;
+  border-radius: 12px;
+  padding: 16px;
+}
+.admin-theme-light .email-reading-pane .email-html-content :is(p,span,li,td,th,h1,h2,h3,h4,blockquote,pre) {
+  color: #292333 !important;
+}
+.admin-theme-light .email-reading-pane :is(button.bg-slate-900,button[class*="bg-slate-900"]) {
+  background: #28153f !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 3px 0 rgba(38,20,58,.22), 0 5px 10px rgba(38,20,58,.14), inset 0 1px 0 rgba(255,255,255,.2) !important;
+}
+.admin-theme-dark .email-reading-pane {
+  background: #191621 !important;
+  color: #f3eff8 !important;
+  border-color: #453b52 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 24px rgba(0,0,0,.34) !important;
+}
+.admin-theme-dark .email-reading-pane :is(.border-border,.border-b,.border-t) {
+  border-color: #40364b !important;
+}
+.admin-theme-dark .email-reading-pane :is(.text-foreground,.text-white,.text-slate-100,.text-slate-200,.text-slate-300) {
+  color: #f0ebf6 !important;
+  -webkit-text-fill-color: #f0ebf6 !important;
+}
+.admin-theme-dark .email-reading-pane :is(.text-muted-foreground,.text-slate-400,.text-slate-500) {
+  color: #c2b8d0 !important;
+  -webkit-text-fill-color: #c2b8d0 !important;
+}
+.admin-theme-dark .email-reading-pane :is(.bg-white\/30,.bg-slate-200,.bg-slate-100,.bg-slate-50) {
+  background: #211c2b !important;
+  color: #f0ebf6 !important;
+}
+.admin-theme-dark .email-reading-pane :is(.rounded-lg.border,.border.rounded-lg) {
+  border-color: #453b52 !important;
+  background: #211c2b !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 7px rgba(0,0,0,.24) !important;
+}
+.admin-theme-dark .email-reading-pane .email-html-content {
+  color: #f0ebf6 !important;
+  background: #211c2b !important;
+  border: 1px solid #453b52;
+  border-radius: 12px;
+  padding: 16px;
+}
+.admin-theme-dark .email-reading-pane .email-html-content :is(p,span,li,td,th,h1,h2,h3,h4,blockquote,pre) {
+  color: #f0ebf6 !important;
+}
+.admin-theme-dark .email-reading-pane :is(button.bg-slate-900,button[class*="bg-slate-900"]) {
+  background: #38234f !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  box-shadow: 0 3px 0 rgba(0,0,0,.35), 0 5px 12px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+
+/* Dashboard inbox preview and its opened-message dialog were authored with
+   dark-only utility colors. Re-map those surfaces by admin theme. */
+.admin-theme-light .admin-inbox-widget {
+  background: #f4f2f7 !important;
+  color: #292333 !important;
+  border-color: #d6cfdf !important;
+}
+.admin-theme-light .admin-inbox-widget :is(.bg-slate-800,.bg-slate-700,.bg-slate-600) {
+  background: #eeebf3 !important;
+}
+.admin-theme-light .admin-inbox-widget :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500) {
+  color: #51485e !important;
+  -webkit-text-fill-color: #51485e !important;
+}
+.admin-theme-light .admin-inbox-widget :is(.text-primary) {
+  color: #4b216d !important;
+  -webkit-text-fill-color: #4b216d !important;
+}
+.admin-theme-light .admin-inbox-widget :is(.border-slate-700,.border-slate-600,.divide-slate-700 > *) {
+  border-color: #d9d2e1 !important;
+}
+.admin-theme-light .admin-inbox-widget [class*="hover:bg-slate-700/50"]:hover {
+  background: #e9e4f0 !important;
+}
+.admin-theme-light .admin-inbox-widget .admin-skeuo-panel {
+  box-shadow: inset 0 1px 0 #fff, 0 5px 14px rgba(31,24,43,.10) !important;
+}
+.admin-theme-dark .admin-inbox-widget {
+  background: #191621 !important;
+  color: #f0ebf6 !important;
+  border-color: #453b52 !important;
+}
+.admin-theme-dark .admin-inbox-widget :is(.bg-slate-800,.bg-slate-700,.bg-slate-600) {
+  background: #211c2b !important;
+}
+.admin-theme-dark .admin-inbox-widget :is(.text-white,.text-slate-100,.text-slate-200) {
+  color: #f0ebf6 !important;
+  -webkit-text-fill-color: #f0ebf6 !important;
+}
+.admin-theme-dark .admin-inbox-widget :is(.text-slate-400,.text-slate-500) {
+  color: #c2b8d0 !important;
+  -webkit-text-fill-color: #c2b8d0 !important;
+}
+.admin-theme-dark .admin-inbox-widget :is(.border-slate-700,.border-slate-600,.divide-slate-700 > *) {
+  border-color: #453b52 !important;
+}
+body:has(.admin-theme-light) .admin-inbox-dialog {
+  background: #fbfaff !important;
+  color: #292333 !important;
+}
+body:has(.admin-theme-light) .admin-inbox-dialog .admin-inbox-message-body {
+  background: #f0edf5 !important;
+  color: #292333 !important;
+  border: 1px solid #d9d2e1;
+  box-shadow: inset 2px 2px 6px rgba(31,24,43,.06);
+}
+body:has(.admin-theme-light) .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
+  color: #292333 !important;
+}
+body:has(.admin-theme-dark) .admin-inbox-dialog {
+  background: #191621 !important;
+  color: #f0ebf6 !important;
+}
+body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body {
+  background: #211c2b !important;
+  color: #f0ebf6 !important;
+  border: 1px solid #453b52;
+  box-shadow: inset 2px 2px 7px rgba(0,0,0,.35);
+}
+body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,span,div,td,th) {
+  color: #f0ebf6 !important;
+}
+
+/* Keep touch interaction clean: no persistent mouse-style focus ring after
+   taps, while preserving a clear keyboard-only focus indicator. */
+.admin-theme :is(button,a,[role="button"],[role="tab"],input,select,textarea):focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.admin-theme :is(button,a,[role="button"],[role="tab"],input,select,textarea):focus-visible {
+  outline: 2px solid #a78bfa !important;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme .admin-skeuo-panel,
+  .admin-theme .admin-skeuo-panel * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
