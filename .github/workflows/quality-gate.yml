@@ -65,6 +65,11 @@ jobs:
       - name: Test Resend recipient mailbox matching
         run: deno test supabase/functions/_shared/resend-recipient_test.ts
 
+      - name: Type-check Resend inbound webhook handlers
+        run: |
+          deno check supabase/functions/resend-inbound-webhook/index.ts
+          deno check supabase/functions/resend-email-webhook/index.ts
+
       - name: Test RLS-scoped user email visibility
         run: deno test supabase/functions/_shared/user-email-visibility_test.ts
 
