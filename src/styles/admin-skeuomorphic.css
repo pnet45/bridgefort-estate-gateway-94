@@ -1183,3 +1183,82 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Email Center message surfaces: make the reading frame, toolbar and staff
+   assignment panel use explicit theme-aware tactile surfaces. */
+.admin-theme-light .email-reading-pane {
+  background: #ffffff !important;
+  color: #211a2b !important;
+  border-color: #d9d2e4 !important;
+  box-shadow: 7px 8px 18px rgba(31,41,55,.10), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+.admin-theme-dark .email-reading-pane {
+  background: #211e29 !important;
+  color: #f4f6fb !important;
+  border-color: #51465f !important;
+  box-shadow: 7px 8px 18px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+.admin-theme-light .email-reading-pane > .flex.items-center.border-b {
+  background: #f2eef7 !important;
+  border-color: #d9d2e4 !important;
+}
+.admin-theme-dark .email-reading-pane > .flex.items-center.border-b {
+  background: #292432 !important;
+  border-color: #51465f !important;
+}
+.admin-theme-light .email-reading-pane .border-border {
+  border-color: #ded8e8 !important;
+}
+.admin-theme-dark .email-reading-pane .border-border {
+  border-color: #51465f !important;
+}
+.admin-theme-light .email-assignment-panel {
+  background: #f8f6fb !important;
+  color: #211a2b !important;
+  border-color: #d9d2e4 !important;
+  box-shadow: inset 0 1px 0 #fff, 4px 5px 12px rgba(31,41,55,.09) !important;
+}
+.admin-theme-dark .email-assignment-panel {
+  background: #292432 !important;
+  color: #f4f6fb !important;
+  border-color: #51465f !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 4px 5px 14px rgba(0,0,0,.3) !important;
+}
+.admin-theme-light .email-assignment-panel select {
+  background: #ffffff !important;
+  color: #211a2b !important;
+  border-color: #c9c0d8 !important;
+}
+.admin-theme-dark .email-assignment-panel select {
+  background: #191621 !important;
+  color: #f4f6fb !important;
+  border-color: #665a75 !important;
+  color-scheme: dark;
+}
+.admin-theme-dark .email-assignment-panel select option {
+  background: #191621;
+  color: #f4f6fb;
+}
+.admin-theme-light .email-assignment-panel button:focus-visible,
+.admin-theme-dark .email-assignment-panel button:focus-visible,
+.admin-theme-light .email-reading-pane button:focus-visible,
+.admin-theme-dark .email-reading-pane button:focus-visible {
+  outline: 2px solid #d69e2e !important;
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .email-reading-pane {
+    min-height: 0;
+    height: 100%;
+  }
+  .email-reading-pane > .flex.items-center.border-b {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .email-assignment-panel {
+    max-height: min(42dvh, 320px);
+    -webkit-overflow-scrolling: touch;
+  }
+}
