@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isFreshWebhookTimestamp, readBodyWithLimit, verifySvixSignature } from "../_shared/webhookSecurity.ts";
+import { collectResendAddresses, matchAssignedResendMailbox } from "../_shared/resend-recipient.ts";
 
 // ─────────────────────────────────────────────────────────────────────────
 // WHY INBOUND MAIL WASN'T ARRIVING — the full picture
@@ -208,10 +209,11 @@ serve(async (req) => {
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
     let subject = event.data?.subject || '(No Subject)';
     let from = event.data?.from || '';
-    let to = Array.isArray(event.data?.to) ? event.data.to[0] : (event.data?.to || 'admin@bridgeforthomes.com');
+    let to: unknown = event.data?.to || '';
     let text = '';
     let html: string | undefined;
     let attachmentMeta: any[] = event.data?.attachments || [];
+    let receivedFor: unknown = event.data?.received_for || [];
     const createdAt = event.data?.created_at || event.created_at || new Date().toISOString();
 
     if (RESEND_API_KEY) {
@@ -225,6 +227,7 @@ serve(async (req) => {
           subject = detail.subject || subject;
           from = detail.from || from;
           to = detail.to || to;
+          receivedFor = detail.received_for || receivedFor;
           text = detail.text || '';
           html = detail.html || undefined;
           if (Array.isArray(detail.attachments)) attachmentMeta = detail.attachments;
@@ -234,6 +237,34 @@ serve(async (req) => {
       } catch (fetchErr) {
         console.error('Error fetching inbound email detail:', fetchErr);
       }
+
+      // Resolve the destination against active Resend mailbox assignments before
+      // downloading attachments, writing inbox rows, or creating any side effects.
+      const { data: assignedMailboxes, error: mailboxLookupError } = await supabase
+        .from('admin_mailboxes')
+        .select('mailbox_email')
+        .eq('mailbox_provider', 'resend')
+        .eq('status', 'active');
+      if (mailboxLookupError) throw new Error('Unable to verify active Resend mailbox assignments.');
+      const recipients = collectResendAddresses(
+        receivedFor,
+        to,
+        event.data?.received_for,
+        event.data?.to,
+      );
+      const accountEmail = matchAssignedResendMailbox(
+        recipients,
+        (assignedMailboxes || []).map((row: any) => String(row.mailbox_email || '')),
+      );
+      if (!accountEmail) {
+        console.warn('Ignoring Resend inbound email because no recipient matches an active assigned mailbox.', { emailId });
+        return new Response(JSON.stringify({ received: true, ignored: 'no_active_assigned_mailbox' }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      // Persist only the authorized mailbox address, never a generic fallback.
+      to = accountEmail;
 
       // Attachments — GET /emails/receiving/{id}/attachments (gives download_url,
       // valid for 1 hour, so we pull each one down and re-host it in Storage).
@@ -301,7 +332,8 @@ serve(async (req) => {
     const { error: insertError } = await supabase.from('admin_emails').insert({
       from_email: fromName,
       from_name: fromName,
-      to_email: Array.isArray(to) ? to[0] : String(to),
+      to_email: String(to),
+      account_email: String(to),
       to_name: 'Admin',
       subject,
       body: text || html || '',
@@ -321,18 +353,6 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-
-    await supabase.from('contact_messages').insert({
-      name: fromName || 'Unknown',
-      email: fromName || 'unknown@bridgeforthomes.com',
-      phone: '',
-      subject,
-      message: text || html || '',
-      responded: false,
-      responded_at: null,
-      responded_by: null,
-      created_at: createdAt,
-    });
 
     return new Response(JSON.stringify({ received: true, inserted: true, attachments: attachmentMeta.length }), {
       status: 200,
