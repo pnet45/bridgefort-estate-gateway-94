@@ -146,6 +146,7 @@ serve(async (req) => {
             };
             const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
               .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
+              .eq("source_reference", mailboxEmail)
               .order("created_at", { ascending: false }).limit(1).maybeSingle();
             if (deliveryLookupError) {
               errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
