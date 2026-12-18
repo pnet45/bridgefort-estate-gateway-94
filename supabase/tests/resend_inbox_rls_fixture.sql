@@ -13,6 +13,34 @@ create table public.admin_emails (
 alter table public.admin_emails enable row level security;
 grant select, insert, update, delete on public.admin_emails to authenticated;
 
+-- Recreate the legacy permissive policies found in the production database.
+-- These must be removed by the hardening migration because permissive policies
+-- are OR-combined and would otherwise bypass recipient-only inbox access.
+create policy "Admins can delete authorized mailbox emails"
+on public.admin_emails for delete to authenticated
+using (
+  public.user_mailbox_access(auth.uid(), to_email)
+  or public.user_mailbox_access(auth.uid(), from_email)
+);
+create policy "Admins can insert into authorized mailboxes"
+on public.admin_emails for insert to authenticated
+with check (
+  public.user_mailbox_access(auth.uid(), to_email)
+  or public.user_mailbox_access(auth.uid(), from_email)
+);
+create policy "Admins can update authorized mailbox emails"
+on public.admin_emails for update to authenticated
+using (
+  public.user_mailbox_access(auth.uid(), to_email)
+  or public.user_mailbox_access(auth.uid(), from_email)
+);
+create policy "Admins can view authorized mailbox emails"
+on public.admin_emails for select to authenticated
+using (
+  public.user_mailbox_access(auth.uid(), to_email)
+  or public.user_mailbox_access(auth.uid(), from_email)
+);
+
 -- Both mailboxes are explicitly approved for their respective users.
 insert into public.role_default_mailboxes(role_name, mailbox_email, mailbox_provider) values
   ('admin_acct', 'sender@bridgeforthomes.com', 'resend'),
