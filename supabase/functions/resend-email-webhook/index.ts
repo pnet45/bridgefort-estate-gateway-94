@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { readBodyWithLimit } from "../_shared/webhookSecurity.ts";
+import { collectResendAddresses, matchAssignedResendMailbox } from "../_shared/resend-recipient.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -139,12 +140,19 @@ serve(async (req: Request) => {
       if (!receiveResponse.ok) throw new Error("Resend receiving API failed (" + receiveResponse.status + "): " + (await receiveResponse.text()).slice(0, 500));
       const received = await receiveResponse.json();
       const sender = parseAddress(String(received?.headers?.from || received?.from || eventData?.from || ""));
-      const recipients = [...new Set([...asList(received?.received_for || eventData?.received_for), ...asList(received?.to || eventData?.to)])];
+      const recipients = collectResendAddresses(
+        received?.received_for,
+        received?.to,
+        eventData?.received_for,
+        eventData?.to,
+      );
       const { data: assignedMailboxes, error: mailboxLookupError } = await supabase.from("admin_mailboxes")
         .select("mailbox_email").eq("mailbox_provider", "resend").eq("status", "active");
       if (mailboxLookupError) throw mailboxLookupError;
-      const assignedAddresses = new Set((assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "").trim().toLowerCase()).filter(Boolean));
-      const accountEmail = recipients.find((recipient) => assignedAddresses.has(parseAddress(recipient).email)) || "";
+      const accountEmail = matchAssignedResendMailbox(
+        recipients,
+        (assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "")),
+      ) || "";
       if (!sender.email || !accountEmail) {
         throw new Error("Inbound email does not target an active Resend mailbox.");
       }
