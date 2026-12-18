@@ -207,6 +207,9 @@ serve(async (req) => {
     }
 
     const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY');
+    if (!RESEND_API_KEY) {
+      throw new Error('RESEND_API_KEY is required to verify and process inbound mailbox recipients.');
+    }
     let subject = event.data?.subject || '(No Subject)';
     let from = event.data?.from || '';
     let to: unknown = event.data?.to || '';
@@ -216,7 +219,7 @@ serve(async (req) => {
     let receivedFor: unknown = event.data?.received_for || [];
     const createdAt = event.data?.created_at || event.created_at || new Date().toISOString();
 
-    if (RESEND_API_KEY) {
+    {
       // Full body — GET /emails/receiving/{id}
       try {
         const detailResp = await fetch(`https://api.resend.com/emails/receiving/${emailId}`, {
@@ -323,8 +326,6 @@ serve(async (req) => {
           console.error('Error fetching attachment list:', attListErr);
         }
       }
-    } else {
-      console.warn('RESEND_API_KEY is not set — inbound email will be saved with metadata only, no body or attachments.');
     }
 
     const fromName = typeof from === 'string' ? from : Array.isArray(from) ? from[0] : String(from || '');
