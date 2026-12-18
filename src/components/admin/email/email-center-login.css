@@ -1,0 +1,48 @@
+/* Email Center landing/login surface: dark mode must use dark surfaces with
+   high-contrast text. Scope this separately from the inbox reader and mailbox
+   switch dialog so mailbox actions and connection behaviour remain untouched. */
+.admin-theme-dark .email-center-login {
+  color: #f4f6fb !important;
+  background: #191621 !important;
+  border-color: #51465f !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 14px 34px rgba(0,0,0,.42), 0 3px 8px rgba(0,0,0,.28) !important;
+}
+.admin-theme-dark .email-center-login :is(h2,h3,p,label,strong,span) {
+  color: #f1edf7;
+  -webkit-text-fill-color: currentColor;
+}
+.admin-theme-dark .email-center-login .text-muted-foreground,
+.admin-theme-dark .email-center-login :is(.text-slate-500,.text-slate-600,.text-slate-700,.text-gray-500,.text-gray-600,.text-gray-700) {
+  color: #c7bfd2 !important;
+  -webkit-text-fill-color: #c7bfd2 !important;
+}
+.admin-theme-dark .email-center-login > .relative > .mb-8 p {
+  color: #d4ccdf !important;
+  -webkit-text-fill-color: #d4ccdf !important;
+}
+.admin-theme-dark .email-center-login > .relative > .space-y-5 > .rounded-2xl {
+  background: #24202e !important;
+  border-color: #51465f !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 5px 14px rgba(0,0,0,.28) !important;
+}
+.admin-theme-dark .email-center-login .rounded-xl.border,
+.admin-theme-dark .email-center-login .rounded-xl.border-dashed {
+  background: #211c2b !important;
+  color: #e8e1ef !important;
+  border-color: #51465f !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.045), 0 4px 12px rgba(0,0,0,.22) !important;
+}
+.admin-theme-dark .email-center-login input[type="checkbox"] {
+  accent-color: #a78bfa;
+}
+.admin-theme-dark .email-center-login .bg-slate-900 {
+  background: #100d18 !important;
+  color: #fff !important;
+}
+.admin-theme-dark .email-center-login .text-emerald-700 {
+  color: #6ee7b7 !important;
+  -webkit-text-fill-color: #6ee7b7 !important;
+}
+.admin-theme-light .email-center-login {
+  color: #211a2b;
+}
