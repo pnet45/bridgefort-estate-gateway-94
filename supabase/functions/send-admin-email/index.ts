@@ -144,7 +144,25 @@ const handler = async (req: Request): Promise<Response> => {
     const defaultFrom = chosen === "gmail"
       ? "Bridgefort Homes <me>"
       : "Bridgefort Homes Development Ltd <noreply@bridgeforthomes.com>";
-    const fromAddress = from || defaultFrom;
+    const fromAddress = from?.trim() || defaultFrom;
+
+    // Custom sender identities must be assigned to the caller for the selected provider.
+    // The built-in service sender remains available for the legacy Bridgefort Mail Center.
+    if (from?.trim()) {
+      const senderMatch = fromAddress.match(/<([^<>]+)>/);
+      const senderMailbox = (senderMatch?.[1] || fromAddress).trim().toLowerCase();
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(senderMailbox) || /[\r\n]/.test(fromAddress)) {
+        throw Object.assign(new Error("Invalid sender mailbox address"), { status: 400 });
+      }
+      const { data: mailboxAuthorized, error: mailboxError } = await service.rpc("user_mailbox_access", {
+        _user_id: claimsData.claims.sub,
+        _mailbox_email: senderMailbox,
+        _provider: chosen,
+      });
+      if (mailboxError || !mailboxAuthorized) {
+        throw Object.assign(new Error("Forbidden: you are not assigned to this sender mailbox"), { status: 403 });
+      }
+    }
 
     const data = chosen === "gmail"
       ? await sendViaGmail({ from: fromAddress, to, subject, html })
