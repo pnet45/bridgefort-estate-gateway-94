@@ -58,6 +58,15 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261215211000_email_assignment_mailbox_read_scope.sql
+
+      - name: Apply mailbox-scoped delivery-event read policy
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261218193000_scope_email_delivery_events_to_mailboxes.sql
+      - name: Verify delivery-event mailbox read boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/email_delivery_event_mailbox_scope.sql
       - name: Verify assignment permissions, status and audit history
         env:
           PGPASSWORD: postgres
