@@ -62,6 +62,9 @@ jobs:
       - name: Test webhook security helpers
         run: deno test supabase/functions/_shared/webhookSecurity_test.ts
 
+      - name: Test Resend mailbox read authorization
+        run: deno test supabase/functions/_shared/resend-mailbox-access_test.ts
+
       - name: Test Staff Communications cryptographic compatibility and AAD
         run: deno test supabase/tests/staff_chat_crypto_test.ts
 
@@ -73,6 +76,7 @@ jobs:
 
       - name: Type-check mailbox access and Gmail OAuth functions
         run: |
+          deno check supabase/functions/resend-receive-emails/index.ts
           deno check supabase/functions/gmail-sync/index.ts
           deno check supabase/functions/gmail-sync-to-db/index.ts
           deno check supabase/functions/gmail-oauth-start/index.ts

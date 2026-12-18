@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { canReadResendMessage } from "../_shared/resend-mailbox-access.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -69,6 +70,21 @@ serve(async (req) => {
 
     let data: any;
 
+    if (["get", "list-attachments", "get-attachment"].includes(action)) {
+      if (!emailId) {
+        return new Response(JSON.stringify({ error: "emailId is required for this action" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Use the caller-scoped client so admin_emails RLS enforces mailbox access.
+      // The service-role client is reserved for the downstream Resend API credentials.
+      const canReadMessage = await canReadResendMessage(authed, emailId);
+      if (!canReadMessage) {
+        return new Response(JSON.stringify({ error: "Forbidden: mailbox access denied" }), {
+          status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
 
     switch (action) {
       case 'list': {
