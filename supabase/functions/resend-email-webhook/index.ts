@@ -143,9 +143,11 @@ serve(async (req: Request) => {
       const { data: assignedMailboxes, error: mailboxLookupError } = await supabase.from("admin_mailboxes")
         .select("mailbox_email").eq("mailbox_provider", "resend").eq("status", "active");
       if (mailboxLookupError) throw mailboxLookupError;
-      const assignedAddresses = new Set((assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "").toLowerCase()));
-      const accountEmail = recipients.find((recipient) => assignedAddresses.has(recipient.toLowerCase())) || recipients[0] || "";
-      if (!sender.email || !accountEmail) throw new Error("Inbound email is missing a valid sender or destination mailbox.");
+      const assignedAddresses = new Set((assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "").trim().toLowerCase()).filter(Boolean));
+      const accountEmail = recipients.find((recipient) => assignedAddresses.has(parseAddress(recipient).email)) || "";
+      if (!sender.email || !accountEmail) {
+        throw new Error("Inbound email does not target an active Resend mailbox.");
+      }
       const html = typeof received?.html === "string" ? received.html : "";
       const textBody = typeof received?.text === "string" && received.text.trim() ? received.text : htmlToText(html);
       const { error: inboxError } = await supabase.from("admin_emails").upsert({
