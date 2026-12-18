@@ -1,3 +1,4 @@
+import { isSafeEmailHeaderValue, parseSenderMailbox } from "../_shared/admin-email-headers.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -135,6 +136,9 @@ const handler = async (req: Request): Promise<Response> => {
 
     const { to, name, subject, body, provider, from }: EmailRequest = await req.json();
     if (!to || !subject || !body) throw new Error("Missing required fields: to, subject, body");
+    if (!isSafeEmailHeaderValue(subject) || subject.length > 998) {
+      throw Object.assign(new Error("Invalid email subject header"), { status: 400 });
+    }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(to)) throw new Error("Invalid recipient email address");
@@ -144,7 +148,24 @@ const handler = async (req: Request): Promise<Response> => {
     const defaultFrom = chosen === "gmail"
       ? "Bridgefort Homes <me>"
       : "Bridgefort Homes Development Ltd <noreply@bridgeforthomes.com>";
-    const fromAddress = from || defaultFrom;
+    const fromAddress = from?.trim() || defaultFrom;
+
+    // Custom sender identities must be assigned to the caller for the selected provider.
+    // The built-in service sender remains available for the legacy Bridgefort Mail Center.
+    if (from?.trim()) {
+      const senderMailbox = parseSenderMailbox(fromAddress);
+      if (!senderMailbox) {
+        throw Object.assign(new Error("Invalid sender mailbox address"), { status: 400 });
+      }
+      const { data: mailboxAuthorized, error: mailboxError } = await service.rpc("user_mailbox_access", {
+        _user_id: claimsData.claims.sub,
+        _mailbox_email: senderMailbox,
+        _provider: chosen,
+      });
+      if (mailboxError || !mailboxAuthorized) {
+        throw Object.assign(new Error("Forbidden: you are not assigned to this sender mailbox"), { status: 403 });
+      }
+    }
 
     const data = chosen === "gmail"
       ? await sendViaGmail({ from: fromAddress, to, subject, html })
