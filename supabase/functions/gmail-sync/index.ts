@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
       const { data: updated, error: mirrorError } = await svc.from("admin_emails").update({
         ...patch, updated_at: new Date().toISOString(),
       }).eq("source", "gmail").eq("external_ref", messageId)
-        .or("account_email.eq." + mailboxEmail + ",from_email.eq." + mailboxEmail + ",to_email.eq." + mailboxEmail)
+        .eq("account_email", mailboxEmail)
         .select("id").maybeSingle();
       if (mirrorError) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but its local mailbox record could not be updated: " + mirrorError.message].filter(Boolean).join(" ");
       else if (!updated) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but no matching local mailbox record was found. Run mailbox sync to repair the mirror."].filter(Boolean).join(" ");
