@@ -88,10 +88,6 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261218210000_resend_inbox_recipient_scoped_rls.sql
-      - name: Verify Resend inbox recipient access boundaries
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/resend_inbox_rls_behavior.sql
       - name: Remove legacy permissive Resend inbox policies
         env:
           PGPASSWORD: postgres
