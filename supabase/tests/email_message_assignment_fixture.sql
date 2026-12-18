@@ -73,6 +73,6 @@ as $$ select public.is_global_admin(_user_id) or public.user_has_permission(_use
 grant execute on function public.can_manage_mailboxes(uuid) to authenticated, service_role;
 create or replace function public.admin_has_permission(_permission text, _user_id uuid default auth.uid())
 returns boolean language sql stable security definer set search_path=public
-as $ select public.is_global_admin(_user_id) or public.user_has_permission(_user_id,_permission) $;
+as 'select public.is_global_admin(_user_id) or public.user_has_permission(_user_id,_permission)';
 grant execute on function public.admin_has_permission(text,uuid) to authenticated, service_role;
 
