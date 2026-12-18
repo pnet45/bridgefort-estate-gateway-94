@@ -45,6 +45,7 @@ Deno.serve(async (req) => {
   const { data: candidates, error: fetchError } = await supabase
     .from("email_delivery_events")
     .select("id,event_key,recipient_email,recipient_name,subject,attempt_count,payload,provider,sender_email,sender_name")
+    .eq("provider", "resend")
     .eq("retryable", true)
     .in("status", ["failed", "queued"])
     .lt("updated_at", cutoff)
