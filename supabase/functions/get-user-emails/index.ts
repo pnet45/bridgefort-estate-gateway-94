@@ -1,3 +1,4 @@
+import { filterUserEmailsToVisibleProfiles } from "../_shared/user-email-visibility.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -65,9 +66,7 @@ const handler = async (req: Request): Promise<Response> => {
     const { data: { users }, error } = await service.auth.admin.listUsers();
     if (error) throw error;
 
-    const userEmails = (users || [])
-      .filter((u) => visibleIds.has(u.id))
-      .map((u) => ({ id: u.id, email: u.email }));
+    const userEmails = filterUserEmailsToVisibleProfiles(users || [], visibleProfiles || []);
 
     return new Response(JSON.stringify({ users: userEmails }), {
       status: 200,
