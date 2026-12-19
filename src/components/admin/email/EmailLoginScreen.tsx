@@ -56,7 +56,7 @@ export default function EmailLoginScreen({ mailboxes, loading, activeMailbox, ac
             <Button variant="ghost" size="icon" onClick={() => onSelect(activeMailbox)} className="h-8 w-8 rounded-lg"><ChevronDown className="h-4 w-4 rotate-180" /></Button>
           </div>
           <div className="max-h-[calc(88dvh-5rem)] overflow-y-auto overscroll-contain bg-[#f8f6fb] p-2 dark:bg-[#211c2b]">
-            {loading ? <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : mailboxRows.length === 0 ? <p className="p-6 text-center text-sm text-muted-foreground">No mailbox is assigned to you.</p> : mailboxRows.map((mb) => {
+            {loading ? <div className="flex justify-center p-8"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : mailboxRows.length === 0 ? <p className="p-6 text-center text-sm text-muted-foreground">{mailboxes.some(mailbox => mailbox.mailbox_provider === 'gmail') && !showGmailMailboxes ? 'Gmail mailboxes are hidden. Enable Gmail above to view approved Gmail mailboxes.' : 'No mailbox is assigned to you.'}</p> : mailboxRows.map((mb) => {
               const isGmail = mb.mailbox_provider === 'gmail';
               const needsConnect = isGmail && !mb.is_connected;
               const isConnecting = connectingEmail === mb.mailbox_email;
