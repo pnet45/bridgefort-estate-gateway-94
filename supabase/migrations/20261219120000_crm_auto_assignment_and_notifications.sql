@@ -132,7 +132,7 @@ security definer
 set search_path = ''
 as $
 begin
-  if new.assigned_to is not null and old.assigned_to is null then
+  if new.assigned_to is not null then
     perform private.queue_crm_lead_assignment_email(new.id, new.assigned_to);
   end if;
   return new;
