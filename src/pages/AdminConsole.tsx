@@ -54,13 +54,26 @@ type TawkWindow = Window & { Tawk_API?: { hideWidget?: () => void; showWidget?: 
 const ADMIN_TAB_CLASS = 'w-full justify-start text-left text-slate-800 hover:bg-slate-100 data-[state=active]:bg-[#241047] data-[state=active]:text-white gap-2 text-sm font-medium whitespace-normal focus-visible:outline-none [&>span]:min-w-0 [&>span]:whitespace-normal [&>span]:leading-tight focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2';
 const getAdminDisplayLabel = (role: string | null | undefined) => { if (!role) return 'Administrator'; if (role === 'admin_acct') return 'Manager Admin'; return isAdminRole(role) ? 'Administrator' : 'Administrator'; };
 
-type PersistentTabsContentProps = React.ComponentProps<typeof TabsContent> & { visitedTabs: string[] };
+type PersistentTabsContentProps = React.ComponentProps<typeof TabsContent> & {
+  visitedTabs: string[];
+  activeTab: string;
+};
 const RadixTabsContent = TabsContent;
-const PersistentTabsContent = ({ value, visitedTabs, children, ...props }: PersistentTabsContentProps) => (
-  <RadixTabsContent value={value} forceMount {...props}>
-    {visitedTabs.includes(value) ? children : null}
-  </RadixTabsContent>
-);
+const PersistentTabsContent = ({ value, visitedTabs, activeTab, children, ...props }: PersistentTabsContentProps) => {
+  const isActive = value === activeTab;
+  return (
+    <RadixTabsContent
+      value={value}
+      forceMount
+      {...props}
+      hidden={!isActive}
+      aria-hidden={!isActive}
+      style={{ ...props.style, display: isActive ? props.style?.display : 'none' }}
+    >
+      {visitedTabs.includes(value) ? children : null}
+    </RadixTabsContent>
+  );
+};
 
 const AdminConsole = () => {
   const { user, userRole, roles, signOut, permissions, hasPermission, profile, loading: authLoading } = useAuth();
@@ -284,32 +297,32 @@ const AdminConsole = () => {
         <TabsTrigger data-value="it-support" value="it-support" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><CircleHelp className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>IT & Support</span></TabsTrigger>
       </TabsList>
       </div>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="overview" className="min-w-0 space-y-6"><AdminDashboardStats/><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><div className="lg:col-span-2 space-y-6"><AdminInbox/><AdminEstateViewsLeaderboard/></div><div className="space-y-6"><AdminOnlineUsers/><AdminChat/></div></div></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="properties" className="min-w-0"><AdminPropertyManagement/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="allocations" className="min-w-0"><AdminClientAllocations/></PersistentTabsContent>
-      {(hasPermission('admin:view_documentation') || isGlobalAdmin || hasPermission('admin:all')) && <PersistentTabsContent visitedTabs={visitedTabs} value="documentation" className="min-w-0"><DocumentationWorkflow/></PersistentTabsContent>}
-      <PersistentTabsContent visitedTabs={visitedTabs} value="crm" className="min-w-0 space-y-6"><AdminBirthdayWidget/><AdminCRMWorkspace/><div className="grid grid-cols-1 lg:grid-cols-2 gap-6"><AdminTaskManager/><AdminCalendar/></div><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><AdminNotices/><AdminNotes/><AdminFileSharing/></div></PersistentTabsContent>
-      {canReviewReports && <PersistentTabsContent visitedTabs={visitedTabs} value="reports" className="min-w-0"><AdminDailyReports/></PersistentTabsContent>}
-      {canManageHR && <PersistentTabsContent visitedTabs={visitedTabs} value="hr-workspace" className="min-w-0"><AdminHRWorkspace/></PersistentTabsContent>}
-      <PersistentTabsContent visitedTabs={visitedTabs} value="users" className="min-w-0"><UserManagementTab/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="approvals" className="min-w-0"><AdminApprovalsHub onCountChange={setPendingCount}/></PersistentTabsContent>
-      {(hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} value="bmc-applications" className="min-w-0"><AdminBMCApplications canManage={hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin} /></PersistentTabsContent>}
-      {(hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} value="bmc-kyc" className="min-w-0"><AdminBMCKYC /></PersistentTabsContent>}
-      {(hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} value="bmc-commissions" className="min-w-0"><AdminBMCCommissions /></PersistentTabsContent>}
-      <PersistentTabsContent visitedTabs={visitedTabs} value="subscribers" className="min-w-0"><AdminEstateSubscribers/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="emails" className="min-w-0"><AdminEmailCenter/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="analytics" className="min-w-0"><AdminPropertyAnalytics/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="mlm-funnel" className="min-w-0"><AdminMlmFunnelDashboard/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="activity" className="min-w-0"><AdminActivityLogs/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="leo-knowledge" className="min-w-0"><AdminLeoKnowledgeManagement/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="training" className="min-w-0"><AdminTrainingRegistrations/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="cms" className="min-w-0"><AdminUnifiedCMSHub canManageContent={hasPermission('admin:view_cms')} canManageSections={hasPermission('admin:view_content')} canManageTraining={hasPermission('admin:view_content')} canManageGallery={hasPermission('admin:view_cms')} /></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="other-payments" className="min-w-0"><AdminOtherPayments/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="permissions" className="min-w-0"><AdminRolePermissions/></PersistentTabsContent>
-      {hasPermission('admin:manage_departments')&&<PersistentTabsContent visitedTabs={visitedTabs} value="departments" className="min-w-0"><AdminDepartmentManagement/></PersistentTabsContent>}
-      {hasPermission('admin:view_travels')&&<PersistentTabsContent visitedTabs={visitedTabs} value="travels" className="min-w-0"><AdminTravelDashboard/></PersistentTabsContent>}
-      <PersistentTabsContent visitedTabs={visitedTabs} value="settings" className="min-w-0"><AdminConsoleSettings theme={adminTheme} onThemeChange={setAdminTheme} sidebarCollapsed={sidebarCollapsed} onSidebarCollapsedChange={setSidebarCollapsed}/></PersistentTabsContent>
-      <PersistentTabsContent visitedTabs={visitedTabs} value="it-support" className="min-w-0"><AdminITSupport/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="overview" className="min-w-0 space-y-6"><AdminDashboardStats/><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><div className="lg:col-span-2 space-y-6"><AdminInbox/><AdminEstateViewsLeaderboard/></div><div className="space-y-6"><AdminOnlineUsers/><AdminChat/></div></div></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="properties" className="min-w-0"><AdminPropertyManagement/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="allocations" className="min-w-0"><AdminClientAllocations/></PersistentTabsContent>
+      {(hasPermission('admin:view_documentation') || isGlobalAdmin || hasPermission('admin:all')) && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="documentation" className="min-w-0"><DocumentationWorkflow/></PersistentTabsContent>}
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="crm" className="min-w-0 space-y-6"><AdminBirthdayWidget/><AdminCRMWorkspace/><div className="grid grid-cols-1 lg:grid-cols-2 gap-6"><AdminTaskManager/><AdminCalendar/></div><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><AdminNotices/><AdminNotes/><AdminFileSharing/></div></PersistentTabsContent>
+      {canReviewReports && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="reports" className="min-w-0"><AdminDailyReports/></PersistentTabsContent>}
+      {canManageHR && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="hr-workspace" className="min-w-0"><AdminHRWorkspace/></PersistentTabsContent>}
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="users" className="min-w-0"><UserManagementTab/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="approvals" className="min-w-0"><AdminApprovalsHub onCountChange={setPendingCount}/></PersistentTabsContent>
+      {(hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="bmc-applications" className="min-w-0"><AdminBMCApplications canManage={hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin} /></PersistentTabsContent>}
+      {(hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="bmc-kyc" className="min-w-0"><AdminBMCKYC /></PersistentTabsContent>}
+      {(hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="bmc-commissions" className="min-w-0"><AdminBMCCommissions /></PersistentTabsContent>}
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="subscribers" className="min-w-0"><AdminEstateSubscribers/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="emails" className="min-w-0"><AdminEmailCenter/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="analytics" className="min-w-0"><AdminPropertyAnalytics/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="mlm-funnel" className="min-w-0"><AdminMlmFunnelDashboard/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="activity" className="min-w-0"><AdminActivityLogs/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="leo-knowledge" className="min-w-0"><AdminLeoKnowledgeManagement/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="training" className="min-w-0"><AdminTrainingRegistrations/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="cms" className="min-w-0"><AdminUnifiedCMSHub canManageContent={hasPermission('admin:view_cms')} canManageSections={hasPermission('admin:view_content')} canManageTraining={hasPermission('admin:view_content')} canManageGallery={hasPermission('admin:view_cms')} /></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="other-payments" className="min-w-0"><AdminOtherPayments/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="permissions" className="min-w-0"><AdminRolePermissions/></PersistentTabsContent>
+      {hasPermission('admin:manage_departments')&&<PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="departments" className="min-w-0"><AdminDepartmentManagement/></PersistentTabsContent>}
+      {hasPermission('admin:view_travels')&&<PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="travels" className="min-w-0"><AdminTravelDashboard/></PersistentTabsContent>}
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="settings" className="min-w-0"><AdminConsoleSettings theme={adminTheme} onThemeChange={setAdminTheme} sidebarCollapsed={sidebarCollapsed} onSidebarCollapsedChange={setSidebarCollapsed}/></PersistentTabsContent>
+      <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="it-support" className="min-w-0"><AdminITSupport/></PersistentTabsContent>
     </Tabs></main>
   </div>;
 };
