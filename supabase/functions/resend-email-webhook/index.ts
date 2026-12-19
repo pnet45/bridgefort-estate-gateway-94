@@ -219,6 +219,47 @@ serve(async (req: Request) => {
         const { error: deliveryInsertError } = await supabase.from("email_delivery_events").upsert(deliveryRecord, { onConflict: "event_key" });
         if (deliveryInsertError) throw deliveryInsertError;
       }
+
+      // Acknowledge inbound mail only after it has been durably saved. Resend's
+      // idempotency key prevents webhook retries from sending duplicate replies.
+      // Replies originate from the exact active departmental mailbox and route
+      // replies back to that mailbox. Automated senders and self-mail are skipped.
+      const autoSubmitted = String(received?.headers?.["auto-submitted"] || received?.headers?.["Auto-Submitted"] || "").toLowerCase();
+      const senderLocalPart = sender.email.split("@")[0] || "";
+      const looksAutomated = /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
+      const isAutomatedMessage = autoSubmitted !== "" && autoSubmitted !== "no";
+      const isSelfMessage = sender.email === accountEmail.toLowerCase();
+      const autoReplyEnabled = Deno.env.get("DEPARTMENT_AUTO_REPLY_ENABLED") !== "false";
+      if (autoReplyEnabled && !looksAutomated && !isAutomatedMessage && !isSelfMessage && sender.email.includes("@")) {
+        const acknowledgementText = "Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd";
+        const acknowledgementHtml = "<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd</strong>.</p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd</strong></p>";
+        try {
+          const acknowledgement = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + resendApiKey,
+              "Content-Type": "application/json",
+              "Idempotency-Key": "bridgefort-inbound-ack-" + providerMessageId,
+            },
+            body: JSON.stringify({
+              from: "Bridgefort Homes Development Ltd <" + accountEmail + ">",
+              to: [sender.email],
+              reply_to: accountEmail,
+              subject: "We have received your message",
+              text: acknowledgementText,
+              html: acknowledgementHtml,
+              headers: { "X-Bridgefort-Auto-Reply": "departmental-inbound-acknowledgement" },
+            }),
+          });
+          if (!acknowledgement.ok) {
+            console.warn("Departmental auto-acknowledgement was not sent:", acknowledgement.status, (await acknowledgement.text()).slice(0, 400));
+          }
+        } catch (acknowledgementError) {
+          // Acknowledgement failure must never prevent the original message
+          // from being retained in the department's mailbox.
+          console.warn("Departmental auto-acknowledgement failed:", acknowledgementError);
+        }
+      }
     }
 
     if (providerMessageId && status && eventType !== "email.received") {

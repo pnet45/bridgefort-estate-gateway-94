@@ -1,0 +1,45 @@
+name: CRM automatic lead assignment PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*crm_auto_assignment_and_notifications.sql'
+      - 'supabase/tests/crm_auto_assignment_migration_smoke.sql'
+      - '.github/workflows/crm-auto-assignment-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*crm_auto_assignment_and_notifications.sql'
+      - 'supabase/tests/crm_auto_assignment_migration_smoke.sql'
+      - '.github/workflows/crm-auto-assignment-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  crm-auto-assignment:
+    name: Apply migration and verify lead assignment in disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migration and test automatic, manual and historical assignment
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/crm_auto_assignment_migration_smoke.sql

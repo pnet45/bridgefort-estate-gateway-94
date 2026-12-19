@@ -1543,3 +1543,98 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
   color: #f3eff8 !important;
   -webkit-text-fill-color: #f3eff8 !important;
 }
+
+
+/* Staff Communications — familiar messenger layout with tactile, accessible
+   controls. Styling only: conversation membership, encryption and call
+   signalling remain governed by the existing secure workspace. */
+.staff-chat-theme {
+  --staff-chat-surface: #f7f5fa;
+  --staff-chat-panel: #ffffff;
+  --staff-chat-raised: #eee9f4;
+  --staff-chat-ink: #292132;
+  --staff-chat-muted: #62596c;
+  --staff-chat-border: #d7cddd;
+  color: var(--staff-chat-ink);
+  background: var(--staff-chat-surface);
+  border: 1px solid var(--staff-chat-border);
+  box-shadow: 8px 10px 24px rgba(29,20,40,.12), inset 0 1px 0 rgba(255,255,255,.95);
+}
+.staff-chat-theme.admin-theme-dark {
+  --staff-chat-surface: #17141f;
+  --staff-chat-panel: #211c2b;
+  --staff-chat-raised: #30283b;
+  --staff-chat-ink: #f4eff8;
+  --staff-chat-muted: #c0b6cd;
+  --staff-chat-border: #51465f;
+  color: var(--staff-chat-ink);
+  background: var(--staff-chat-surface);
+  box-shadow: 8px 10px 24px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.staff-chat-theme :is(h2,h3,[data-slot="card-title"]) {
+  color: var(--staff-chat-ink) !important;
+  -webkit-text-fill-color: var(--staff-chat-ink) !important;
+}
+.staff-chat-theme :is(.text-slate-100,.text-slate-200,.text-slate-300,.text-white) {
+  color: var(--staff-chat-ink) !important;
+  -webkit-text-fill-color: var(--staff-chat-ink) !important;
+}
+.staff-chat-theme :is(.text-slate-400,.text-slate-500) {
+  color: var(--staff-chat-muted) !important;
+  -webkit-text-fill-color: var(--staff-chat-muted) !important;
+}
+.staff-chat-theme :is(.bg-slate-950,.bg-slate-900,.bg-slate-800) {
+  background: var(--staff-chat-panel) !important;
+}
+.staff-chat-theme :is(.border-slate-800,.border-slate-700) {
+  border-color: var(--staff-chat-border) !important;
+}
+.staff-chat-theme aside {
+  background: var(--staff-chat-raised) !important;
+  border-color: var(--staff-chat-border) !important;
+}
+.staff-chat-theme main {
+  background: var(--staff-chat-surface) !important;
+}
+.staff-chat-theme input:not([type="checkbox"]):not([type="file"]) {
+  color: var(--staff-chat-ink) !important;
+  background: var(--staff-chat-panel) !important;
+  border-color: var(--staff-chat-border) !important;
+  box-shadow: inset 2px 2px 5px rgba(30,20,42,.08), 0 1px 0 rgba(255,255,255,.75);
+}
+.staff-chat-theme input::placeholder {
+  color: var(--staff-chat-muted) !important;
+  opacity: 1;
+}
+.staff-chat-theme button {
+  transition: background-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.staff-chat-theme button:not(:disabled):active {
+  transform: translateY(1px);
+}
+.staff-chat-theme button:focus-visible,
+.staff-chat-theme input:focus-visible {
+  outline: 2px solid #c79a35 !important;
+  outline-offset: 2px;
+}
+.staff-chat-theme :is(button,[role="button"]) {
+  min-height: 38px;
+}
+.staff-chat-theme .rounded-2xl.bg-primary {
+  box-shadow: 0 3px 0 rgba(37,20,55,.22), 0 5px 12px rgba(37,20,55,.12), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.staff-chat-theme .rounded-2xl.border {
+  box-shadow: 0 2px 5px rgba(20,15,30,.08), inset 0 1px 0 rgba(255,255,255,.08);
+}
+@media (max-width: 767px) {
+  .staff-chat-theme section,
+  .staff-chat-theme [role="dialog"] {
+    max-width: 100%;
+  }
+  .staff-chat-theme .staff-chat-message-composer {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .staff-chat-theme :is(button,[role="button"]) {
+    min-height: 42px;
+  }
+}
