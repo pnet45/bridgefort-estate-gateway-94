@@ -360,8 +360,8 @@ serve(async (req) => {
     // Acknowledge only after the inbound message is stored. The same Resend
     // idempotency key is used by the newer webhook handler so dual endpoint
     // delivery cannot create duplicate acknowledgements.
-    const senderMatch = fromName.match(/<([^<>\\s]+@[^<>\\s]+)>/);
-    const senderEmail = (senderMatch?.[1] || fromName).trim().toLowerCase();
+    const senderMatch = fromName.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+    const senderEmail = (senderMatch?.[0] || '').trim().toLowerCase();
     const senderLocalPart = senderEmail.split('@')[0] || '';
     const autoSubmitted = String(emailHeaders['auto-submitted'] || emailHeaders['Auto-Submitted'] || '').toLowerCase();
     const automated = (autoSubmitted !== '' && autoSubmitted !== 'no')
