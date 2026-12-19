@@ -1,7 +1,7 @@
 {
   "version": 1,
   "sdk_version": "0.26.1",
-  "path": "/functions/v1/mcp",
+  "path": "/mcp",
   "auth": {
     "type": "oauth",
     "issuer": "https://xyvspvtdaacqfmfocvhw.supabase.co/auth/v1",
@@ -26,29 +26,28 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
             "query": {
-              "type": "string",
-              "description": "Free text matched against estate name, title and location."
+              "description": "Free text matched against estate name, title and location.",
+              "type": "string"
             },
             "location": {
-              "type": "string",
-              "description": "Filter by location, e.g. 'Asaba' or 'Ibeju-Lekki'."
+              "description": "Filter by location, e.g. 'Asaba' or 'Ibeju-Lekki'.",
+              "type": "string"
             },
             "available_only": {
-              "type": "boolean",
-              "description": "Exclude sold-out estates. Defaults to true."
+              "description": "Exclude sold-out estates. Defaults to true.",
+              "type": "boolean"
             },
             "limit": {
+              "description": "Max results (default 10).",
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "description": "Max results (default 10)."
+              "maximum": 50
             }
-          },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          }
         },
         "outputSchema": null
       },
@@ -62,31 +61,30 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
             "query": {
-              "type": "string",
-              "description": "Free text matched against listing title, city and estate."
+              "description": "Free text matched against listing title, city and estate.",
+              "type": "string"
             },
             "city": {
-              "type": "string",
-              "description": "Filter by city, e.g. 'Lagos'."
+              "description": "Filter by city, e.g. 'Lagos'.",
+              "type": "string"
             },
             "min_bedrooms": {
+              "description": "Minimum number of bedrooms.",
               "type": "integer",
               "minimum": 0,
-              "maximum": 20,
-              "description": "Minimum number of bedrooms."
+              "maximum": 20
             },
             "limit": {
+              "description": "Max results (default 10).",
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "description": "Max results (default 10)."
+              "maximum": 50
             }
-          },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          }
         },
         "outputSchema": null
       },
@@ -116,26 +114,25 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
             "moderation_status": {
+              "description": "Filter by moderation status.",
               "type": "string",
               "enum": [
                 "pending",
                 "approved",
                 "rejected"
-              ],
-              "description": "Filter by moderation status."
+              ]
             },
             "limit": {
+              "description": "Max results (default 20).",
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "description": "Max results (default 20)."
+              "maximum": 50
             }
-          },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          }
         },
         "outputSchema": null
       },
@@ -149,21 +146,20 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
             "unread_only": {
-              "type": "boolean",
-              "description": "Only return unread notifications."
+              "description": "Only return unread notifications.",
+              "type": "boolean"
             },
             "limit": {
+              "description": "Max results (default 20).",
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "description": "Max results (default 20)."
+              "maximum": 50
             }
-          },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          }
         },
         "outputSchema": null
       },
@@ -178,19 +174,19 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
           "type": "object",
           "properties": {
             "notification_id": {
               "type": "string",
               "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "ID of the notification to mark as read."
             }
           },
           "required": [
             "notification_id"
-          ],
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          ]
         },
         "outputSchema": null
       }
