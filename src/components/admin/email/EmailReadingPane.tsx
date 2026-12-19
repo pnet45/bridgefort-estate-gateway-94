@@ -252,7 +252,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
       </div>
 
       {/* Thread / Body */}
-      <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
+      <ScrollArea className="email-message-body-scroll min-h-0 min-w-0 flex-1 overflow-hidden">
         <div className="w-full min-w-0 divide-y divide-border">
           {allEmails.map((e) => (
             <div key={e.id} className="min-w-0 px-4 py-4 sm:px-6">
