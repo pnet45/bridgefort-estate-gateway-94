@@ -121,15 +121,33 @@ begin
   select nullif(trim(concat_ws(' ', first_name, last_name)), '')
     into v_assignee_name from public.profiles where id = v_assignee;
 
-  perform private.queue_crm_lead_assignment_email(new.id, v_assignee);
   return new;
 end;
-$$;
+$;
+
+create or replace function private.notify_auto_assigned_crm_lead()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.assigned_to is not null and old.assigned_to is null then
+    perform private.queue_crm_lead_assignment_email(new.id, new.assigned_to);
+  end if;
+  return new;
+end;
+$;
 
 drop trigger if exists crm_auto_assign_new_lead on public.crm_leads;
 create trigger crm_auto_assign_new_lead
 before insert on public.crm_leads
 for each row execute function private.auto_assign_new_crm_lead();
+
+drop trigger if exists crm_notify_auto_assigned_lead on public.crm_leads;
+create trigger crm_notify_auto_assigned_lead
+after insert on public.crm_leads
+for each row execute function private.notify_auto_assigned_crm_lead();
 
 create or replace function public.auto_assign_unassigned_crm_leads()
 returns jsonb
@@ -164,8 +182,6 @@ begin
       where id = v_lead.id and assigned_to is null;
     if found then
       perform private.queue_crm_lead_assignment_email(v_lead.id, v_assignee);
-      insert into public.crm_lead_activities (lead_id, activity_type, description, created_by)
-      values (v_lead.id, 'assignment', 'Automatically assigned to an active administrator.', auth.uid());
       v_count := v_count + 1;
     end if;
   end loop;
@@ -176,6 +192,7 @@ $$;
 revoke all on function private.crm_choose_lead_assignee() from public, anon, authenticated;
 revoke all on function private.queue_crm_lead_assignment_email(uuid,uuid) from public, anon, authenticated;
 revoke all on function private.auto_assign_new_crm_lead() from public, anon, authenticated;
+revoke all on function private.notify_auto_assigned_crm_lead() from public, anon, authenticated;
 revoke all on function public.auto_assign_unassigned_crm_leads() from public, anon;
 grant execute on function public.auto_assign_unassigned_crm_leads() to authenticated;
 
