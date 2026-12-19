@@ -1092,7 +1092,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
         </CardContent>
       </Card>
 
-      {open && <section className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel mt-3 flex h-[min(78dvh,760px)] min-h-[560px] w-full max-w-full flex-col gap-0 overflow-hidden rounded-2xl border border-current/10 p-0 shadow-[0_12px_34px_rgba(0,0,0,.18)]`}>
+      {open && <section className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel mt-3 flex h-[min(82dvh,760px)] min-h-[min(560px,calc(100dvh-8rem))] w-full max-w-full flex-col gap-0 overflow-hidden rounded-2xl border border-current/10 p-0 shadow-[0_12px_34px_rgba(0,0,0,.18)]`}>
         <div className="flex shrink-0 items-center justify-end border-b border-current/10 px-3 py-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} className="border-border bg-background text-foreground">Close workspace</Button></div>
           <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-current/10 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
@@ -1217,7 +1217,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       )}
                     </ScrollArea>
 
-                    <div className="shrink-0 border-t border-slate-800 bg-slate-900/70 p-3 sm:p-4">
+                    <div className="staff-chat-message-composer shrink-0 border-t border-slate-800 bg-slate-900/70 p-3 sm:p-4">
                       {typingUsers.length > 0 && <p className="mb-2 text-[11px] text-emerald-300">{typingUsers.map(id => displayName(memberDirectory.get(id))).join(', ')} typing…</p>}
                       {replyTo && <div className="mb-2 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2"><Reply className="h-3.5 w-3.5 text-primary" /><span className="min-w-0 flex-1 truncate text-xs text-slate-300">Replying to {displayName(memberDirectory.get(replyTo.sender_id))}: {replyTo.plaintext}</span><button type="button" onClick={() => setReplyTo(null)}><X className="h-3.5 w-3.5 text-slate-500" /></button></div>}
                       {editingMessageId && <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"><Pencil className="h-3.5 w-3.5 text-amber-300" /><span className="flex-1 text-xs text-amber-100">Editing your message</span><button type="button" onClick={() => { setEditingMessageId(null); setNewMessage(''); }}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>}
