@@ -110,7 +110,6 @@ set search_path = ''
 as $$
 declare
   v_assignee uuid;
-  v_assignee_name text;
 begin
   if new.assigned_to is not null then return new; end if;
 
@@ -119,9 +118,6 @@ begin
   if v_assignee is null then return new; end if;
 
   new.assigned_to := v_assignee;
-  select nullif(trim(concat_ws(' ', first_name, last_name)), '')
-    into v_assignee_name from public.profiles where id = v_assignee;
-
   return new;
 end;
 $;
