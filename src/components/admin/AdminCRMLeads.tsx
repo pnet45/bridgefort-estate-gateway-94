@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from '@/hooks/use-toast';
+import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
 import {
   Plus, Search, Phone, Mail, User, Calendar, Clock,
   MessageSquare, Trash2, Pencil, CheckCircle, Filter,
@@ -148,6 +149,8 @@ interface PropertyOption { id: string; name: string; kind: 'estate' | 'listing' 
 
 const AdminCRMLeads: React.FC = () => {
   const { user } = useAuth();
+  const { isGlobalAdmin } = useIsGlobalAdmin();
+  const [bulkAssigning, setBulkAssigning] = useState(false);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [stats, setStats] = useState<CRMLeadMetrics>(EMPTY_CRM_METRICS);
@@ -658,6 +661,20 @@ const AdminCRMLeads: React.FC = () => {
           <ArrowUpDown className="h-4 w-4" />{sortDirection === 'asc' ? 'Ascending' : 'Descending'}
         </Button>
         <Button variant={overdueOnly ? 'default' : 'outline'} onClick={() => setOverdueOnly(value => !value)}><Clock className="h-4 w-4 mr-1" />Overdue</Button>
+        {isGlobalAdmin && <Button type="button" variant="outline" disabled={bulkAssigning} onClick={async () => {
+          setBulkAssigning(true);
+          const { data, error } = await (supabase as any).rpc('auto_assign_unassigned_crm_leads');
+          setBulkAssigning(false);
+          if (error) {
+            toast({ title: 'Automatic assignment failed', description: error.message, variant: 'destructive' });
+            return;
+          }
+          const assignedCount = Number(data?.assigned_count || 0);
+          toast({ title: 'Lead assignment completed', description: assignedCount ? `${assignedCount} unassigned lead(s) assigned. Assignees will receive email notifications.` : 'There were no unassigned leads or no eligible active administrators.' });
+          fetchLeads();
+        }} className="gap-1 border-border text-foreground">
+          <UsersIcon className="h-4 w-4" /> {bulkAssigning ? 'Assigning…' : 'Auto-assign unassigned'}
+        </Button>}
         <Button onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '' }); setIsFormOpen(true); }} className="gap-1">
           <Plus className="h-4 w-4" /> Add Lead
         </Button>
