@@ -106,7 +106,7 @@ begin
   select count(*) into n from public.crm_leads where name like 'Historical Lead %' and assigned_to is not null;
   if n <> 2 then raise exception 'Historical unassigned leads were not all assigned'; end if;
   select count(*) into n from public.email_delivery_events where template_key='crm_lead_assignment' and status='queued';
-  if n <> 4 then raise exception 'Expected four queued assignment emails total, got %', n; end if;
+  if n <> 5 then raise exception 'Expected five queued assignment emails total (including the manually assigned new lead), got %', n; end if;
 end $$;
 
 select 'CRM auto-assignment migration and behaviour tests passed' as result;
