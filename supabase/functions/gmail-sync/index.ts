@@ -27,6 +27,89 @@ function utf8Base64(value: string) {
   return wrapBase64(btoa(binary));
 }
 
+function extractSenderEmail(value: string) {
+  const bracketed = value.match(/<([^<>\s]+@[^<>\s]+)>/);
+  const candidate = (bracketed?.[1] || value).trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ? candidate : "";
+}
+
+async function acknowledgeGmailInbound(svc: any, mailboxEmail: string, googleAccountEmail: string, googleMailboxId: string, message: any, headers: Record<string, string>) {
+  const senderEmail = extractSenderEmail(headers.from || "");
+  const localPart = senderEmail.split("@")[0] || "";
+  const autoSubmitted = (headers["auto-submitted"] || "").toLowerCase();
+  const precedence = (headers.precedence || "").toLowerCase();
+  const isAutomated = (autoSubmitted !== "" && autoSubmitted !== "no")
+    || ["bulk", "list", "junk"].includes(precedence)
+    || !!headers["list-id"]
+    || /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(localPart);
+  if (!senderEmail || isAutomated || senderEmail === mailboxEmail || senderEmail === googleAccountEmail) return;
+
+  const eventKey = `gmail-inbound-ack:${mailboxEmail}:${message.id}`;
+  const now = new Date().toISOString();
+  const { data: inserted, error: insertError } = await svc.from("email_delivery_events").insert({
+    event_key: eventKey,
+    recipient_email: senderEmail,
+    recipient_name: headers.from || null,
+    provider: "gmail",
+    sender_email: mailboxEmail,
+    sender_name: "Bridgefort Homes Development Ltd",
+    template_key: "department_inbound_acknowledgement",
+    source_function: "gmail-sync",
+    source_reference: String(message.id),
+    status: "sending",
+    attempt_count: 1,
+    retryable: false,
+    metadata: { direction: "inbound_acknowledgement", mailbox_email: mailboxEmail, thread_id: message.threadId || null },
+    payload: { provider: "gmail", mailbox_email: mailboxEmail },
+    queued_at: now,
+    updated_at: now,
+  }).select("id").maybeSingle();
+
+  let eventId = inserted?.id || null;
+  if (insertError?.code === "23505") {
+    // Retry a prior failed acknowledgement once; a row still marked "sending"
+    // is treated as in-flight to avoid concurrent duplicate replies.
+    const { data: retried } = await svc.from("email_delivery_events")
+      .update({ status: "sending", attempt_count: 2, error_message: null, updated_at: now })
+      .eq("event_key", eventKey).eq("status", "failed").select("id").maybeSingle();
+    eventId = retried?.id || null;
+  } else if (insertError) {
+    console.warn("Could not claim Gmail auto-acknowledgement:", insertError.message);
+    return;
+  }
+  if (!eventId) return;
+
+  const subject = "We have received your message";
+  const html = "<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd</strong>.</p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd</strong></p>";
+  try {
+    const raw = b64UrlEncode(buildMimeMessage({
+      from: "Bridgefort Homes Development Ltd <" + mailboxEmail + ">",
+      to: senderEmail,
+      subject,
+      html,
+    }));
+    const sent = await gmailFetch(svc, mailboxEmail, "/users/me/messages/send", {
+      method: "POST",
+      body: JSON.stringify({ raw, threadId: message.threadId }),
+    }, googleAccountEmail, googleMailboxId);
+    await svc.from("email_delivery_events").update({
+      status: "sent",
+      provider_message_id: sent?.id || null,
+      sent_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      last_provider_event_type: "gmail.sent",
+    }).eq("id", eventId);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    await svc.from("email_delivery_events").update({
+      status: "failed",
+      error_message: reason.slice(0, 1500),
+      updated_at: new Date().toISOString(),
+    }).eq("id", eventId);
+    console.warn("Gmail departmental acknowledgement failed:", reason);
+  }
+}
+
 function buildMimeMessage({
   from, to, cc, bcc, subject, html,
 }: {
@@ -144,12 +227,16 @@ Deno.serve(async (req) => {
         const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail, googleMailboxId);
         const messages = await Promise.all((list.messages || []).map(async (m: any) => {
           const meta = await gmailFetch(svc, mailboxEmail,
-            `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date`,
+            `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=Auto-Submitted&metadataHeaders=Precedence&metadataHeaders=List-Id`,
             {}, googleAccountEmail, googleMailboxId);
           const h: Record<string,string> = {};
           (meta.payload?.headers || []).forEach((x:any) => h[x.name.toLowerCase()] = x.value);
+          const labelIds = meta.labelIds || [];
+          if (labelIds.includes("INBOX") && !labelIds.includes("SENT")) {
+            await acknowledgeGmailInbound(svc, mailboxEmail, googleAccountEmail, googleMailboxId, meta, h);
+          }
           return {
-            id: meta.id, threadId: meta.threadId, labelIds: meta.labelIds || [],
+            id: meta.id, threadId: meta.threadId, labelIds,
             snippet: meta.snippet || "", internalDate: meta.internalDate,
             from: h.from || "", to: h.to || "", cc: h.cc || "", bcc: h.bcc || "",
             subject: h.subject || "(No Subject)", date: h.date || "",
