@@ -11,7 +11,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $$$
   select ar.user_id
   from public.admin_roles ar
   join public.profiles p on p.id = ar.user_id
@@ -37,7 +37,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $$$
 declare
   v_lead public.crm_leads%rowtype;
   v_email text;
@@ -107,7 +107,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $$$
 declare
   v_assignee uuid;
 begin
@@ -120,21 +120,21 @@ begin
   new.assigned_to := v_assignee;
   return new;
 end;
-$;
+$$;
 
 create or replace function private.notify_auto_assigned_crm_lead()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.assigned_to is not null then
     perform private.queue_crm_lead_assignment_email(new.id, new.assigned_to);
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists crm_auto_assign_new_lead on public.crm_leads;
 create trigger crm_auto_assign_new_lead
@@ -151,7 +151,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $$$
 declare
   v_lead record;
   v_assignee uuid;
