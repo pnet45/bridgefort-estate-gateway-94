@@ -3,6 +3,8 @@
 -- assignments are preserved; bulk routing is an explicit Global Admin RPC.
 begin;
 
+create schema if not exists private;
+
 create or replace function private.crm_choose_lead_assignee()
 returns uuid
 language sql
