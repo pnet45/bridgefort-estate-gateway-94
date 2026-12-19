@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { bridgefortLegalTemplates } from "@/lib/legalDocumentTemplates";
-import { FileText, RefreshCw, Search, Save, Mail, Printer, ShieldCheck, Download } from "lucide-react";
+import { FileText, RefreshCw, Search, Save, Mail, Printer, ShieldCheck, Download, Eye, EyeOff } from "lucide-react";
 
 type DocumentType = "contract_of_sale" | "survey_plan" | "plot_demarcation" | "deed_of_assignment";
 type PurchaseOrder = {
@@ -65,6 +65,7 @@ const DocumentationWorkflow: React.FC = () => {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"queue" | "templates">("queue");
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({});
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<DocumentType>("contract_of_sale");
   const [draft, setDraft] = useState<Template | null>(null);
 
@@ -286,8 +287,8 @@ const DocumentationWorkflow: React.FC = () => {
   const propertyReady = enriched.filter((row) => row.propertyPaid).length;
   const documentationReady = enriched.filter((row) => !!row.feePayment).length;
 
-  return <div className="space-y-5 min-w-0">
-    <div className="rounded-2xl bg-gradient-to-r from-[#241047] to-[#3c2362] p-5 sm:p-6 text-white shadow-sm">
+  return <div className="documentation-workflow space-y-5 min-w-0">
+    <div className="documentation-workflow-hero rounded-2xl border border-[#4a3a59] bg-[#241b30] p-5 sm:p-6 text-white shadow-[7px_8px_18px_rgba(20,12,32,.22),inset_0_1px_0_rgba(255,255,255,.12)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div><div className="flex items-center gap-2 text-sm text-white/75"><ShieldCheck className="h-4 w-4"/> Payment-gated document delivery</div><h2 className="mt-2 text-2xl font-bold">Transaction Documentation</h2><p className="mt-1 max-w-2xl text-sm text-white/80">Prepare, personalize, and email transaction PDFs. Eligibility is checked again by the server before any email is sent.</p></div>
         <Button variant="secondary" onClick={() => void load()} disabled={loading} className="shrink-0 gap-2"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}/>Refresh</Button>
@@ -323,8 +324,23 @@ const DocumentationWorkflow: React.FC = () => {
       {loading ? <Card><CardContent className="py-12 text-center text-muted-foreground">Loading payment and documentation records…</CardContent></Card> : !enriched.length ? <Card><CardContent className="py-12 text-center"><FileText className="mx-auto h-9 w-9 text-muted-foreground"/><p className="mt-3 font-semibold">No matching purchase records</p><p className="mt-1 text-sm text-muted-foreground">Try another search or refresh the records.</p></CardContent></Card> : enriched.map((row) => {
         const history = docsForOrder(row.order.id);
         return <Card key={row.order.id} className="overflow-hidden border-slate-200 bg-white">
-          <CardHeader className="pb-3"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><CardTitle className="text-base text-slate-900">{row.clientName}</CardTitle><p className="mt-1 break-all text-sm text-slate-600">{row.clientEmail || "Client email missing"}</p><p className="mt-2 font-semibold text-slate-900">{row.propertyName}</p><p className="text-xs text-slate-600">{row.propertyAddress || "Property address not recorded"} · {row.plotCount} {row.plotCount === 1 ? "plot" : "plots"} · {row.plotSize}</p><p className="mt-2 text-xs text-slate-500">Order {row.order.id.slice(0,8)} · {new Date(row.order.created_at).toLocaleDateString("en-NG")}</p></div><div className="flex flex-wrap gap-2"><Badge variant={row.propertyPaid ? "default" : "secondary"}>{row.propertyPaid ? "Property fully paid" : `Balance ${money(row.balance)}`}</Badge><Badge variant={row.feePayment ? "default" : "outline"}>{row.feePayment ? "Documentation fee paid" : "Documentation fee pending"}</Badge></div></div></CardHeader>
-          <CardContent className="space-y-4">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 flex-1">
+                <CardTitle className="truncate text-base text-foreground">{row.clientName || "Unnamed subscriber"}</CardTitle>
+                <p className="mt-1 truncate text-sm font-medium text-foreground">{row.propertyName || "Estate not recorded"}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <Badge variant="outline">{row.plotCount} {row.plotCount === 1 ? "plot" : "plots"}</Badge>
+                  <span>{row.plotSize}</span>
+                </div>
+              </div>
+              <Button type="button" variant="outline" size="sm" aria-expanded={expandedOrderId === row.order.id} aria-label={expandedOrderId === row.order.id ? "Hide subscriber details and documents" : "View subscriber details and documents"} onClick={() => setExpandedOrderId(current => current === row.order.id ? null : row.order.id)} className="shrink-0 gap-2 rounded-xl border-border bg-card text-foreground shadow-sm">
+                {expandedOrderId === row.order.id ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                <span className="hidden sm:inline">{expandedOrderId === row.order.id ? "Hide details" : "View details"}</span>
+              </Button>
+            </div>
+          </CardHeader>
+          {expandedOrderId === row.order.id && <CardContent className="space-y-4 border-t border-border bg-muted/20 pt-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3"><div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Purchase price</p><p className="mt-1 font-semibold text-slate-900">{money(row.total)}</p></div><div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Amount paid</p><p className="mt-1 font-semibold text-slate-900">{money(row.paid)}</p></div><div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">Outstanding</p><p className="mt-1 font-semibold text-slate-900">{money(row.balance)}</p></div></div>
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
               {DOCS.map((doc) => {
@@ -349,7 +365,7 @@ const DocumentationWorkflow: React.FC = () => {
               })}
             </div>
             {history.length > 0 && <div className="border-t pt-3"><p className="mb-2 text-sm font-semibold text-slate-800">Delivery history</p><div className="space-y-2">{history.slice(0,6).map((doc)=><div key={doc.id} className="flex flex-col gap-1 rounded-lg bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-slate-800">{titleCase(doc.document_type)} · {doc.file_name}</p><p className="text-xs text-slate-500">{new Date(doc.sent_at).toLocaleString("en-NG")}</p></div><div className="flex items-center gap-2"><Badge variant={doc.status === "sent" ? "default" : "destructive"}>{doc.status}</Badge><Button variant="outline" size="sm" onClick={()=>void viewSentDocument(doc)} className="gap-1"><Download className="h-3.5 w-3.5"/>PDF</Button></div></div>)}</div></div>}
-          </CardContent>
+          </CardContent>}
         </Card>;
       })}
     </div> : <div className="grid grid-cols-1 gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">

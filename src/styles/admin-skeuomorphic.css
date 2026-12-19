@@ -1439,3 +1439,107 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
     min-height: 42px;
   }
 }
+
+
+/* Mobile Email Center: enlarge the reading workspace while retaining two
+   independent scroll regions (the reader frame and the message body). */
+@media (max-width: 767px) {
+  .email-center-shell:has(.email-reading-pane) {
+    height: calc(100dvh - 4.5rem) !important;
+    min-height: min(640px, calc(100dvh - 7rem)) !important;
+  }
+  .email-reading-pane {
+    min-height: 68dvh !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .email-reading-pane .email-message-body-scroll {
+    flex: 0 0 auto !important;
+    height: 52dvh !important;
+    min-height: 340px !important;
+    max-height: calc(100dvh - 21rem) !important;
+    overflow: hidden !important;
+  }
+  .email-reading-pane .email-message-body-scroll [data-radix-scroll-area-viewport] {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Documentation subscriber queue: compact list rows, expanded detail cards,
+   and theme-aware tactile surfaces without changing document eligibility. */
+.admin-theme-light .documentation-workflow [data-slot="card"] {
+  color: #2b2235 !important;
+  background: #fbfaff !important;
+  border-color: #d8d0e1 !important;
+  box-shadow: 7px 8px 18px rgba(31,24,43,.10), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+.admin-theme-dark .documentation-workflow [data-slot="card"] {
+  color: #f3eff8 !important;
+  background: #211c2b !important;
+  border-color: #51465f !important;
+  box-shadow: 7px 8px 18px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+.admin-theme-light .documentation-workflow :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500) {
+  color: #30283a !important;
+  -webkit-text-fill-color: #30283a !important;
+}
+.admin-theme-dark .documentation-workflow :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500,.text-slate-400) {
+  color: #d8d0e2 !important;
+  -webkit-text-fill-color: #d8d0e2 !important;
+}
+.admin-theme-light .documentation-workflow :is(.bg-slate-50,.bg-muted\/50,.bg-muted\/20) {
+  background: #f0edf5 !important;
+}
+.admin-theme-dark .documentation-workflow :is(.bg-slate-50,.bg-muted\/50,.bg-muted\/20) {
+  background: #292432 !important;
+}
+.admin-theme-light .documentation-workflow :is(input,textarea,select) {
+  color: #241b30 !important;
+  background: #fff !important;
+  border-color: #cfc6d8 !important;
+}
+.admin-theme-dark .documentation-workflow :is(input,textarea,select) {
+  color: #f3eff8 !important;
+  background: #191621 !important;
+  border-color: #554a63 !important;
+}
+.admin-theme-light .documentation-workflow button {
+  text-shadow: none;
+}
+.admin-theme-dark .documentation-workflow button {
+  color: #f3eff8;
+}
+.admin-theme .documentation-workflow button:focus-visible,
+.admin-theme .email-center-login button:focus-visible,
+.admin-theme .email-center-login input:focus-visible {
+  outline: 2px solid #c79a35 !important;
+  outline-offset: 2px;
+}
+
+.admin-theme-light .documentation-workflow .documentation-workflow-hero {
+  color: #2b2235 !important;
+  background: #f0edf5 !important;
+  border-color: #d3c7df !important;
+  box-shadow: 7px 8px 18px rgba(31,24,43,.10), inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+.admin-theme-light .documentation-workflow .documentation-workflow-hero :is(.text-white,.text-white\/75,.text-white\/80) {
+  color: #30283a !important;
+  -webkit-text-fill-color: #30283a !important;
+}
+.admin-theme-dark .documentation-workflow .documentation-workflow-hero {
+  color: #f3eff8 !important;
+  background: #211c2b !important;
+  border-color: #51465f !important;
+  box-shadow: 7px 8px 18px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+.admin-theme-dark .documentation-workflow .documentation-workflow-hero :is(.text-white,.text-white\/75,.text-white\/80) {
+  color: #f3eff8 !important;
+  -webkit-text-fill-color: #f3eff8 !important;
+}
