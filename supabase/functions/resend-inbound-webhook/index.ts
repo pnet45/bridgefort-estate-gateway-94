@@ -217,6 +217,7 @@ serve(async (req) => {
     let html: string | undefined;
     let attachmentMeta: any[] = event.data?.attachments || [];
     let receivedFor: unknown = event.data?.received_for || [];
+    let emailHeaders: Record<string, string> = event.data?.headers || {};
     const createdAt = event.data?.created_at || event.created_at || new Date().toISOString();
 
     {
@@ -234,6 +235,7 @@ serve(async (req) => {
           text = detail.text || '';
           html = detail.html || undefined;
           if (Array.isArray(detail.attachments)) attachmentMeta = detail.attachments;
+          if (detail.headers && typeof detail.headers === 'object') emailHeaders = detail.headers;
         } else {
           console.error('Failed to fetch full inbound email body:', detailResp.status, await detailResp.text());
         }
@@ -353,6 +355,45 @@ serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // Acknowledge only after the inbound message is stored. The same Resend
+    // idempotency key is used by the newer webhook handler so dual endpoint
+    // delivery cannot create duplicate acknowledgements.
+    const senderMatch = fromName.match(/<([^<>\\s]+@[^<>\\s]+)>/);
+    const senderEmail = (senderMatch?.[1] || fromName).trim().toLowerCase();
+    const senderLocalPart = senderEmail.split('@')[0] || '';
+    const autoSubmitted = String(emailHeaders['auto-submitted'] || emailHeaders['Auto-Submitted'] || '').toLowerCase();
+    const automated = (autoSubmitted !== '' && autoSubmitted !== 'no')
+      || /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
+    if (Deno.env.get('DEPARTMENT_AUTO_REPLY_ENABLED') !== 'false'
+      && !automated && senderEmail.includes('@') && senderEmail !== String(to).toLowerCase()) {
+      const textBody = 'Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\\n\\nKind regards,\\nBridgefort Homes Development Ltd';
+      const htmlBody = '<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd</strong>.</p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd</strong></p>';
+      try {
+        const acknowledgement = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: 'Bearer ' + RESEND_API_KEY,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': 'bridgefort-inbound-ack-' + emailId,
+          },
+          body: JSON.stringify({
+            from: 'Bridgefort Homes Development Ltd <' + String(to) + '>',
+            to: [senderEmail],
+            reply_to: String(to),
+            subject: 'We have received your message',
+            text: textBody,
+            html: htmlBody,
+            headers: { 'X-Bridgefort-Auto-Reply': 'departmental-inbound-acknowledgement' },
+          }),
+        });
+        if (!acknowledgement.ok) {
+          console.warn('Departmental acknowledgement was not sent:', acknowledgement.status, (await acknowledgement.text()).slice(0, 400));
+        }
+      } catch (ackError) {
+        console.warn('Departmental acknowledgement failed without affecting inbox storage:', ackError);
+      }
     }
 
     return new Response(JSON.stringify({ received: true, inserted: true, attachments: attachmentMeta.length }), {
