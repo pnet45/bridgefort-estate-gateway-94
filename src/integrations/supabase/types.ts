@@ -14,119 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
-      transaction_document_automation_controls: {
+      admin_activity_log_settings: {
         Row: {
-          document_type: string
           enabled: boolean
-          updated_by: string | null
+          id: boolean
           updated_at: string
+          updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          document_type: string
           enabled?: boolean
-          updated_by?: string | null
+          id?: boolean
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          document_type?: string
           enabled?: boolean
-          updated_by?: string | null
+          id?: boolean
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
-      }
-      transaction_document_templates: {
-        Row: {
-          id: string
-          document_type: string
-          name: string
-          subject_template: string
-          body_html_template: string
-          enabled: boolean
-          updated_by: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          document_type: string
-          name: string
-          subject_template: string
-          body_html_template: string
-          enabled?: boolean
-          updated_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          document_type?: string
-          name?: string
-          subject_template?: string
-          body_html_template?: string
-          enabled?: boolean
-          updated_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      transaction_documents: {
-        Row: {
-          id: string
-          order_id: string
-          user_id: string
-          document_type: string
-          storage_path: string
-          file_name: string
-          status: string
-          sent_by: string | null
-          sent_at: string
-          provider_message_id: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          order_id: string
-          user_id: string
-          document_type: string
-          storage_path: string
-          file_name: string
-          status?: string
-          sent_by?: string | null
-          sent_at?: string
-          provider_message_id?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          order_id?: string
-          user_id?: string
-          document_type?: string
-          storage_path?: string
-          file_name?: string
-          status?: string
-          sent_by?: string | null
-          sent_at?: string
-          provider_message_id?: string | null
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "transaction_documents_order_id_fkey"
-            columns: ["order_id"]
-            isOneToOne: false
-            referencedRelation: "orders"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "transaction_documents_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       admin_activity_logs: {
         Row: {
@@ -140,6 +48,7 @@ export type Database = {
           ip_address: string | null
           metadata: Json | null
         }
+        ComputedFields: never
         Insert: {
           action_description: string
           action_type: string
@@ -187,6 +96,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           all_day?: boolean | null
           attendees?: string[] | null
@@ -235,6 +145,7 @@ export type Database = {
           message_type: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -275,6 +186,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -319,8 +231,10 @@ export type Database = {
           subject: string
           to_email: string
           to_name: string | null
+          trashed_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_email?: string | null
           attachments?: Json | null
@@ -340,6 +254,7 @@ export type Database = {
           subject?: string
           to_email: string
           to_name?: string | null
+          trashed_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -361,6 +276,7 @@ export type Database = {
           subject?: string
           to_email?: string
           to_name?: string | null
+          trashed_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -393,6 +309,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_level?: string
           created_at?: string
@@ -428,6 +345,7 @@ export type Database = {
           updated_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_visible?: boolean
@@ -457,6 +375,7 @@ export type Database = {
           tab_key: string
           target_user_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_user_id?: string | null
           changed_at?: string
@@ -490,6 +409,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           content?: string | null
@@ -532,6 +452,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -573,6 +494,7 @@ export type Database = {
           permission_key: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string | null
           granted_at?: string
@@ -608,6 +530,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_online?: boolean | null
@@ -641,6 +564,7 @@ export type Database = {
           mailbox_email: string
           role_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -664,6 +588,7 @@ export type Database = {
           role_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           expires_at?: string | null
           granted_at?: string
@@ -705,6 +630,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -756,6 +682,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string
@@ -815,6 +742,7 @@ export type Database = {
           status: string | null
           submitted_at: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           cover_letter?: string | null
@@ -860,6 +788,7 @@ export type Database = {
           timestamp: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           data_accessed?: Json | null
           id?: string
@@ -891,6 +820,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           eyebrow?: string
@@ -925,6 +855,7 @@ export type Database = {
           secret_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_active?: boolean
@@ -952,6 +883,7 @@ export type Database = {
           property_id: string
           property_price: number
         }
+        ComputedFields: never
         Insert: {
           buyer_id: string
           commissioned_at?: string
@@ -1015,6 +947,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           campaign_period_label?: string | null
           content?: string
@@ -1079,6 +1012,7 @@ export type Database = {
           subscription_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1129,6 +1063,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estate_name: string
@@ -1181,6 +1116,7 @@ export type Database = {
           Post: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           Date?: string | null
@@ -1205,6 +1141,508 @@ export type Database = {
         }
         Relationships: []
       }
+      bmc_agreement_acceptances: {
+        Row: {
+          acceptance_source: string
+          accepted_at: string
+          agreement_name: string
+          agreement_version: string
+          created_at: string
+          id: string
+          marketing_consent: boolean
+          privacy_notice_acknowledged: boolean
+          privacy_notice_version: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_source?: string
+          accepted_at?: string
+          agreement_name: string
+          agreement_version: string
+          created_at?: string
+          id?: string
+          marketing_consent?: boolean
+          privacy_notice_acknowledged?: boolean
+          privacy_notice_version?: string
+          user_id: string
+        }
+        Update: {
+          acceptance_source?: string
+          accepted_at?: string
+          agreement_name?: string
+          agreement_version?: string
+          created_at?: string
+          id?: string
+          marketing_consent?: boolean
+          privacy_notice_acknowledged?: boolean
+          privacy_notice_version?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bmc_commission_payouts: {
+        Row: {
+          admin_fee_approval_reference: string | null
+          administrative_fee_amount: number
+          commission_id: string
+          created_at: string
+          deduction_note: string | null
+          disclosed_at: string
+          disclosed_by: string
+          disclosure_confirmed: boolean
+          gross_commission_amount: number
+          id: string
+          net_payable_amount: number | null
+          paid_at: string
+          paid_by: string
+          payout_reference: string
+          withholding_tax_amount: number
+        }
+        ComputedFields: never
+        Insert: {
+          admin_fee_approval_reference?: string | null
+          administrative_fee_amount: number
+          commission_id: string
+          created_at?: string
+          deduction_note?: string | null
+          disclosed_at: string
+          disclosed_by: string
+          disclosure_confirmed: boolean
+          gross_commission_amount: number
+          id?: string
+          net_payable_amount?: never
+          paid_at: string
+          paid_by: string
+          payout_reference: string
+          withholding_tax_amount: number
+        }
+        Update: {
+          admin_fee_approval_reference?: string | null
+          administrative_fee_amount?: number
+          commission_id?: string
+          created_at?: string
+          deduction_note?: string | null
+          disclosed_at?: string
+          disclosed_by?: string
+          disclosure_confirmed?: boolean
+          gross_commission_amount?: number
+          id?: string
+          net_payable_amount?: never
+          paid_at?: string
+          paid_by?: string
+          payout_reference?: string
+          withholding_tax_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_commission_payouts_commission_id_fkey"
+            columns: ["commission_id"]
+            isOneToOne: true
+            referencedRelation: "bmc_division_commissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_division_commissions: {
+        Row: {
+          commission_amount: number
+          commission_rate: number
+          created_at: string
+          division: string
+          gross_customer_payment: number
+          id: string
+          paid_at: string | null
+          paid_by: string | null
+          payment_reference: string | null
+          payout_reference: string | null
+          referral_attribution_id: string
+          referrer_user_id: string
+          reversal_reason: string | null
+          reversed_at: string | null
+          source_record_id: string
+          source_type: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          commission_amount: number
+          commission_rate: number
+          created_at?: string
+          division: string
+          gross_customer_payment: number
+          id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_reference?: string | null
+          payout_reference?: string | null
+          referral_attribution_id: string
+          referrer_user_id: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          source_record_id: string
+          source_type: string
+          status?: string
+        }
+        Update: {
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          division?: string
+          gross_customer_payment?: number
+          id?: string
+          paid_at?: string | null
+          paid_by?: string | null
+          payment_reference?: string | null
+          payout_reference?: string | null
+          referral_attribution_id?: string
+          referrer_user_id?: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+          source_record_id?: string
+          source_type?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_division_commissions_referral_attribution_id_fkey"
+            columns: ["referral_attribution_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_division_referral_attributions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_division_referral_attributions: {
+        Row: {
+          created_at: string
+          division: string
+          id: string
+          referral_code_id: string
+          referred_user_id: string | null
+          referrer_user_id: string
+          source_record_id: string
+          source_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          division: string
+          id?: string
+          referral_code_id: string
+          referred_user_id?: string | null
+          referrer_user_id: string
+          source_record_id: string
+          source_type: string
+        }
+        Update: {
+          created_at?: string
+          division?: string
+          id?: string
+          referral_code_id?: string
+          referred_user_id?: string | null
+          referrer_user_id?: string
+          source_record_id?: string
+          source_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_division_referral_attributions_referral_code_id_fkey"
+            columns: ["referral_code_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_division_referral_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_division_referral_codes: {
+        Row: {
+          application_id: string
+          created_at: string
+          division: string
+          id: string
+          is_active: boolean
+          referral_code: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          created_at?: string
+          division: string
+          id?: string
+          is_active?: boolean
+          referral_code: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          division?: string
+          id?: string
+          is_active?: boolean
+          referral_code?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_division_referral_codes_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_partner_divisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_identity_kyc: {
+        Row: {
+          created_at: string
+          documents: NonNullable<Json>
+          id: string
+          identity_data: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          documents?: NonNullable<Json>
+          id?: string
+          identity_data?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          documents?: NonNullable<Json>
+          id?: string
+          identity_data?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bmc_identity_kyc_audit: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          kyc_id: string
+          new_status: string
+          previous_status: string | null
+          reason: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          kyc_id: string
+          new_status: string
+          previous_status?: string | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          kyc_id?: string
+          new_status?: string
+          previous_status?: string | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_identity_kyc_audit_kyc_id_fkey"
+            columns: ["kyc_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_identity_kyc"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_identity_referral_codes: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          referral_code: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          referral_code: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          referral_code?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bmc_partner_division_audit: {
+        Row: {
+          actor_user_id: string | null
+          application_id: string
+          created_at: string
+          division: string
+          event_type: string
+          id: string
+          new_status: string
+          previous_status: string | null
+          review_note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          application_id: string
+          created_at?: string
+          division: string
+          event_type: string
+          id?: string
+          new_status: string
+          previous_status?: string | null
+          review_note?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          application_id?: string
+          created_at?: string
+          division?: string
+          event_type?: string
+          id?: string
+          new_status?: string
+          previous_status?: string | null
+          review_note?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_partner_division_audit_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_partner_divisions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bmc_partner_divisions: {
+        Row: {
+          application_status: string
+          created_at: string
+          division: string
+          id: string
+          requested_at: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_status?: string
+          created_at?: string
+          division: string
+          id?: string
+          requested_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          application_status?: string
+          created_at?: string
+          division?: string
+          id?: string
+          requested_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bmc_travel_commission_payments: {
+        Row: {
+          booking_id: string
+          gross_customer_payment: number
+          id: string
+          payment_reference: string
+          payment_status: string
+          recorded_at: string
+          recorded_by: string
+          reversal_reason: string | null
+          reversed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          gross_customer_payment: number
+          id?: string
+          payment_reference: string
+          payment_status?: string
+          recorded_at?: string
+          recorded_by: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+        }
+        Update: {
+          booking_id?: string
+          gross_customer_payment?: number
+          id?: string
+          payment_reference?: string
+          payment_status?: string
+          recorded_at?: string
+          recorded_by?: string
+          reversal_reason?: string | null
+          reversed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bmc_travel_commission_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "travel_bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_audit_log: {
         Row: {
           action: string
@@ -1213,10 +1651,11 @@ export type Database = {
           entity_id: string
           entity_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           new_state: string | null
           previous_state: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id?: string | null
@@ -1224,7 +1663,7 @@ export type Database = {
           entity_id: string
           entity_type: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           new_state?: string | null
           previous_state?: string | null
         }
@@ -1235,7 +1674,7 @@ export type Database = {
           entity_id?: string
           entity_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           new_state?: string | null
           previous_state?: string | null
         }
@@ -1256,6 +1695,7 @@ export type Database = {
           updated_at: string
           venue_capacity: number
         }
+        ComputedFields: never
         Insert: {
           address: string
           center_leader_name: string
@@ -1310,6 +1750,7 @@ export type Database = {
           updated_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allocation_date?: string | null
           allocation_letter_url?: string | null
@@ -1384,6 +1825,7 @@ export type Database = {
         Row: {
           created_at: string | null
           email: string
+          folder: string
           id: string
           message: string
           name: string
@@ -1392,10 +1834,13 @@ export type Database = {
           responded_at: string | null
           responded_by: string | null
           subject: string
+          trashed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
+          folder?: string
           id?: string
           message: string
           name: string
@@ -1404,10 +1849,12 @@ export type Database = {
           responded_at?: string | null
           responded_by?: string | null
           subject: string
+          trashed_at?: string | null
         }
         Update: {
           created_at?: string | null
           email?: string
+          folder?: string
           id?: string
           message?: string
           name?: string
@@ -1416,6 +1863,7 @@ export type Database = {
           responded_at?: string | null
           responded_by?: string | null
           subject?: string
+          trashed_at?: string | null
         }
         Relationships: []
       }
@@ -1430,6 +1878,7 @@ export type Database = {
           subject: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -1469,7 +1918,7 @@ export type Database = {
           is_featured: boolean
           is_published: boolean
           link_url: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           page: string
           slug: string | null
           subtitle: string | null
@@ -1477,6 +1926,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           category?: string | null
@@ -1493,7 +1943,7 @@ export type Database = {
           is_featured?: boolean
           is_published?: boolean
           link_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           page: string
           slug?: string | null
           subtitle?: string | null
@@ -1517,7 +1967,7 @@ export type Database = {
           is_featured?: boolean
           is_published?: boolean
           link_url?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           page?: string
           slug?: string | null
           subtitle?: string | null
@@ -1539,6 +1989,7 @@ export type Database = {
           outcome: string | null
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_type: string
           created_at?: string
@@ -1580,7 +2031,7 @@ export type Database = {
       }
       crm_automation_campaigns: {
         Row: {
-          audience_rules: Json
+          audience_rules: NonNullable<Json>
           body: string
           campaign_key: string
           category: string
@@ -1600,8 +2051,9 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          audience_rules?: Json
+          audience_rules?: NonNullable<Json>
           body: string
           campaign_key: string
           category?: string
@@ -1622,7 +2074,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          audience_rules?: Json
+          audience_rules?: NonNullable<Json>
           body?: string
           campaign_key?: string
           category?: string
@@ -1657,6 +2109,7 @@ export type Database = {
           notes: string | null
           scheduled_at: string
         }
+        ComputedFields: never
         Insert: {
           action_type?: string
           cancelled_at?: string | null
@@ -1707,6 +2160,7 @@ export type Database = {
           id: string
           lead_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_type: string
           created_at?: string
@@ -1768,6 +2222,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           closed_at?: string | null
@@ -1882,6 +2337,7 @@ export type Database = {
           name: string
           price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1911,6 +2367,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1939,7 +2396,7 @@ export type Database = {
       }
       email_campaigns: {
         Row: {
-          attachments: Json
+          attachments: NonNullable<Json>
           body: string
           body_html: string | null
           created_at: string
@@ -1958,8 +2415,9 @@ export type Database = {
           total_recipients: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           body: string
           body_html?: string | null
           created_at?: string
@@ -1979,7 +2437,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           body?: string
           body_html?: string | null
           created_at?: string
@@ -2028,9 +2486,9 @@ export type Database = {
           event_key: string
           id: string
           last_provider_event_type: string | null
-          metadata: Json
+          metadata: NonNullable<Json>
           opened_at: string | null
-          payload: Json
+          payload: NonNullable<Json>
           provider: string
           provider_message_id: string | null
           queued_at: string
@@ -2048,6 +2506,7 @@ export type Database = {
           template_key: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempt_count?: number
           bounced_at?: string | null
@@ -2060,9 +2519,9 @@ export type Database = {
           event_key: string
           id?: string
           last_provider_event_type?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           opened_at?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           provider?: string
           provider_message_id?: string | null
           queued_at?: string
@@ -2092,9 +2551,9 @@ export type Database = {
           event_key?: string
           id?: string
           last_provider_event_type?: string | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           opened_at?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           provider?: string
           provider_message_id?: string | null
           queued_at?: string
@@ -2119,7 +2578,7 @@ export type Database = {
           created_at: string
           event_type: string
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           processed_at: string | null
           processing_error: string | null
           provider: string
@@ -2127,11 +2586,12 @@ export type Database = {
           provider_message_id: string | null
           received_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           processing_error?: string | null
           provider?: string
@@ -2143,7 +2603,7 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           processed_at?: string | null
           processing_error?: string | null
           provider?: string
@@ -2157,6 +2617,7 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          folder: string
           id: string
           recipient_email: string
           recipient_name: string | null
@@ -2164,10 +2625,13 @@ export type Database = {
           sent_at: string
           status: string
           subject: string
+          trashed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
+          folder?: string
           id?: string
           recipient_email: string
           recipient_name?: string | null
@@ -2175,10 +2639,12 @@ export type Database = {
           sent_at?: string
           status?: string
           subject: string
+          trashed_at?: string | null
         }
         Update: {
           body?: string
           created_at?: string
+          folder?: string
           id?: string
           recipient_email?: string
           recipient_name?: string | null
@@ -2186,8 +2652,136 @@ export type Database = {
           sent_at?: string
           status?: string
           subject?: string
+          trashed_at?: string | null
         }
         Relationships: []
+      }
+      email_message_assignment_history: {
+        Row: {
+          action: string
+          assignment_id: string
+          changed_at: string
+          changed_by: string
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          new_assignee: string | null
+          new_status: string | null
+          previous_assignee: string | null
+          previous_status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          assignment_id: string
+          changed_at?: string
+          changed_by: string
+          id?: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          new_assignee?: string | null
+          new_status?: string | null
+          previous_assignee?: string | null
+          previous_status?: string | null
+        }
+        Update: {
+          action?: string
+          assignment_id?: string
+          changed_at?: string
+          changed_by?: string
+          id?: string
+          mailbox_email?: string
+          message_id?: string
+          message_source?: string
+          new_assignee?: string | null
+          new_status?: string | null
+          previous_assignee?: string | null
+          previous_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_message_assignment_history_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "email_message_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_message_assignment_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_message_assignment_history_new_assignee_fkey"
+            columns: ["new_assignee"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_message_assignment_history_previous_assignee_fkey"
+            columns: ["previous_assignee"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_message_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string
+          assigned_to: string | null
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by: string
+          assigned_to?: string | null
+          id?: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string
+          assigned_to?: string | null
+          id?: string
+          mailbox_email?: string
+          message_id?: string
+          message_source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_message_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_message_assignments_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_preferences: {
         Row: {
@@ -2199,6 +2793,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_updates_enabled?: boolean
           marketing_enabled?: boolean
@@ -2233,6 +2828,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token_encrypted?: string | null
           created_at?: string
@@ -2273,6 +2869,7 @@ export type Database = {
           subject: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           category?: string | null
@@ -2335,6 +2932,7 @@ export type Database = {
           total_plots: number | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_price?: number | null
           annual_rent?: number | null
@@ -2406,6 +3004,7 @@ export type Database = {
           survey_plan: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deed_of_assignment?: number | null
@@ -2452,6 +3051,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -2510,6 +3110,7 @@ export type Database = {
           payment_name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -2548,6 +3149,7 @@ export type Database = {
           next_number: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estate_code: string
@@ -2581,6 +3183,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -2623,6 +3226,7 @@ export type Database = {
           id: string
           ip_address: string | null
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           created_at?: string
@@ -2653,6 +3257,7 @@ export type Database = {
           poster_url: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -2689,6 +3294,7 @@ export type Database = {
           state: string
           used: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           mailbox_email?: string | null
@@ -2729,6 +3335,7 @@ export type Database = {
           refresh_token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           connected_by?: string | null
@@ -2787,6 +3394,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -2817,6 +3425,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2833,6 +3442,231 @@ export type Database = {
         }
         Relationships: []
       }
+      hr_daily_reports: {
+        Row: {
+          challenges: string
+          evidence_url: string | null
+          id: string
+          next_actions: string
+          report_date: string
+          staff_user_id: string
+          submitted_at: string
+          support_required: string
+          tasks_completed: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenges?: string
+          evidence_url?: string | null
+          id?: string
+          next_actions?: string
+          report_date?: string
+          staff_user_id: string
+          submitted_at?: string
+          support_required?: string
+          tasks_completed?: string
+          updated_at?: string
+        }
+        Update: {
+          challenges?: string
+          evidence_url?: string | null
+          id?: string
+          next_actions?: string
+          report_date?: string
+          staff_user_id?: string
+          submitted_at?: string
+          support_required?: string
+          tasks_completed?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      hr_job_descriptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department: string
+          id: string
+          is_active: boolean
+          monthly_deliverables: string[]
+          performance_measures: string[]
+          purpose: string | null
+          responsibilities: string[]
+          role_name: string
+          title: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department: string
+          id?: string
+          is_active?: boolean
+          monthly_deliverables?: string[]
+          performance_measures?: string[]
+          purpose?: string | null
+          responsibilities?: string[]
+          role_name: string
+          title: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          id?: string
+          is_active?: boolean
+          monthly_deliverables?: string[]
+          performance_measures?: string[]
+          purpose?: string | null
+          responsibilities?: string[]
+          role_name?: string
+          title?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      hr_staff_directory: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department: string
+          email: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          emergency_contact_relationship: string | null
+          employee_code: string | null
+          employment_status: string
+          first_name: string
+          id: string
+          job_title: string
+          last_name: string
+          notes: string | null
+          phone: string | null
+          reports_to: string | null
+          role_name: string | null
+          start_date: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
+          employee_code?: string | null
+          employment_status?: string
+          first_name: string
+          id?: string
+          job_title: string
+          last_name: string
+          notes?: string | null
+          phone?: string | null
+          reports_to?: string | null
+          role_name?: string | null
+          start_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          email?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
+          employee_code?: string | null
+          employment_status?: string
+          first_name?: string
+          id?: string
+          job_title?: string
+          last_name?: string
+          notes?: string | null
+          phone?: string | null
+          reports_to?: string | null
+          role_name?: string | null
+          start_date?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hr_staff_directory_reports_to_fkey"
+            columns: ["reports_to"]
+            isOneToOne: false
+            referencedRelation: "hr_staff_directory"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hr_tasks: {
+        Row: {
+          assigned_to: string | null
+          blocker: string | null
+          completed_at: string | null
+          completion_notes: string | null
+          created_at: string
+          created_by: string | null
+          department: string
+          description: string | null
+          due_date: string | null
+          evidence_url: string | null
+          id: string
+          priority: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          blocker?: string | null
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          description?: string | null
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          blocker?: string | null
+          completed_at?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          description?: string | null
+          due_date?: string | null
+          evidence_url?: string | null
+          id?: string
+          priority?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       inactive_account_reminders: {
         Row: {
           created_at: string
@@ -2845,6 +3679,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -2884,6 +3719,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           crm_lead_id?: string | null
@@ -2944,6 +3780,7 @@ export type Database = {
           updated_at: string
           visitor_session_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_type: string
           created_at?: string
@@ -2999,6 +3836,7 @@ export type Database = {
           id: string
           search_vector: unknown
         }
+        ComputedFields: never
         Insert: {
           chunk_index: number
           content: string
@@ -3006,7 +3844,7 @@ export type Database = {
           document_id: string
           heading?: string | null
           id?: string
-          search_vector?: unknown
+          search_vector?: never
         }
         Update: {
           chunk_index?: number
@@ -3015,7 +3853,7 @@ export type Database = {
           document_id?: string
           heading?: string | null
           id?: string
-          search_vector?: unknown
+          search_vector?: never
         }
         Relationships: [
           {
@@ -3035,7 +3873,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           source_url: string | null
           status: string
           title: string
@@ -3044,6 +3882,7 @@ export type Database = {
           updated_by: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           allowed_roles?: string[]
           audience?: string
@@ -3051,7 +3890,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           source_url?: string | null
           status?: string
           title: string
@@ -3067,7 +3906,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           source_url?: string | null
           status?: string
           title?: string
@@ -3094,6 +3933,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_id: string
@@ -3151,6 +3991,7 @@ export type Database = {
           topics: string[]
           version: number
         }
+        ComputedFields: never
         Insert: {
           allowed_roles?: string[]
           audience: string
@@ -3203,6 +4044,7 @@ export type Database = {
           role: string
           visitor_session_id: string | null
         }
+        ComputedFields: never
         Insert: {
           content: string
           conversation_id: string
@@ -3238,6 +4080,7 @@ export type Database = {
           updated_at: string
           window_started_at: string
         }
+        ComputedFields: never
         Insert: {
           message_count?: number
           rate_key: string
@@ -3261,6 +4104,7 @@ export type Database = {
           owner_phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           listing_id: string
@@ -3345,6 +4189,7 @@ export type Database = {
           video_tours: string[] | null
           year_built: number | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           amenities?: string[] | null
@@ -3481,6 +4326,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           folder_filters?: string[]
@@ -3518,6 +4364,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -3557,6 +4404,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access_token_encrypted?: string | null
           created_at?: string
@@ -3598,6 +4446,7 @@ export type Database = {
           sponsor_level: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           beneficiary_id: string
           commission_amount: number
@@ -3676,6 +4525,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -3729,6 +4579,7 @@ export type Database = {
           sales_commission_pct: number
           withdrawable: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -3764,6 +4615,7 @@ export type Database = {
           is_active: boolean | null
           subscribed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -3785,6 +4637,7 @@ export type Database = {
           is_active: boolean | null
           subscribed_at: string | null
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -3811,6 +4664,7 @@ export type Database = {
           type: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           created_at?: string
@@ -3851,6 +4705,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_due: number
           amount_paid?: number
@@ -3909,25 +4764,28 @@ export type Database = {
         Row: {
           amount_paid: number
           balance: number
+          bmc_referral_code_id: string | null
           created_at: string
           customer_email: string
           customer_name: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           payment_reference: string
           payment_status: string
           total_amount: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           balance?: number
+          bmc_referral_code_id?: string | null
           created_at?: string
           customer_email: string
           customer_name: string
           id?: string
-          items: Json
+          items: NonNullable<Json>
           payment_reference: string
           payment_status?: string
           total_amount: number
@@ -3937,18 +4795,27 @@ export type Database = {
         Update: {
           amount_paid?: number
           balance?: number
+          bmc_referral_code_id?: string | null
           created_at?: string
           customer_email?: string
           customer_name?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           payment_reference?: string
           payment_status?: string
           total_amount?: number
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_bmc_referral_code_id_fkey"
+            columns: ["bmc_referral_code_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_division_referral_codes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       password_reset_otps: {
         Row: {
@@ -3960,6 +4827,7 @@ export type Database = {
           used: boolean | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email: string
@@ -3987,19 +4855,20 @@ export type Database = {
           currency: string
           gateway: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           order_id: string | null
           reference: string
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
           currency?: string
           gateway: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           order_id?: string | null
           reference: string
           status: string
@@ -4011,7 +4880,7 @@ export type Database = {
           currency?: string
           gateway?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           order_id?: string | null
           reference?: string
           status?: string
@@ -4046,6 +4915,7 @@ export type Database = {
           previous_status: string | null
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id?: string | null
@@ -4085,26 +4955,35 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          order_id: string | null
           processed_at: string | null
           processed_by: string | null
+          receipt_path: string | null
           reference: string | null
           related_payment_id: string | null
           status: string
+          transfer_date: string | null
+          transfer_reference: string | null
           type: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           amount: number
           created_at?: string
           description?: string | null
           id?: string
+          order_id?: string | null
           processed_at?: string | null
           processed_by?: string | null
+          receipt_path?: string | null
           reference?: string | null
           related_payment_id?: string | null
           status?: string
+          transfer_date?: string | null
+          transfer_reference?: string | null
           type?: string
           updated_at?: string
           user_id: string
@@ -4115,16 +4994,34 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          order_id?: string | null
           processed_at?: string | null
           processed_by?: string | null
+          receipt_path?: string | null
           reference?: string | null
           related_payment_id?: string | null
           status?: string
+          transfer_date?: string | null
+          transfer_reference?: string | null
           type?: string
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "my_properties"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "payment_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_requests_related_payment_id_fkey"
             columns: ["related_payment_id"]
@@ -4144,6 +5041,7 @@ export type Database = {
           payment_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           channel?: string | null
@@ -4192,6 +5090,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           balance: number
@@ -4247,6 +5146,7 @@ export type Database = {
           status: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -4287,6 +5187,7 @@ export type Database = {
           label: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -4321,6 +5222,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           category?: string
@@ -4349,6 +5251,52 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_household_details: {
+        Row: {
+          created_at: string
+          is_joint_purchase: boolean
+          joint_purchaser_email: string | null
+          joint_purchaser_name: string | null
+          joint_purchaser_phone: string | null
+          joint_purchaser_relationship: string | null
+          spouse_address: string | null
+          spouse_email: string | null
+          spouse_name: string | null
+          spouse_phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          is_joint_purchase?: boolean
+          joint_purchaser_email?: string | null
+          joint_purchaser_name?: string | null
+          joint_purchaser_phone?: string | null
+          joint_purchaser_relationship?: string | null
+          spouse_address?: string | null
+          spouse_email?: string | null
+          spouse_name?: string | null
+          spouse_phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          is_joint_purchase?: boolean
+          joint_purchaser_email?: string | null
+          joint_purchaser_name?: string | null
+          joint_purchaser_phone?: string | null
+          joint_purchaser_relationship?: string | null
+          spouse_address?: string | null
+          spouse_email?: string | null
+          spouse_name?: string | null
+          spouse_phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           account_locked: boolean
@@ -4359,6 +5307,7 @@ export type Database = {
           aml_risk_rating: string | null
           banking_details: string | null
           birthday_reminder_sent_year: number | null
+          bmc_referred_by_code: string | null
           company_address: string | null
           company_name: string | null
           company_registration_number: string | null
@@ -4437,6 +5386,7 @@ export type Database = {
           visa_status: string | null
           wallet_balance: number | null
         }
+        ComputedFields: never
         Insert: {
           account_locked?: boolean
           account_locked_at?: string | null
@@ -4446,6 +5396,7 @@ export type Database = {
           aml_risk_rating?: string | null
           banking_details?: string | null
           birthday_reminder_sent_year?: number | null
+          bmc_referred_by_code?: string | null
           company_address?: string | null
           company_name?: string | null
           company_registration_number?: string | null
@@ -4533,6 +5484,7 @@ export type Database = {
           aml_risk_rating?: string | null
           banking_details?: string | null
           birthday_reminder_sent_year?: number | null
+          bmc_referred_by_code?: string | null
           company_address?: string | null
           company_name?: string | null
           company_registration_number?: string | null
@@ -4630,6 +5582,7 @@ export type Database = {
           property_id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_type: string
@@ -4662,6 +5615,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           dislikes?: number | null
@@ -4707,6 +5661,7 @@ export type Database = {
           viewed_at: string | null
           viewer_id: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string
           ip_hash?: string | null
@@ -4734,6 +5689,7 @@ export type Database = {
           review_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           estate?: string | null
@@ -4768,6 +5724,7 @@ export type Database = {
           mailbox_provider: string
           role_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4801,6 +5758,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4828,6 +5786,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -4858,6 +5817,7 @@ export type Database = {
           type: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4904,6 +5864,7 @@ export type Database = {
           travel_booking_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string
@@ -4970,6 +5931,699 @@ export type Database = {
           },
         ]
       }
+      staff_chat_attachments: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          file_name: string
+          id: string
+          iv: string
+          message_id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          file_name: string
+          id?: string
+          iv: string
+          message_id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          file_name?: string
+          id?: string
+          iv?: string
+          message_id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_call_participants: {
+        Row: {
+          call_id: string
+          conversation_id: string
+          joined_at: string
+          left_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_id: string
+          conversation_id: string
+          joined_at?: string
+          left_at?: string | null
+          user_id: string
+        }
+        Update: {
+          call_id?: string
+          conversation_id?: string
+          joined_at?: string
+          left_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_call_participants_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_call_participants_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_call_signals: {
+        Row: {
+          call_id: string
+          conversation_id: string
+          created_at: string
+          expires_at: string
+          id: string
+          payload: NonNullable<Json>
+          recipient_id: string
+          sender_id: string
+          signal_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_id: string
+          conversation_id: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          recipient_id: string
+          sender_id: string
+          signal_type: string
+        }
+        Update: {
+          call_id?: string
+          conversation_id?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          payload?: NonNullable<Json>
+          recipient_id?: string
+          sender_id?: string
+          signal_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_call_signals_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_call_signals_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_calls: {
+        Row: {
+          call_type: string
+          conversation_id: string
+          created_at: string
+          ended_at: string | null
+          id: string
+          initiated_by: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          call_type: string
+          conversation_id: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          initiated_by: string
+          status?: string
+        }
+        Update: {
+          call_type?: string
+          conversation_id?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          initiated_by?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_calls_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_conversations: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          last_message_at: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          kind?: string
+          last_message_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          last_message_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      staff_chat_device_backups: {
+        Row: {
+          created_at: string
+          device_key_id: string
+          encrypted_private_key: string
+          public_key_jwk: NonNullable<Json>
+          recovery_iv: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_key_id: string
+          encrypted_private_key: string
+          public_key_jwk: NonNullable<Json>
+          recovery_iv: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_key_id?: string
+          encrypted_private_key?: string
+          public_key_jwk?: NonNullable<Json>
+          recovery_iv?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      staff_chat_devices: {
+        Row: {
+          created_at: string
+          device_key_id: string
+          device_label: string
+          id: string
+          last_seen_at: string
+          public_key_jwk: NonNullable<Json>
+          revoked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_key_id: string
+          device_label?: string
+          id?: string
+          last_seen_at?: string
+          public_key_jwk: NonNullable<Json>
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_key_id?: string
+          device_label?: string
+          id?: string
+          last_seen_at?: string
+          public_key_jwk?: NonNullable<Json>
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      staff_chat_key_envelopes: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string
+          device_id: string
+          iv: string
+          key_version: number
+          salt: string
+          sender_device_id: string
+          sender_public_key_jwk: NonNullable<Json>
+          wrapped_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by: string
+          device_id: string
+          iv: string
+          key_version: number
+          salt: string
+          sender_device_id: string
+          sender_public_key_jwk: NonNullable<Json>
+          wrapped_key: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string
+          device_id?: string
+          iv?: string
+          key_version?: number
+          salt?: string
+          sender_device_id?: string
+          sender_public_key_jwk?: NonNullable<Json>
+          wrapped_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_key_envelopes_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_key_envelopes_device_id_fkey"
+            columns: ["device_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_devices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_key_envelopes_sender_device_id_fkey"
+            columns: ["sender_device_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_members: {
+        Row: {
+          added_by: string
+          conversation_id: string
+          joined_at: string
+          last_read_at: string | null
+          removed_at: string | null
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by: string
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string | null
+          removed_at?: string | null
+          role?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string | null
+          removed_at?: string | null
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_messages: {
+        Row: {
+          ciphertext: string
+          conversation_id: string
+          created_at: string
+          deleted_at: string | null
+          edited_at: string | null
+          id: string
+          iv: string
+          key_version: number
+          message_type: string
+          reply_to_id: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ciphertext: string
+          conversation_id: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          iv: string
+          key_version: number
+          message_type?: string
+          reply_to_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          ciphertext?: string
+          conversation_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          iv?: string
+          key_version?: number
+          message_type?: string
+          reply_to_id?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "staff_chat_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_read_receipts: {
+        Row: {
+          message_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_read_receipts_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_chat_release_control: {
+        Row: {
+          secure_workspace_verified: boolean
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          secure_workspace_verified?: boolean
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          secure_workspace_verified?: boolean
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      staff_chat_typing: {
+        Row: {
+          conversation_id: string
+          is_typing: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          is_typing?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          is_typing?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_chat_typing_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "staff_chat_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_live_conversations: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          id: string
+          requester_id: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          id?: string
+          requester_id: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          id?: string
+          requester_id?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      support_live_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_live_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "support_live_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_ticket_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          is_internal: boolean
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          assigned_to: string | null
+          category: string
+          created_at: string
+          description: string
+          id: string
+          priority: string
+          requester_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          status: string
+          subject: string
+          ticket_number: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          priority?: string
+          requester_id: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject: string
+          ticket_number?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          priority?: string
+          requester_id?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject?: string
+          ticket_number?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       training_attendance: {
         Row: {
           attendance_date: string | null
@@ -4984,6 +6638,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attendance_date?: string | null
           attended?: boolean | null
@@ -5042,6 +6697,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           capacity: string
           category?: string
@@ -5095,6 +6751,7 @@ export type Database = {
           registered_at: string | null
           state: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           country?: string | null
@@ -5141,9 +6798,170 @@ export type Database = {
         }
         Relationships: []
       }
+      transaction_document_auto_send_claims: {
+        Row: {
+          attempts: number
+          last_error: string | null
+          order_id: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          last_error?: string | null
+          order_id: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          last_error?: string | null
+          order_id?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_document_auto_send_claims_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "my_properties"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "transaction_document_auto_send_claims_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transaction_document_automation_controls: {
+        Row: {
+          document_type: string
+          enabled: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          document_type: string
+          enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          document_type?: string
+          enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      transaction_document_templates: {
+        Row: {
+          body_html_template: string
+          created_at: string
+          document_type: string
+          enabled: boolean
+          id: string
+          name: string
+          subject_template: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_html_template: string
+          created_at?: string
+          document_type: string
+          enabled?: boolean
+          id?: string
+          name: string
+          subject_template: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_html_template?: string
+          created_at?: string
+          document_type?: string
+          enabled?: boolean
+          id?: string
+          name?: string
+          subject_template?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      transaction_documents: {
+        Row: {
+          created_at: string
+          document_type: string
+          file_name: string
+          id: string
+          order_id: string
+          provider_message_id: string | null
+          sent_at: string
+          sent_by: string | null
+          status: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_type: string
+          file_name: string
+          id?: string
+          order_id: string
+          provider_message_id?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_type?: string
+          file_name?: string
+          id?: string
+          order_id?: string
+          provider_message_id?: string | null
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "my_properties"
+            referencedColumns: ["order_id"]
+          },
+          {
+            foreignKeyName: "transaction_documents_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       travel_bookings: {
         Row: {
           assigned_to: string | null
+          bmc_referral_code_id: string | null
           confirmation_token: string | null
           created_at: string
           crm_lead_id: string | null
@@ -5163,8 +6981,10 @@ export type Database = {
           travelers: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
+          bmc_referral_code_id?: string | null
           confirmation_token?: string | null
           created_at?: string
           crm_lead_id?: string | null
@@ -5186,6 +7006,7 @@ export type Database = {
         }
         Update: {
           assigned_to?: string | null
+          bmc_referral_code_id?: string | null
           confirmation_token?: string | null
           created_at?: string
           crm_lead_id?: string | null
@@ -5206,6 +7027,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "travel_bookings_bmc_referral_code_id_fkey"
+            columns: ["bmc_referral_code_id"]
+            isOneToOne: false
+            referencedRelation: "bmc_division_referral_codes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "travel_bookings_crm_lead_id_fkey"
             columns: ["crm_lead_id"]
@@ -5229,6 +7057,28 @@ export type Database = {
           },
         ]
       }
+      travel_enquiry_rate_limits: {
+        Row: {
+          client_key: string
+          request_count: number
+          updated_at: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_key: string
+          request_count?: number
+          updated_at?: string
+          window_started_at: string
+        }
+        Update: {
+          client_key?: string
+          request_count?: number
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       travel_package_blackouts: {
         Row: {
           created_at: string
@@ -5238,6 +7088,7 @@ export type Database = {
           reason: string | null
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           end_date: string
@@ -5267,6 +7118,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -5296,6 +7148,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -5319,6 +7172,7 @@ export type Database = {
           updated_at: string | null
           user_roles: string[] | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           email?: string | null
@@ -5358,6 +7212,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dispatch_token?: string | null
@@ -5399,6 +7254,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -5454,6 +7310,7 @@ export type Database = {
           unit_price: number | null
           user_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       pbo_referral_leaderboard: {
@@ -5465,6 +7322,7 @@ export type Database = {
           last_initial: string | null
           pbo_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -5568,41 +7426,155 @@ export type Database = {
         Args: { _permission: string; _user_id?: string }
         Returns: boolean
       }
-      get_crm_admin_assignees: {
-        Args: never
+      admin_list_bmc_division_applications: {
+        Args: Record<PropertyKey, never>
         Returns: {
-          first_name: string | null
-          last_name: string | null
+          agreement_accepted_at: string
+          agreement_version: string
+          application_id: string
+          application_status: string
+          division: string
+          email: string
+          first_name: string
+          last_name: string
+          phone_number: string
+          privacy_notice_acknowledged: boolean
+          referral_code: string
+          requested_at: string
+          review_note: string
+          reviewed_at: string
           user_id: string
         }[]
       }
-      get_crm_staff_performance: {
-        Args: { p_month_end: string; p_month_start: string }
+      admin_list_bmc_division_audit: {
+        Args: { _application_id: string }
         Returns: {
-          completed_follow_ups: number
-          first_name: string | null
-          last_name: string | null
-          lost_leads: number
-          new_leads: number
-          pending_follow_ups: number
-          user_id: string
-          won_leads: number
-          won_value: number
+          actor_user_id: string
+          audit_id: string
+          created_at: string
+          event_type: string
+          new_status: string
+          previous_status: string
+          review_note: string
         }[]
       }
-      get_crm_lead_page: {
+      admin_list_bmc_division_commissions: {
+        Args: { _division?: string }
+        Returns: {
+          commission_amount: number
+          commission_id: string
+          commission_rate: number
+          created_at: string
+          division: string
+          gross_customer_payment: number
+          paid_at: string
+          payment_reference: string
+          payout_reference: string
+          referrer_name: string
+          referrer_user_id: string
+          source_type: string
+          status: string
+        }[]
+      }
+      admin_list_bmc_division_commissions_with_payouts: {
+        Args: { _division?: string }
+        Returns: {
+          admin_fee_approval_reference: string
+          administrative_fee_amount: number
+          commission_amount: number
+          commission_id: string
+          commission_rate: number
+          created_at: string
+          deduction_note: string
+          disclosed_at: string
+          division: string
+          gross_customer_payment: number
+          net_payable_amount: number
+          paid_at: string
+          payment_reference: string
+          payout_reference: string
+          referrer_name: string
+          referrer_user_id: string
+          source_type: string
+          status: string
+          withholding_tax_amount: number
+        }[]
+      }
+      admin_list_bmc_identity_kyc: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          documents: Json
+          email: string
+          identity_data: Json
+          kyc_id: string
+          review_note: string
+          reviewed_at: string
+          reviewed_by: string
+          status: string
+          submitted_at: string
+          user_id: string
+        }[]
+      }
+      admin_mark_bmc_commission_paid: {
+        Args: { _commission_id: string; _payout_reference: string }
+        Returns: boolean
+      }
+      admin_record_bmc_commission_payout: {
         Args: {
-          p_assignee?: string | null
-          p_overdue_only?: boolean
-          p_page?: number
-          p_page_size?: number
-          p_priority?: string | null
-          p_search?: string | null
-          p_source?: string | null
-          p_status?: string | null
-          p_unassigned?: boolean
+          _admin_fee_approval_reference: string
+          _administrative_fee_amount: number
+          _commission_id: string
+          _deduction_note: string
+          _disclosed_to_partner: boolean
+          _payout_reference: string
+          _withholding_tax_amount: number
         }
-        Returns: Json
+        Returns: number
+      }
+      admin_record_bmc_travel_payment: {
+        Args: {
+          _booking_id: string
+          _gross_customer_payment: number
+          _payment_reference: string
+        }
+        Returns: string
+      }
+      admin_reverse_bmc_division_commission: {
+        Args: { _commission_id: string; _reason: string }
+        Returns: boolean
+      }
+      admin_reverse_bmc_travel_payment: {
+        Args: { _payment_id: string; _reason: string }
+        Returns: boolean
+      }
+      admin_review_bmc_division_application: {
+        Args: {
+          _application_id: string
+          _decision: string
+          _review_note?: string
+        }
+        Returns: {
+          application_status: string
+          created_at: string
+          division: string
+          id: string
+          requested_at: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bmc_partner_divisions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_review_bmc_identity_kyc: {
+        Args: { _decision: string; _kyc_id: string; _reason?: string }
+        Returns: string
       }
       admin_set_user_role: {
         Args: { _role: string; _target_user_id: string }
@@ -5639,6 +7611,7 @@ export type Database = {
         Args: { _amount: number; _order_id: string; _payment_id?: string }
         Returns: number
       }
+      attach_my_bmc_referral_code: { Args: { _code: string }; Returns: Json }
       audit_bhrealtor_financials: {
         Args: { p_user_id?: string }
         Returns: {
@@ -5712,9 +7685,24 @@ export type Database = {
         }
         Returns: string
       }
-      cleanup_old_login_attempts: { Args: never; Returns: undefined }
+      cleanup_old_login_attempts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       clear_failed_logins: { Args: { clear_email: string }; Returns: undefined }
-      count_users: { Args: never; Returns: number }
+      consume_leo_public_rate_limit: {
+        Args: { p_limit: number; p_rate_key: string; p_window_seconds: number }
+        Returns: boolean
+      }
+      consume_travel_enquiry_rate_limit: {
+        Args: {
+          _client_key: string
+          _max_requests?: number
+          _window_seconds?: number
+        }
+        Returns: boolean
+      }
+      count_users: { Args: Record<PropertyKey, never>; Returns: number }
       create_authoritative_property_order_snapshot: {
         Args: {
           _listing_id: string
@@ -5725,11 +7713,12 @@ export type Database = {
         Returns: {
           amount_paid: number
           balance: number
+          bmc_referral_code_id: string | null
           created_at: string
           customer_email: string
           customer_name: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           payment_reference: string
           payment_status: string
           total_amount: number
@@ -5788,6 +7777,10 @@ export type Database = {
         Args: { p_category: string; p_user_id: string }
         Returns: boolean
       }
+      ensure_bmc_identity_referral_code: {
+        Args: { _user_id: string }
+        Returns: string
+      }
       estate_code_from_name: { Args: { _name: string }; Returns: string }
       generate_order_installment_schedule: {
         Args: { _order_id: string }
@@ -5809,7 +7802,48 @@ export type Database = {
           mailbox_provider: string
         }[]
       }
-      get_bhrealtor_admin_analytics: { Args: never; Returns: Json }
+      get_bhrealtor_admin_analytics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_crm_admin_assignees: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          first_name: string
+          last_name: string
+          user_id: string
+        }[]
+      }
+      get_crm_lead_page: {
+        Args: {
+          p_assignee?: string
+          p_overdue_only?: boolean
+          p_page?: number
+          p_page_size?: number
+          p_priority?: string
+          p_search?: string
+          p_sort_by?: string
+          p_sort_direction?: string
+          p_source?: string
+          p_status?: string
+          p_unassigned?: boolean
+        }
+        Returns: Json
+      }
+      get_crm_staff_performance: {
+        Args: { p_month_end: string; p_month_start: string }
+        Returns: {
+          completed_follow_ups: number
+          first_name: string
+          last_name: string
+          lost_leads: number
+          new_leads: number
+          pending_follow_ups: number
+          user_id: string
+          won_leads: number
+          won_value: number
+        }[]
+      }
       get_documentation_payment_checkout: {
         Args: { _payment_id: string }
         Returns: Json
@@ -5820,8 +7854,52 @@ export type Database = {
           id: string
         }[]
       }
+      get_email_assignment_staff: {
+        Args: { _mailbox_email: string; _provider: string }
+        Returns: {
+          first_name: string
+          last_name: string
+          user_id: string
+        }[]
+      }
+      get_email_message_assignment_history: {
+        Args: { _assignment_id: string }
+        Returns: {
+          action: string
+          assignment_id: string
+          changed_at: string
+          changed_by: string
+          changed_by_name: string
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          new_assignee: string
+          new_assignee_name: string
+          new_status: string
+          previous_assignee: string
+          previous_assignee_name: string
+          previous_status: string
+        }[]
+      }
+      get_email_message_assignments: {
+        Args: { _mailbox_email: string }
+        Returns: {
+          assigned_at: string
+          assigned_by: string
+          assigned_by_name: string
+          assigned_to: string
+          assigned_to_name: string
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          status: string
+          updated_at: string
+        }[]
+      }
       get_manageable_admin_accounts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           display_name: string
           role_name: string
@@ -5832,13 +7910,16 @@ export type Database = {
         Args: { _limit?: number }
         Returns: Json
       }
-      get_my_bhrealtor_dashboard: { Args: never; Returns: Json }
+      get_my_bhrealtor_dashboard: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_my_bhrealtor_network_tree: {
         Args: { _limit?: number }
         Returns: Json
       }
       get_my_bhrealtor_sales: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           amount_paid: number
           balance: number
@@ -5852,6 +7933,79 @@ export type Database = {
         }[]
       }
       get_my_bhrealtor_withdrawals: { Args: { _limit?: number }; Returns: Json }
+      get_my_bmc_client_referral: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_my_bmc_division_commission_details: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_fee_approval_reference: string
+          administrative_fee_amount: number
+          commission_amount: number
+          commission_id: string
+          commission_rate: number
+          created_at: string
+          deduction_note: string
+          disclosed_at: string
+          disclosure_confirmed: boolean
+          division: string
+          gross_customer_payment: number
+          net_payable_amount: number
+          paid_at: string
+          payment_reference: string
+          payout_reference: string
+          source_type: string
+          status: string
+          withholding_tax_amount: number
+        }[]
+      }
+      get_my_bmc_division_commissions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          commission_amount: number
+          commission_id: string
+          commission_rate: number
+          created_at: string
+          division: string
+          gross_customer_payment: number
+          paid_at: string
+          payment_reference: string
+          payout_reference: string
+          source_type: string
+          status: string
+        }[]
+      }
+      get_my_bmc_division_referral_codes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          division: string
+          referral_code: string
+        }[]
+      }
+      get_my_bmc_identity_kyc_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          review_note: string
+          reviewed_at: string
+          status: string
+          submitted_at: string
+        }[]
+      }
+      get_my_bmc_network: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bmc_user_id: string
+          division_statuses: Json
+          divisions: string[]
+          first_name: string
+          joined_at: string
+          last_name: string
+          network_level: number
+          referrer_user_id: string
+        }[]
+      }
       get_my_property_installments: {
         Args: { _order_id: string }
         Returns: {
@@ -5889,7 +8043,7 @@ export type Database = {
         }[]
       }
       get_pbo_referral_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_package: string
           current_rank: string
@@ -5900,7 +8054,7 @@ export type Database = {
         }[]
       }
       get_user_profile:
-        | { Args: never; Returns: undefined }
+        | { Args: Record<PropertyKey, never>; Returns: undefined }
         | {
             Args: { p_user_id: string }
             Returns: {
@@ -5917,7 +8071,7 @@ export type Database = {
             }[]
           }
       get_withdrawal_funnel_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           request_count: number
           status: string
@@ -5936,9 +8090,15 @@ export type Database = {
       is_admin: { Args: { _user_id?: string }; Returns: boolean }
       is_crm_operator: { Args: { _user_id: string }; Returns: boolean }
       is_global_admin: { Args: { _user_id?: string }; Returns: boolean }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_hr_manager: { Args: { _user_id?: string }; Returns: boolean }
+      is_it_support_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_live_chat_support_agent: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_all_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           first_name: string
@@ -5947,7 +8107,7 @@ export type Database = {
         }[]
       }
       list_privileged_mailbox_managers: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
@@ -6013,16 +8173,26 @@ export type Database = {
         Args: { p_root_id: string }
         Returns: undefined
       }
+      request_bmc_division_application: {
+        Args: {
+          _acknowledge_bmc_privacy: boolean
+          _agree_to_bmc_terms: boolean
+          _division: string
+          _marketing_consent?: boolean
+        }
+        Returns: string
+      }
       resolve_payment_order: {
         Args: { _payment_request_id: string }
         Returns: {
           amount_paid: number
           balance: number
+          bmc_referral_code_id: string | null
           created_at: string
           customer_email: string
           customer_name: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           payment_reference: string
           payment_status: string
           total_amount: number
@@ -6099,8 +8269,80 @@ export type Database = {
           topics: string[]
         }[]
       }
-      show_limit: { Args: never; Returns: number }
-      show_trgm: { Args: { "": string }; Returns: string[] }
+      set_email_message_assignment: {
+        Args: {
+          _assignee: string
+          _mailbox_email: string
+          _message_id: string
+          _message_source: string
+          _provider: string
+          _status?: string
+        }
+        Returns: {
+          assigned_at: string
+          assigned_by: string
+          assigned_to: string | null
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "email_message_assignments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      staff_chat_create_conversation: {
+        Args: { _kind: string; _title?: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          last_message_at: string
+          title: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "staff_chat_conversations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      staff_chat_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          first_name: string
+          last_name: string
+          profile_picture_url: string
+          role_name: string
+          user_id: string
+        }[]
+      }
+      staff_chat_release_status: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      submit_bank_transfer_request: {
+        Args: {
+          _amount: number
+          _order_id: string
+          _receipt_path: string
+          _transfer_date: string
+          _transfer_reference: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      submit_my_bmc_identity_kyc: {
+        Args: { _documents: Json; _identity_data: Json }
+        Returns: string
+      }
       submit_withdrawal_request: {
         Args: {
           p_account_name: string
@@ -6149,6 +8391,26 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "mlm_packages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_email_message_assignment_status: {
+        Args: { _assignment_id: string; _status: string }
+        Returns: {
+          assigned_at: string
+          assigned_by: string
+          assigned_to: string | null
+          id: string
+          mailbox_email: string
+          message_id: string
+          message_source: string
+          status: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "email_message_assignments"
           isOneToOne: true
           isSetofReturn: false
         }
