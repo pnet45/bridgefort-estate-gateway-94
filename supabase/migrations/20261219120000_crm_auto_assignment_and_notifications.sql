@@ -11,7 +11,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $$$
+as $
   select ar.user_id
   from public.admin_roles ar
   join public.profiles p on p.id = ar.user_id
@@ -37,7 +37,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $$$
+as $
 declare
   v_lead public.crm_leads%rowtype;
   v_email text;
@@ -107,7 +107,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$$
+as $
 declare
   v_assignee uuid;
 begin
@@ -151,7 +151,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $$$
+as $
 declare
   v_lead record;
   v_assignee uuid;
