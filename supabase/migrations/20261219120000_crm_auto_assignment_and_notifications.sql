@@ -21,7 +21,6 @@ as $$
     and (nullif(trim(p.first_name),'') is not null or nullif(trim(p.last_name),'') is not null)
   group by ar.user_id
   order by
-    count(*) filter (where false),
     (select count(*) from public.crm_leads l
       where l.assigned_to = ar.user_id and l.status not in ('won','lost')),
     ar.user_id
