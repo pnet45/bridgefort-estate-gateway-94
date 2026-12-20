@@ -137,10 +137,16 @@ async function processMailbox(svc: any, token: any) {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const serviceKey = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return json({ error: "Unauthorized" }, 401);
   try {
     const svc = createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
+    const cronToken = req.headers.get("x-bridgefort-cron-token")?.trim();
+    if (!cronToken) return json({ error: "Unauthorized" }, 401);
+    const { data: secret, error: secretError } = await svc.from("automation_secrets")
+      .select("secret_hash").eq("secret_name", "inactive_account_reminders").eq("is_active", true).maybeSingle();
+    if (secretError || !secret?.secret_hash) return json({ error: "Cron authorization is unavailable" }, 503);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cronToken));
+    const tokenHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (tokenHash !== secret.secret_hash) return json({ error: "Unauthorized" }, 401);
     const { data: tokens, error } = await svc.from("gmail_oauth_tokens")
       .select("id,email,mailbox_id,google_account_email,gmail_granted_scopes,gmail_history_cursor")
       .eq("is_active", true).eq("gmail_auto_ack_enabled", true).not("mailbox_id", "is", null)
