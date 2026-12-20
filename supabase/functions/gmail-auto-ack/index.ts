@@ -20,7 +20,7 @@ function skipMessage(message: any, sender: string, mailbox: string, google: stri
   return false;
 }
 
-function replyRaw(message: any) {
+function replyRaw(message: any, sourceMessageId: string) {
   const h = message.payload?.headers || [];
   const to = address(getHeader(h, "Reply-To") || getHeader(h, "From"));
   if (!to) throw new Error("No valid reply address");
@@ -39,6 +39,7 @@ function replyRaw(message: any) {
   const mime = [
     `To: ${to}`, `Subject: ${subject}`,
     ...(messageId ? [`In-Reply-To: ${messageId}`, `References: ${[references, messageId].filter(Boolean).join(" ")}`] : []),
+    `X-Bridgefort-Auto-Ack-ID: ${safe(sourceMessageId)}`,
     "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body,
   ].join("\r\n");
   return { raw: b64UrlEncode(new TextEncoder().encode(mime)), threadId: message.threadId };
@@ -96,7 +97,21 @@ async function processMailbox(svc: any, token: any) {
           skipped++;
           continue;
         }
-        const reply = replyRaw(message);
+        if (message.threadId) {
+          const thread = await gmailFetch(svc, email, `/users/me/threads/${encodeURIComponent(message.threadId)}?format=metadata&metadataHeaders=X-Bridgefort-Auto-Ack-ID`, {}, google, token.mailbox_id);
+          const alreadySent = (thread.messages || []).find((item: any) =>
+            getHeader(item.payload?.headers || [], "X-Bridgefort-Auto-Ack-ID") === messageId
+          );
+          if (alreadySent) {
+            await svc.from("gmail_auto_ack_events").update({
+              status: "sent", provider_message_id: alreadySent.id || null,
+              sent_at: new Date().toISOString(), lease_expires_at: null, updated_at: new Date().toISOString(),
+            }).eq("id", eventId);
+            sent++;
+            continue;
+          }
+        }
+        const reply = replyRaw(message, messageId);
         const result = await gmailFetch(svc, email, "/users/me/messages/send", { method: "POST", body: JSON.stringify(reply) }, google, token.mailbox_id);
         await svc.from("gmail_auto_ack_events").update({ status: "sent", provider_message_id: result.id || null, sent_at: new Date().toISOString(), lease_expires_at: null, updated_at: new Date().toISOString() }).eq("id", eventId);
         sent++;
