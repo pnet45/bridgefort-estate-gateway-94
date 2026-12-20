@@ -134,8 +134,8 @@ async function processMailbox(svc: any, token: any) {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  const expected = requireEnv("inactive_account_reminders_cron_token");
-  if (req.headers.get("x-bridgefort-cron-token") !== expected) return json({ error: "Unauthorized" }, 401);
+  const serviceKey = requireEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return json({ error: "Unauthorized" }, 401);
   try {
     const svc = createClient(requireEnv("SUPABASE_URL"), requireEnv("SUPABASE_SERVICE_ROLE_KEY"));
     const { data: tokens, error } = await svc.from("gmail_oauth_tokens")
