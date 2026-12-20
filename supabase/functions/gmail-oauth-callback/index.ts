@@ -78,7 +78,12 @@ Deno.serve(async (req) => {
     });
     const profile = await profileResponse.json();
     const googleEmail = String(profile.emailAddress || "").trim().toLowerCase();
-    if (!profileResponse.ok || !googleEmail) return redirect(appUrl, { gmail_error: "profile_fetch_failed" });
+    if (!profileResponse.ok || !googleEmail || !profile.historyId) return redirect(appUrl, { gmail_error: "profile_fetch_failed" });
+    const grantedScopes = String(tokenData.scope || "").split(/\s+/).filter(Boolean);
+    const requiredScopes = ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.send"];
+    if (!requiredScopes.every((scope) => grantedScopes.includes(scope))) {
+      return redirect(appUrl, { gmail_error: "gmail_send_scope_required", gmail_attempted_email: googleEmail });
+    }
     if (!assignedAccounts.includes(googleEmail)) {
       return redirect(appUrl, { gmail_error: "google_account_not_assigned", gmail_attempted_email: googleEmail });
     }
@@ -90,7 +95,7 @@ Deno.serve(async (req) => {
 
     const { data: existingRows, error: existingError } = await svc
       .from("gmail_oauth_tokens")
-      .select("id, refresh_token")
+      .select("id, refresh_token, gmail_auto_ack_enabled")
       .eq("mailbox_id", mailboxId)
       .ilike("google_account_email", googleEmail)
       .order("updated_at", { ascending: false })
@@ -110,6 +115,9 @@ Deno.serve(async (req) => {
       expires_at: new Date(Date.now() + Number(tokenData.expires_in || 3600) * 1000).toISOString(),
       connected_by: oauthState.requested_by,
       is_active: true,
+      gmail_granted_scopes: grantedScopes,
+      gmail_history_cursor: String(profile.historyId),
+      gmail_auto_ack_last_error: null,
       updated_at: new Date().toISOString(),
     };
 
