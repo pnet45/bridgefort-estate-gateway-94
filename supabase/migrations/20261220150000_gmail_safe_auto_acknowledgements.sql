@@ -35,7 +35,7 @@ begin
   on conflict (mailbox_id, gmail_message_id) do nothing;
   update public.gmail_auto_ack_events
   set status = 'processing', attempts = attempts + 1,
-      lease_expires_at = now() + interval '5 minutes',
+      lease_expires_at = now() + interval '15 minutes',
       last_error = null, updated_at = now()
   where mailbox_id = _mailbox_id and gmail_message_id = _gmail_message_id
     and (status in ('pending','failed') or (status = 'processing' and lease_expires_at < now()))
