@@ -98,5 +98,6 @@ jobs:
           deno check supabase/functions/gmail-oauth-start/index.ts
           deno check supabase/functions/gmail-oauth-callback/index.ts
           deno check supabase/functions/gmail-auto-ack/index.ts
+          deno check supabase/functions/gmail-auto-ack-settings/index.ts
           deno check supabase/functions/gmail-oauth-disconnect/index.ts
           deno check supabase/functions/gmail-list-connections/index.ts
