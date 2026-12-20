@@ -61,7 +61,21 @@ Deno.serve(async (req) => {
 
   for (const event of candidates ?? []) {
     const payload = event.payload ?? {};
-    if (!payload.html || !Array.isArray(payload.to) || !payload.to.length) continue;
+    const validRecipients = Array.isArray(payload.to)
+      && payload.to.length > 0
+      && payload.to.every((recipient: unknown) =>
+        typeof recipient === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient.trim())
+      );
+    if (typeof payload.html !== "string" || !payload.html.trim() || !validRecipients) {
+      // Keep the historical event for audit, but stop retrying an unusable
+      // payload. Never reconstruct or resend old messages from partial data.
+      await supabase.from("email_delivery_events").update({
+        retryable: false,
+        error_message: "Retry disabled: stored delivery payload is incomplete or invalid. No email was sent.",
+        updated_at: new Date().toISOString(),
+      }).eq("id", event.id).in("status", ["failed", "queued"]);
+      continue;
+    }
 
     const nextAttempt = Number(event.attempt_count ?? 0) + 1;
     const { data: claimed, error: claimError } = await supabase
