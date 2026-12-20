@@ -4,7 +4,7 @@ import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const getHeader = (headers: any[], name: string) => String(headers.find((h) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "");
 const address = (value: string) => (value.match(/<([^<>\s]+@[^<>\s]+)>/)?.[1] || value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "").toLowerCase();
-const addresses = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).map((item) => item.toLowerCase());
+const addresses = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || []).map((item) => item.toLowerCase());
 const safe = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
 const encodeSubject = (value: string) => /^[\x20-\x7E]*$/.test(value) ? value : `=?UTF-8?B?${btoa(unescape(encodeURIComponent(value)))}?=`;
 
