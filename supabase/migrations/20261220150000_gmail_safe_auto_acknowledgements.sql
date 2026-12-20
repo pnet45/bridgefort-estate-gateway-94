@@ -26,7 +26,7 @@ alter table public.gmail_auto_ack_events enable row level security;
 revoke all on public.gmail_auto_ack_events from anon, authenticated;
 grant all on public.gmail_auto_ack_events to service_role;
 
-create or replace function private.claim_gmail_auto_ack_event(_mailbox_id uuid, _gmail_message_id text)
+create or replace function public.claim_gmail_auto_ack_event(_mailbox_id uuid, _gmail_message_id text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare _event_id uuid;
 begin
@@ -43,8 +43,8 @@ begin
   return _event_id;
 end;
 $$;
-revoke all on function private.claim_gmail_auto_ack_event(uuid, text) from public, anon, authenticated;
-grant execute on function private.claim_gmail_auto_ack_event(uuid, text) to service_role;
+revoke all on function public.claim_gmail_auto_ack_event(uuid, text) from public, anon, authenticated;
+grant execute on function public.claim_gmail_auto_ack_event(uuid, text) to service_role;
 
 do $do$ declare existing_job record; begin
   for existing_job in select jobid from cron.job where jobname = 'bridgefort-gmail-auto-acknowledgements' loop
