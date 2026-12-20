@@ -1295,3 +1295,87 @@ body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #e
 .admin-theme-dark .email-reading-pane .text-slate-400,
 .admin-theme-dark .email-reading-pane .text-slate-500 { color: #bdb5ca !important; }
 .admin-theme button, .admin-theme a, .admin-theme [role="button"] { caret-color: transparent; }
+
+
+/* Department management: independent Admin Console theme contrast.
+   The admin theme can differ from the document's global .dark class, so
+   scope these surfaces to the console theme rather than relying on dark: utilities. */
+.admin-theme-dark .admin-department-management {
+  color: #f4f1f8;
+  color-scheme: dark;
+}
+.admin-theme-dark .admin-department-management > section:first-of-type,
+.admin-theme-dark .admin-department-management > form,
+.admin-theme-dark .admin-department-management > section:not(.admin-mailbox-management) {
+  background: #191622 !important;
+  border-color: #494255 !important;
+  color: #f4f1f8 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 30px rgba(0,0,0,.34) !important;
+}
+.admin-theme-dark .admin-department-management > div.grid > div {
+  background: #211d2b !important;
+  border: 1px solid #494255 !important;
+  color: #f4f1f8 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 16px rgba(0,0,0,.28) !important;
+}
+.admin-theme-dark .admin-department-management :is(h2,h3,h4,strong,label) {
+  color: #f7f4fb !important;
+  -webkit-text-fill-color: #f7f4fb !important;
+}
+.admin-theme-dark .admin-department-management :is(p,.text-muted-foreground,.text-xs,.text-sm) {
+  color: #c9c2d4 !important;
+  -webkit-text-fill-color: #c9c2d4 !important;
+}
+.admin-theme-dark .admin-department-management :is(input,textarea,select) {
+  background: #12101a !important;
+  color: #f7f4fb !important;
+  border-color: #514960 !important;
+  caret-color: #f7f4fb;
+}
+.admin-theme-dark .admin-department-management :is(input,textarea,select)::placeholder {
+  color: #aaa1b8 !important;
+  opacity: 1;
+}
+.admin-theme-dark .admin-department-management .admin-mailbox-management {
+  background: #191622 !important;
+  border-color: #494255 !important;
+  color: #f4f1f8 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 12px 30px rgba(0,0,0,.34) !important;
+}
+.admin-theme-dark .admin-department-management .admin-mailbox-management :is(section,form,.rounded-2xl,.rounded-xl) {
+  background-color: #211d2b !important;
+  border-color: #494255 !important;
+  color: #f4f1f8 !important;
+}
+.admin-theme-dark .admin-department-management .admin-mailbox-management :is(h3,h4,p,span,label,strong) {
+  color: #eeeaf5;
+  -webkit-text-fill-color: #eeeaf5;
+}
+.admin-theme-dark .admin-department-management .admin-mailbox-management .text-muted-foreground {
+  color: #c1b9cf !important;
+  -webkit-text-fill-color: #c1b9cf !important;
+}
+.admin-theme-dark .admin-department-management :is(button,[role="switch"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-theme-dark .admin-department-management :is(button:not(.bg-primary),[role="combobox"]) {
+  border-color: #514960;
+}
+.admin-theme-dark .admin-department-management .text-primary {
+  color: #65d8e3 !important;
+  -webkit-text-fill-color: #65d8e3 !important;
+}
+.admin-theme-dark .admin-department-management .bg-primary {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme-light .admin-department-management {
+  color: #292533;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .admin-theme-dark .admin-department-management > section:first-of-type,
+  .admin-theme-dark .admin-department-management > form,
+  .admin-theme-dark .admin-department-management > div.grid > div {
+    backdrop-filter: none !important;
+  }
+}
