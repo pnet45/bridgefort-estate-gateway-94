@@ -79,7 +79,14 @@ Deno.serve(async (req) => {
     const profile = await profileResponse.json();
     const googleEmail = String(profile.emailAddress || "").trim().toLowerCase();
     if (!profileResponse.ok || !googleEmail || !profile.historyId) return redirect(appUrl, { gmail_error: "profile_fetch_failed" });
-    const grantedScopes = String(tokenData.scope || "").split(/\s+/).filter(Boolean);
+    let scopeValue = tokenData.scope;
+    if (!scopeValue) {
+      const scopeResponse = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(tokenData.access_token)}`);
+      const scopeInfo = await scopeResponse.json();
+      if (!scopeResponse.ok) return redirect(appUrl, { gmail_error: "scope_verification_failed" });
+      scopeValue = scopeInfo.scope || "";
+    }
+    const grantedScopes = String(scopeValue).split(/\s+/).filter(Boolean);
     const requiredScopes = ["https://www.googleapis.com/auth/gmail.modify", "https://www.googleapis.com/auth/gmail.send"];
     if (!requiredScopes.every((scope) => grantedScopes.includes(scope))) {
       return redirect(appUrl, { gmail_error: "gmail_send_scope_required", gmail_attempted_email: googleEmail });
