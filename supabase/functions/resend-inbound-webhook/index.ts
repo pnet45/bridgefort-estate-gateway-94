@@ -360,7 +360,7 @@ serve(async (req) => {
     // Acknowledge only after the inbound message is stored. The same Resend
     // idempotency key is used by the newer webhook handler so dual endpoint
     // delivery cannot create duplicate acknowledgements.
-    const senderMatch = fromName.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i);
+    const senderMatch = fromName.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
     const senderEmail = (senderMatch?.[0] || '').trim().toLowerCase();
     const senderLocalPart = senderEmail.split('@')[0] || '';
     const autoSubmitted = String(emailHeaders['auto-submitted'] || emailHeaders['Auto-Submitted'] || '').toLowerCase();
@@ -368,7 +368,7 @@ serve(async (req) => {
       || /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
     if (Deno.env.get('DEPARTMENT_AUTO_REPLY_ENABLED') !== 'false'
       && !automated && senderEmail.includes('@') && senderEmail !== String(to).toLowerCase()) {
-      const textBody = 'Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\\n\\nKind regards,\\nBridgefort Homes Development Ltd';
+      const textBody = 'Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd';
       const htmlBody = '<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd</strong>.</p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd</strong></p>';
       try {
         const acknowledgement = await fetch('https://api.resend.com/emails', {
