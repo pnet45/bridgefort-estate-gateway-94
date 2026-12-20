@@ -18,3 +18,5 @@ select cron.schedule('bridgefort-gmail-auto-acknowledgements', '*/2 * * * *', $j
     body := jsonb_build_object('source', 'pg_cron', 'scheduled_at', now())
   );
 $job$);
+
+-- Keeps the scheduled worker on the same hashed-token authentication contract as other Bridgefort cron jobs.
