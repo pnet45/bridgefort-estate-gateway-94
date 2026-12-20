@@ -92,3 +92,10 @@ verify_jwt = false
 # The ICE-config endpoint verifies the user's JWT and staff-chat permission in-function.
 [functions.staff-chat-ice-config]
 verify_jwt = true
+
+# Gmail auto-ack endpoints authenticate the cron secret or caller JWT in-function.
+[functions.gmail-auto-ack]
+verify_jwt = false
+
+[functions.gmail-auto-ack-settings]
+verify_jwt = false
