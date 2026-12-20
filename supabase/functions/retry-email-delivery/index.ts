@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     const validRecipients = Array.isArray(payload.to)
       && payload.to.length > 0
       && payload.to.every((recipient: unknown) =>
-        typeof recipient === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipient.trim())
+        typeof recipient === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient.trim())
       );
     if (typeof payload.html !== "string" || !payload.html.trim() || !validRecipients) {
       // Keep the historical event for audit, but stop retrying an unusable
