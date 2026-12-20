@@ -60,7 +60,7 @@ async function processMailbox(svc: any, token: any) {
     await svc.from("gmail_oauth_tokens").update({ gmail_auto_ack_last_error: "Reconnect Gmail and grant the Gmail send permission." }).eq("id", token.id);
     return { sent: 0, skipped: 0, errors: 1 };
   }
-  let cursor = token.gmail_history_cursor;
+  const cursor = token.gmail_history_cursor;
   if (!cursor) {
     const profile = await gmailFetch(svc, email, "/users/me/profile", {}, google, token.mailbox_id);
     await svc.from("gmail_oauth_tokens").update({ gmail_history_cursor: String(profile.historyId), gmail_auto_ack_last_error: null }).eq("id", token.id);
