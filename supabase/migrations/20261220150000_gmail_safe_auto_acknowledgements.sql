@@ -56,7 +56,7 @@ select cron.schedule('bridgefort-gmail-auto-acknowledgements', '*/2 * * * *', $j
     url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-auto-ack',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'x-bridgefort-cron-token', (select decrypted_secret from vault.decrypted_secrets where name = 'inactive_account_reminders_cron_token')
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'gmail_sync_service_role_key')
     ),
     body := jsonb_build_object('source', 'pg_cron', 'scheduled_at', now())
   );
