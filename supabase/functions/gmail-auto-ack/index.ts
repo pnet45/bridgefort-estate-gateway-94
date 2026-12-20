@@ -4,6 +4,7 @@ import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const getHeader = (headers: any[], name: string) => String(headers.find((h) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "");
 const address = (value: string) => (value.match(/<([^<>\s]+@[^<>\s]+)>/)?.[1] || value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "").toLowerCase();
+const addresses = (value: string) => (value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).map((item) => item.toLowerCase());
 const safe = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
 const encodeSubject = (value: string) => /^[\x20-\x7E]*$/.test(value) ? value : `=?UTF-8?B?${btoa(unescape(encodeURIComponent(value)))}?=`;
 
@@ -13,6 +14,8 @@ function skipMessage(message: any, sender: string, mailbox: string, google: stri
   if (!sender || sender === mailbox || sender === google) return true;
   if (/^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer-daemon|postmaster)([+@._-]|$)/i.test(sender.split("@")[0])) return true;
   const h = message.payload?.headers || [];
+  const deliveredTo = ["To", "Cc", "Delivered-To", "X-Original-To", "Envelope-To"].flatMap((name) => addresses(getHeader(h, name)));
+  if (!deliveredTo.includes(mailbox) && !deliveredTo.includes(google)) return true;
   const auto = getHeader(h, "Auto-Submitted").toLowerCase();
   if (auto && auto !== "no") return true;
   if (["bulk", "list", "junk"].includes(getHeader(h, "Precedence").toLowerCase())) return true;
