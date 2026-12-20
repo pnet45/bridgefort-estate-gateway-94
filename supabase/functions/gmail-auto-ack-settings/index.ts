@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     const { data: userResult, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userResult.user) return json({ error: "Unauthorized" }, 401);
     const svc = createClient(url, service);
-    const { data: isGlobalAdmin, error: roleError } = await svc.rpc("has_role", { _user_id: userResult.user.id, _role: "super_admin" });
+    const { data: isGlobalAdmin, error: roleError } = await svc.rpc("is_global_admin", { _user_id: userResult.user.id });
     if (roleError) throw roleError;
     if (!isGlobalAdmin) return json({ error: "Only a Global Admin can change departmental Gmail acknowledgements." }, 403);
     const body = await req.json().catch(() => ({}));
