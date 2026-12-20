@@ -46,11 +46,11 @@ $$;
 revoke all on function private.claim_gmail_auto_ack_event(uuid, text) from public, anon, authenticated;
 grant execute on function private.claim_gmail_auto_ack_event(uuid, text) to service_role;
 
-do $$ begin
-  if exists (select 1 from cron.job where jobname = 'bridgefort-gmail-auto-acknowledgements') then
-    perform cron.unschedule('bridgefort-gmail-auto-acknowledgements');
-  end if;
-end $$;
+do $ declare existing_job record; begin
+  for existing_job in select jobid from cron.job where jobname = 'bridgefort-gmail-auto-acknowledgements' loop
+    perform cron.unschedule(existing_job.jobid);
+  end loop;
+end $;
 select cron.schedule('bridgefort-gmail-auto-acknowledgements', '*/2 * * * *', $job$
   select net.http_post(
     url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-auto-ack',
