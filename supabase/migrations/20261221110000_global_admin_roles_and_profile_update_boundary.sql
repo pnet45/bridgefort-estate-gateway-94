@@ -31,7 +31,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $crm$
   select ar.user_id
   from public.admin_roles ar
   join public.profiles p on p.id = ar.user_id
@@ -47,14 +47,14 @@ as $
       where l.assigned_to = ar.user_id and l.status not in ('won','lost')),
     ar.user_id
   limit 1
-$;
+$crm$;
 
 create or replace function public.auto_assign_unassigned_crm_leads()
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $crm$
 declare
   v_lead record;
   v_assignee uuid;
