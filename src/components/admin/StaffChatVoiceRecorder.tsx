@@ -83,7 +83,7 @@ const StaffChatVoiceRecorder: React.FC<Props> = ({ disabled = false, onRecorded 
       type="button"
       variant={recording ? 'destructive' : 'outline'}
       size="icon"
-      className={`h-10 w-10 shrink-0 ${recording ? '' : 'border-slate-700 bg-slate-900 text-slate-300'}`}
+      className={`h-10 w-10 shrink-0 ${recording ? '' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'}`}
       disabled={disabled || starting}
       onClick={() => recording ? stop() : void start()}
       title={recording ? 'Stop and send voice note' : 'Record voice note'}
