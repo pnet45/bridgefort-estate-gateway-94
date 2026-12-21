@@ -54,7 +54,7 @@ declare
   v_lead_count integer;
   v_queued integer := 0;
 begin
-  if current_setting('request.jwt.claim.role', true) <> 'service_role' then
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Service role required' using errcode = '42501';
   end if;
 
