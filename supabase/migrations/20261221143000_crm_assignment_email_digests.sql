@@ -11,14 +11,12 @@ create table if not exists private.crm_lead_notification_batch_items (
 );
 revoke all on private.crm_lead_notification_batch_items from public, anon, authenticated;
 
-create table if not exists private.crm_lead_notification_digest_config (
-  singleton boolean primary key default true check (singleton),
-  enabled_after timestamptz not null
+create table if not exists private.crm_lead_notification_pending (
+  lead_id uuid primary key references public.crm_leads(id) on delete cascade,
+  assigned_to uuid not null references auth.users(id) on delete cascade,
+  queued_at timestamptz not null default now()
 );
-revoke all on private.crm_lead_notification_digest_config from public, anon, authenticated;
-insert into private.crm_lead_notification_digest_config(singleton, enabled_after)
-values (true, now())
-on conflict (singleton) do nothing;
+revoke all on private.crm_lead_notification_pending from public, anon, authenticated;
 
 -- New lead assignment triggers no longer enqueue one email per lead. The periodic
 -- retry worker calls the digest RPC, which groups all pending leads by assignee.
@@ -29,6 +27,11 @@ security definer
 set search_path = ''
 as $function$
 begin
+  if new.assigned_to is not null then
+    insert into private.crm_lead_notification_pending(lead_id,assigned_to)
+    values (new.id,new.assigned_to)
+    on conflict (lead_id) do nothing;
+  end if;
   return new;
 end;
 $function$;
@@ -49,7 +52,6 @@ declare
   v_html text;
   v_lead_ids uuid[];
   v_lead_count integer;
-  v_base timestamptz;
   v_queued integer := 0;
 begin
   if current_setting('request.jwt.claim.role', true) <> 'service_role' then
@@ -57,17 +59,12 @@ begin
   end if;
 
   perform pg_advisory_xact_lock(hashtext('bridgefort-crm-assignment-digests'));
-  select enabled_after into v_base
-  from private.crm_lead_notification_digest_config where singleton = true;
-
   for v_staff in
-    select distinct l.assigned_to as user_id
-    from public.crm_leads l
-    where l.assigned_to is not null
-      and l.created_at >= coalesce(v_base, now())
-      and not exists (
-        select 1 from private.crm_lead_notification_batch_items bi where bi.lead_id = l.id
-      )
+    select distinct pn.assigned_to as user_id
+    from private.crm_lead_notification_pending pn
+    where not exists (
+      select 1 from private.crm_lead_notification_batch_items bi where bi.lead_id = pn.lead_id
+    )
     order by l.assigned_to
   loop
     select u.email,
@@ -106,9 +103,9 @@ begin
         '' order by l.created_at, l.id
       )
     into v_lead_ids, v_lead_count, v_text, v_html
-    from public.crm_leads l
-    where l.assigned_to = v_staff.user_id
-      and l.created_at >= coalesce(v_base, now())
+    from public.crm_lead_notification_pending pn
+    join public.crm_leads l on l.id = pn.lead_id
+    where pn.assigned_to = v_staff.user_id
       and not exists (
         select 1 from private.crm_lead_notification_batch_items bi where bi.lead_id = l.id
       );
@@ -189,6 +186,9 @@ begin
     update public.crm_leads set assigned_to = v_assignee, updated_at = now()
       where id = v_lead.id and assigned_to is null;
     if found then
+      insert into private.crm_lead_notification_pending(lead_id,assigned_to)
+      values (v_lead.id,v_assignee)
+      on conflict (lead_id) do nothing;
       v_count := v_count + 1;
     end if;
   end loop;
