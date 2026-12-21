@@ -159,6 +159,46 @@ begin
 end;
 $function$;
 
+
+-- Bulk assignment leaves the notification to the digest worker so all leads
+-- assigned to the same person in one operation are represented in one email.
+create or replace function public.auto_assign_unassigned_crm_leads()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_lead record;
+  v_assignee uuid;
+  v_count integer := 0;
+begin
+  if auth.uid() is null or not public.is_global_admin(auth.uid()) then
+    raise exception 'Global Admin access required' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('bridgefort-crm-lead-assignment'));
+  for v_lead in
+    select id from public.crm_leads
+    where assigned_to is null
+    order by created_at asc, id asc
+    for update
+  loop
+    v_assignee := private.crm_choose_lead_assignee();
+    exit when v_assignee is null;
+    update public.crm_leads set assigned_to = v_assignee, updated_at = now()
+      where id = v_lead.id and assigned_to is null;
+    if found then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return jsonb_build_object('assigned_count', v_count);
+end;
+$function$;
+
+revoke all on function public.auto_assign_unassigned_crm_leads() from public, anon;
+grant execute on function public.auto_assign_unassigned_crm_leads() to authenticated;
+
 revoke all on function public.queue_crm_lead_assignment_digests() from public, anon, authenticated;
 grant execute on function public.queue_crm_lead_assignment_digests() to service_role;
 
