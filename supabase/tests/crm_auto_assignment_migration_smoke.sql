@@ -50,7 +50,7 @@ create table public.email_delivery_events (
   last_provider_event_type text
 );
 
-\ir ../migrations/20261219120000_crm_auto_assignment_and_notifications.sql
+\ir ../migrations/20261220141227_crm_auto_assignment_and_notifications.sql
 
 insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-000000000001','admin.one@bridgeforthomes.com'),
