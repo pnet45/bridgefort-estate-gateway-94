@@ -65,7 +65,7 @@ begin
     where not exists (
       select 1 from private.crm_lead_notification_batch_items bi where bi.lead_id = pn.lead_id
     )
-    order by l.assigned_to
+    order by pn.assigned_to
   loop
     select u.email,
       coalesce(nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), 'Team member')
