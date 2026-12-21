@@ -121,7 +121,7 @@ alter table public.crm_leads disable trigger crm_auto_assign_new_lead;
 insert into public.crm_leads(name) values ('Admin-Dir Historical A'),('Admin-Dir Historical B');
 alter table public.crm_leads enable trigger crm_auto_assign_new_lead;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
-do $
+do $crmtest$
 declare result jsonb; n integer;
 begin
   result := public.auto_assign_unassigned_crm_leads();
@@ -130,13 +130,13 @@ begin
   end if;
   select count(*) into n from public.crm_leads where name like 'Admin-Dir Historical %' and assigned_to is not null;
   if n <> 2 then raise exception 'Admin-Dir backfill did not assign both rows'; end if;
-end $;
+end $crmtest$;
 
 alter table public.crm_leads disable trigger crm_auto_assign_new_lead;
 insert into public.crm_leads(name) values ('Manager Historical A'),('Manager Historical B');
 alter table public.crm_leads enable trigger crm_auto_assign_new_lead;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000005',false);
-do $
+do $crmtest$
 declare result jsonb; n integer;
 begin
   result := public.auto_assign_unassigned_crm_leads();
@@ -145,6 +145,6 @@ begin
   end if;
   select count(*) into n from public.crm_leads where name like 'Manager Historical %' and assigned_to is not null;
   if n <> 2 then raise exception 'Manager backfill did not assign both rows'; end if;
-end $;
+end $crmtest$;
 
 select 'CRM auto-assignment migration and behaviour tests passed' as result;
