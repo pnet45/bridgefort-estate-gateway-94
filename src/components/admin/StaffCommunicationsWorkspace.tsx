@@ -1089,10 +1089,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
           <Button className="mt-4 w-full bg-primary text-white" onClick={() => setOpen(true)}>
             Open communications <MessageSquare className="ml-2 h-4 w-4" />
           </Button>
-        </CardContent>
-      </Card>
-
-      {open && <section className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel mt-3 flex h-[min(82dvh,760px)] min-h-[min(560px,calc(100dvh-8rem))] w-full max-w-full flex-col gap-0 overflow-hidden rounded-2xl border border-current/10 p-0 shadow-[0_12px_34px_rgba(0,0,0,.18)]`}>
+          {open && <section className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel mt-3 flex h-[min(82dvh,760px)] min-h-[min(560px,calc(100dvh-8rem))] w-full max-w-full flex-col gap-0 overflow-hidden rounded-2xl border border-current/10 p-0 shadow-[0_12px_34px_rgba(0,0,0,.18)]`}>
         <div className="flex shrink-0 items-center justify-end border-b border-current/10 px-3 py-2"><Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)} className="border-border bg-background text-foreground">Close workspace</Button></div>
           <DialogHeader className="flex shrink-0 flex-col gap-2 border-b border-current/10 px-3 py-3 pr-12 sm:flex-row sm:items-center sm:justify-between sm:px-4">
             <div>
@@ -1149,18 +1146,21 @@ const StaffCommunicationsWorkspace: React.FC = () => {
               <main className="flex min-w-0 flex-1 flex-col bg-slate-950">
                 {selectedConversation ? (
                   <>
-                    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3">
-                      <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-slate-300" onClick={() => setShowConversationList(value => !value)} title={showConversationList ? 'Hide conversations' : 'Show conversations'} aria-label={showConversationList ? 'Hide conversations' : 'Show conversations'}>{showConversationList ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}</Button>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-semibold">{conversationLabel(selectedConversation)}</h3>
-                        <p className="truncate text-[11px] text-slate-500">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'This device has the conversation key' : 'Waiting for encryption key'}</p>
+                    <div className="shrink-0 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800 sm:px-4 sm:py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground" onClick={() => setShowConversationList(value => !value)} title={showConversationList ? 'Hide conversations' : 'Show conversations'} aria-label={showConversationList ? 'Hide conversations' : 'Show conversations'}>{showConversationList ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}</Button>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-base font-semibold leading-6 text-foreground">{conversationLabel(selectedConversation)}</h3>
+                          <p className="truncate text-[11px] text-muted-foreground">{activeMemberIds.length} participant{activeMemberIds.length === 1 ? '' : 's'} · {conversationKey ? 'Encryption key ready' : 'Waiting for encryption key'}</p>
+                        </div>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
-                      <Button variant="ghost" size="icon" className={`h-8 w-8 ${unverifiedDevices.length ? 'text-amber-300' : 'text-emerald-300'}`} onClick={() => setShowDeviceVerification(true)} title="Verify device safety codes"><ShieldCheck className="h-4 w-4" /></Button>
-
-                      {canManageMembers && <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
-                      {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
-                      <div className="relative w-full sm:w-36"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-9 border-slate-700 bg-slate-900 pl-8 text-xs text-white placeholder:text-slate-500" /></div>
+                      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
+                        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground" onClick={() => setShowMembers(true)} title="View members"><Users className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className={`h-9 w-9 shrink-0 ${unverifiedDevices.length ? 'text-amber-500' : 'text-emerald-600 dark:text-emerald-300'}`} onClick={() => setShowDeviceVerification(true)} title="Verify device safety codes"><ShieldCheck className="h-4 w-4" /></Button>
+                        {canManageMembers && <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-foreground" onClick={() => void rekeyConversation()} title="Rotate encryption keys"><RefreshCw className="h-4 w-4" /></Button>}
+                        {user && <StaffChatCallControls conversationId={selectedId || ''} userId={user.id} participantIds={activeMemberIds} participantNames={Object.fromEntries(directory.map(person => [person.user_id, displayName(person)]))} showControls={open} />}
+                        <div className="relative min-w-[130px] flex-1 sm:max-w-[220px]"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search messages" className="h-9 border-border bg-background pl-8 text-xs text-foreground placeholder:text-muted-foreground" /></div>
+                      </div>
                     </div>
 
                     {unverifiedDevices.length > 0 && <div className="flex shrink-0 items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/5 px-4 py-2"><p className="text-[11px] text-amber-200">{unverifiedDevices.length} device key(s) are not verified. Sending is paused until safety codes are checked.</p><Button size="sm" variant="outline" className="h-7 border-amber-500/30 text-amber-100" onClick={() => setShowDeviceVerification(true)}>Verify</Button></div>}
@@ -1223,10 +1223,10 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                       {editingMessageId && <div className="mb-2 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2"><Pencil className="h-3.5 w-3.5 text-amber-300" /><span className="flex-1 text-xs text-amber-100">Editing your message</span><button type="button" onClick={() => { setEditingMessageId(null); setNewMessage(''); }}><X className="h-3.5 w-3.5 text-slate-400" /></button></div>}
                       <form onSubmit={sendTextMessage} className="flex items-end gap-2">
                         <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png,.webp,.gif,.mp3,.m4a,.wav,.ogg,.webm,.mp4" className="hidden" onChange={e => void sendAttachment(e.target.files?.[0])} />
-                        <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-700 bg-slate-900 text-slate-300" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
+                        <Button type="button" variant="outline" size="icon" disabled={!conversationKey || sending} onClick={() => fileInputRef.current?.click()} className="h-10 w-10 shrink-0 border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" title="Attach encrypted file"><Paperclip className="h-4 w-4" /></Button>
                         <StaffChatEmojiPicker onSelect={emoji => handleMessageChange(newMessage + emoji)} label="Insert emoji" />
                         <StaffChatVoiceRecorder disabled={!conversationKey || sending} onRecorded={file => void sendAttachment(file)} />
-                        <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-700 bg-slate-900 text-sm text-white placeholder:text-slate-500" />
+                        <Input value={newMessage} onChange={e => handleMessageChange(e.target.value)} placeholder={conversationKey ? 'Write a secure message…' : 'Encryption key unavailable'} disabled={!conversationKey || sending} className="h-10 min-w-0 flex-1 border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder:text-slate-500" />
                         <Button type="submit" size="icon" disabled={!newMessage.trim() || !conversationKey || sending} className="h-10 w-10 shrink-0">{editingMessageId ? <Check className="h-4 w-4" /> : <Send className="h-4 w-4" />}</Button>
                       </form>
                       <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500"><LockKeyhole className="h-3 w-3 text-emerald-400" /> Client-side encryption · device fingerprints must be verified on this device before sending</p>
@@ -1243,6 +1243,8 @@ const StaffCommunicationsWorkspace: React.FC = () => {
             </div>
           )}
         </section>}
+        </CardContent>
+      </Card>
 
       <Dialog open={showNewConversation} onOpenChange={setShowNewConversation}>
         <DialogContent className={`staff-chat-theme admin-theme admin-theme-${adminTheme} admin-skeuo-panel max-w-lg`}>
