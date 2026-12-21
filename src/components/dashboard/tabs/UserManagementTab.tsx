@@ -44,6 +44,7 @@ const UserManagementTab = () => {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [unlocking, setUnlocking] = useState<string | null>(null);
+  const [canManageUserAccounts, setCanManageUserAccounts] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -55,18 +56,21 @@ const UserManagementTab = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }, { data: userRoles, error: rolesError }, { data: adminRoles, error: adminRolesError }, { data: roleOptions, error: roleOptionsError }] = await Promise.all([
+      const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }, { data: userRoles, error: rolesError }, { data: adminRoles, error: adminRolesError }, { data: roleOptions, error: roleOptionsError }, { data: accountManagementAllowed, error: accountManagementError }] = await Promise.all([
         supabase.from('profiles').select('id, first_name, last_name, profile_picture_url, created_at, account_locked, account_locked_reason'),
         supabase.from('users').select('id, email, role'),
         supabase.from('user_roles').select('user_id, role'),
         supabase.from('admin_roles').select('user_id, role_name, expires_at'),
-        supabase.from('roles').select('name, display_name, description').order('display_name')
+        supabase.from('roles').select('name, display_name, description').order('display_name'),
+        supabase.rpc('can_manage_user_accounts')
       ]);
       if (profilesError) throw profilesError;
       if (usersError) throw usersError;
       if (rolesError) throw rolesError;
       if (adminRolesError) throw adminRolesError;
       if (roleOptionsError) throw roleOptionsError;
+      if (accountManagementError) throw accountManagementError;
+      setCanManageUserAccounts(accountManagementAllowed === true);
 
       const now = Date.now();
       const activeAdminRoles = (adminRoles || []).filter((r: any) => !r.expires_at || new Date(r.expires_at).getTime() > now);
@@ -153,6 +157,7 @@ const UserManagementTab = () => {
   };
 
   const handleToggleLock = async (target: UserWithRole) => {
+    if (!canManageUserAccounts) return toast.error('You do not have permission to manage user accounts');
     if (target.isGlobalAdmin) return toast.error('This account is managed by the authorization system');
     const locking = !target.account_locked;
     const reason = locking ? (window.prompt('Reason for locking this account:', 'Account under review') || 'Account locked by admin') : null;
@@ -207,11 +212,11 @@ const UserManagementTab = () => {
             <Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger><SelectValue placeholder="Filter status" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="locked">Locked</SelectItem></SelectContent></Select>
           </div>
 
-          {loading ? <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div> : <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Name {cycleSort('name')}</TableHead><TableHead>Email {cycleSort('email')}</TableHead><TableHead>Role {cycleSort('role')}</TableHead><TableHead>Joined {cycleSort('created_at')}</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{filteredUsers.length === 0 ? <TableRow><TableCell colSpan={6} className="py-12 text-center text-muted-foreground">No users match the current filters.</TableCell></TableRow> : filteredUsers.map(user => <TableRow key={user.id} className={user.isGlobalAdmin ? 'bg-muted/30' : undefined}><TableCell><div className="flex min-w-0 items-center gap-2.5"><Avatar className="h-9 w-9 shrink-0"><AvatarImage src={user.profile_picture_url || undefined} alt="User profile picture" /><AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{(user.first_name?.[0] || user.email[0] || 'U').toUpperCase()}{user.last_name?.[0]?.toUpperCase() || ''}</AvatarFallback></Avatar><span className="truncate font-medium">{`${user.first_name || ''} ${user.last_name || ''}`.trim() || "N/A"}</span></div></TableCell><TableCell>{user.email}</TableCell><TableCell><div className="flex items-center gap-2"><Badge variant="secondary">{user.roleDisplay}</Badge></div></TableCell><TableCell>{new Date(user.created_at).toLocaleDateString()}</TableCell><TableCell>{user.account_locked ? <Badge variant="destructive">Locked</Badge> : <Badge variant="outline">Active</Badge>}</TableCell><TableCell><div className="flex justify-end gap-2">{user.isGlobalAdmin ? null : <><Select value={user.role || ''} onValueChange={value => handleUpdateRole(user, value)}><SelectTrigger className="w-40"><SelectValue placeholder="Change role" /></SelectTrigger><SelectContent>{roles.map(r => <SelectItem key={r.name} value={r.name}>{r.display_name || BUSINESS_ROLE_LABELS[r.name as keyof typeof BUSINESS_ROLE_LABELS]}</SelectItem>)}</SelectContent></Select><Button size="icon" variant="outline" onClick={() => handleToggleLock(user)} title={user.account_locked ? 'Unlock account' : 'Lock account'}>{user.account_locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button></>}</div></TableCell></TableRow>)}</TableBody></Table></div>}
+          {loading ? <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div> : <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Name {cycleSort('name')}</TableHead><TableHead>Email {cycleSort('email')}</TableHead><TableHead>Role {cycleSort('role')}</TableHead><TableHead>Joined {cycleSort('created_at')}</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{filteredUsers.length === 0 ? <TableRow><TableCell colSpan={6} className="py-12 text-center text-muted-foreground">No users match the current filters.</TableCell></TableRow> : filteredUsers.map(user => <TableRow key={user.id} className={user.isGlobalAdmin ? 'bg-muted/30' : undefined}><TableCell><div className="flex min-w-0 items-center gap-2.5"><Avatar className="h-9 w-9 shrink-0"><AvatarImage src={user.profile_picture_url || undefined} alt="User profile picture" /><AvatarFallback className="bg-primary/10 text-primary text-xs font-semibold">{(user.first_name?.[0] || user.email[0] || 'U').toUpperCase()}{user.last_name?.[0]?.toUpperCase() || ''}</AvatarFallback></Avatar><span className="truncate font-medium">{`${user.first_name || ''} ${user.last_name || ''}`.trim() || "N/A"}</span></div></TableCell><TableCell>{user.email}</TableCell><TableCell><div className="flex items-center gap-2"><Badge variant="secondary">{user.roleDisplay}</Badge></div></TableCell><TableCell>{new Date(user.created_at).toLocaleDateString()}</TableCell><TableCell>{user.account_locked ? <Badge variant="destructive">Locked</Badge> : <Badge variant="outline">Active</Badge>}</TableCell><TableCell><div className="flex justify-end gap-2">{user.isGlobalAdmin ? null : <><Select value={user.role || ''} onValueChange={value => handleUpdateRole(user, value)}><SelectTrigger className="w-40"><SelectValue placeholder="Change role" /></SelectTrigger><SelectContent>{roles.map(r => <SelectItem key={r.name} value={r.name}>{r.display_name || BUSINESS_ROLE_LABELS[r.name as keyof typeof BUSINESS_ROLE_LABELS]}</SelectItem>)}</SelectContent></Select>{canManageUserAccounts && <Button size="icon" variant="outline" onClick={() => handleToggleLock(user)} title={user.account_locked ? 'Unlock account' : 'Lock account'}>{user.account_locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</Button>}</>}</div></TableCell></TableRow>)}</TableBody></Table></div>}
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-sm"><CardHeader><CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Recent Login Protection</CardTitle><CardDescription>Accounts with five or more failed attempts in the last 15 minutes.</CardDescription></CardHeader><CardContent>{lockedAccounts.length === 0 ? <p className="text-sm text-muted-foreground">No recently locked accounts.</p> : <div className="space-y-2">{lockedAccounts.map(account => <div key={account.email} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{account.email}</p><p className="text-xs text-muted-foreground">{account.attempt_count} failed attempts · {new Date(account.last_attempt).toLocaleString()}</p></div><Button variant="outline" size="sm" disabled={unlocking === account.email} onClick={() => handleUnlockAccount(account.email)}>{unlocking === account.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}<Unlock className="mr-2 h-4 w-4" />Unlock</Button></div>)}</div>}</CardContent></Card>
+      <Card className="border-0 shadow-sm"><CardHeader><CardTitle className="text-base flex items-center gap-2"><Lock className="h-4 w-4" />Recent Login Protection</CardTitle><CardDescription>Accounts with five or more failed attempts in the last 15 minutes.</CardDescription></CardHeader><CardContent>{lockedAccounts.length === 0 ? <p className="text-sm text-muted-foreground">No recently locked accounts.</p> : <div className="space-y-2">{lockedAccounts.map(account => <div key={account.email} className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">{account.email}</p><p className="text-xs text-muted-foreground">{account.attempt_count} failed attempts · {new Date(account.last_attempt).toLocaleString()}</p></div>{canManageUserAccounts && <Button variant="outline" size="sm" disabled={unlocking === account.email} onClick={() => handleUnlockAccount(account.email)}>{unlocking === account.email && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}<Unlock className="mr-2 h-4 w-4" />Unlock</Button>}</div>)}</div>}</CardContent></Card>
     </div>
   );
 };
