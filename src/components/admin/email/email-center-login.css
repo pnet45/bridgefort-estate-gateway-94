@@ -46,3 +46,67 @@
 .admin-theme-light .email-center-login {
   color: #211a2b;
 }
+
+
+/* Tactile Email Center entry surface: raised controls, inset fields, and
+   explicit contrast in both themes. Keep selectors scoped to the login view. */
+.email-center-login {
+  border-color: #c9c1d3 !important;
+  background: #e9e6ef !important;
+  box-shadow: inset 0 2px 4px rgba(255,255,255,.9),
+    inset 0 -2px 5px rgba(35,25,48,.08),
+    0 18px 42px rgba(30,20,45,.18) !important;
+}
+.email-center-login .group {
+  border-color: #c9c2d2 !important;
+  background: #f8f7fb !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95),
+    0 5px 12px rgba(36,27,48,.12), 0 1px 2px rgba(36,27,48,.08) !important;
+}
+.email-center-login input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #087c82;
+  cursor: pointer;
+}
+.email-center-login button {
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.email-center-login button:active {
+  transform: translateY(1px);
+  filter: brightness(.97);
+}
+.email-center-login button:not(:disabled) {
+  box-shadow: 0 3px 0 rgba(27,20,40,.12), 0 5px 12px rgba(27,20,40,.10);
+}
+.admin-theme-dark .email-center-login {
+  color: #f7f3fb !important;
+  background: #17131f !important;
+  border-color: #655a74 !important;
+  box-shadow: inset 0 2px 5px rgba(255,255,255,.045),
+    inset 0 -3px 7px rgba(0,0,0,.45),
+    0 18px 48px rgba(0,0,0,.55) !important;
+}
+.admin-theme-dark .email-center-login .group {
+  background: #282333 !important;
+  border-color: #5b5069 !important;
+  color: #f6f1fb !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.075),
+    0 5px 14px rgba(0,0,0,.42), 0 1px 2px rgba(0,0,0,.35) !important;
+}
+.admin-theme-dark .email-center-login .group :is(p,span) {
+  color: #eee8f5 !important;
+  -webkit-text-fill-color: #eee8f5 !important;
+}
+.admin-theme-dark .email-center-login .group .text-muted-foreground {
+  color: #c9bfd5 !important;
+  -webkit-text-fill-color: #c9bfd5 !important;
+}
+.admin-theme-dark .email-center-login button:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16),
+    0 3px 0 rgba(0,0,0,.38), 0 6px 14px rgba(0,0,0,.35);
+}
+.admin-theme-dark .email-center-login :is(input[type="checkbox"],button):focus-visible {
+  outline: 2px solid #62d5d0;
+  outline-offset: 3px;
+}
