@@ -63,6 +63,7 @@ Deno.serve(async (req) => {
   let retried = 0;
   let sent = 0;
   let failed = 0;
+  let quotaPaused = false;
 
   for (const event of candidates ?? []) {
     const payload = event.payload ?? {};
@@ -135,6 +136,7 @@ Deno.serve(async (req) => {
           error_message: "Resend daily sending quota exhausted. Delivery paused for 24 hours; no further attempts will be made during the pause.",
           updated_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
         }).eq("id", event.id);
+        quotaPaused = true;
         break;
       }
       await supabase.from("email_delivery_events").update({
@@ -147,7 +149,8 @@ Deno.serve(async (req) => {
   }
 
   return json({
-    success: failed === 0,
+    success: failed === 0 && !quotaPaused,
+    quotaPaused,
     digestsQueued: digestResult?.digests_queued ?? 0,
     candidates: candidates?.length ?? 0,
     retried,
