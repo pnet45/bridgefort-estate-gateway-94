@@ -1,6 +1,6 @@
 -- Batch CRM assignment notifications by staff member to conserve provider quota.
--- Only leads created after this migration are eligible; historical assignments are
--- deliberately excluded to prevent a retroactive notification burst.
+-- Only leads explicitly added to the pending ledger by a new-lead trigger or
+-- a new bulk-assignment operation are eligible; existing history is not backfilled.
 begin;
 
 create table if not exists private.crm_lead_notification_batch_items (
