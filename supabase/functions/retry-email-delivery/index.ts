@@ -41,6 +41,11 @@ Deno.serve(async (req) => {
   if (!resendKey) return json({ error: "RESEND_API_KEY is not configured" }, 500);
   const resend = new Resend(resendKey);
 
+  // Queue one digest per assigned staff member before processing outbound mail.
+  // The RPC is idempotent and only includes leads created after its activation point.
+  const { data: digestResult, error: digestError } = await supabase.rpc("queue_crm_lead_assignment_digests");
+  if (digestError) return json({ error: "Unable to queue CRM assignment digests", detail: digestError.message }, 500);
+
   const cutoff = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { data: candidates, error: fetchError } = await supabase
     .from("email_delivery_events")
@@ -119,6 +124,19 @@ Deno.serve(async (req) => {
       sent++;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown retry error";
+      const quotaExhausted = /daily.*quota|quota.*(exceed|exhaust|limit)|rate.?limit.*email/i.test(message);
+      if (quotaExhausted) {
+        // Provider quota is account-wide. Preserve this event as retryable but
+        // pause it for 24 hours and stop this run to avoid burning retries.
+        await supabase.from("email_delivery_events").update({
+          status: "failed",
+          retryable: true,
+          attempt_count: Math.max(0, nextAttempt - 1),
+          error_message: "Resend daily sending quota exhausted. Delivery paused for 24 hours; no further attempts will be made during the pause.",
+          updated_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        }).eq("id", event.id);
+        break;
+      }
       await supabase.from("email_delivery_events").update({
         status: "failed",
         error_message: message.slice(0, 2000),
@@ -130,6 +148,7 @@ Deno.serve(async (req) => {
 
   return json({
     success: failed === 0,
+    digestsQueued: digestResult?.digests_queued ?? 0,
     candidates: candidates?.length ?? 0,
     retried,
     sent,
