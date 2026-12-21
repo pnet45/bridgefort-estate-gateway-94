@@ -56,21 +56,26 @@ const UserManagementTab = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }, { data: userRoles, error: rolesError }, { data: adminRoles, error: adminRolesError }, { data: roleOptions, error: roleOptionsError }, { data: accountManagementAllowed, error: accountManagementError }] = await Promise.all([
+      const [{ data: profiles, error: profilesError }, { data: usersData, error: usersError }, { data: userRoles, error: rolesError }, { data: adminRoles, error: adminRolesError }, { data: roleOptions, error: roleOptionsError }] = await Promise.all([
         supabase.from('profiles').select('id, first_name, last_name, profile_picture_url, created_at, account_locked, account_locked_reason'),
         supabase.from('users').select('id, email, role'),
         supabase.from('user_roles').select('user_id, role'),
         supabase.from('admin_roles').select('user_id, role_name, expires_at'),
-        supabase.from('roles').select('name, display_name, description').order('display_name'),
-        supabase.rpc('can_manage_user_accounts')
+        supabase.from('roles').select('name, display_name, description').order('display_name')
       ]);
       if (profilesError) throw profilesError;
       if (usersError) throw usersError;
       if (rolesError) throw rolesError;
       if (adminRolesError) throw adminRolesError;
       if (roleOptionsError) throw roleOptionsError;
-      if (accountManagementError) throw accountManagementError;
-      setCanManageUserAccounts(accountManagementAllowed === true);
+      try {
+        const { data: accountManagementAllowed, error: accountManagementError } = await supabase.rpc('can_manage_user_accounts');
+        if (accountManagementError) throw accountManagementError;
+        setCanManageUserAccounts(accountManagementAllowed === true);
+      } catch (permissionError) {
+        console.error('Unable to verify account-management permission; controls remain disabled:', permissionError);
+        setCanManageUserAccounts(false);
+      }
 
       const now = Date.now();
       const activeAdminRoles = (adminRoles || []).filter((r: any) => !r.expires_at || new Date(r.expires_at).getTime() > now);
