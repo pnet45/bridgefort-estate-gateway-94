@@ -30,7 +30,7 @@ begin
     raise exception 'The existing Bridgefort Gmail cron credential is unavailable';
   end if;
 
-  if encode(digest(v_cron_token, 'sha256'), 'hex') <> v_expected_hash then
+  if encode(extensions.digest(v_cron_token, 'sha256'), 'hex') <> v_expected_hash then
     raise exception 'The Gmail cron Vault credential does not match its active hash';
   end if;
 
