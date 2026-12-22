@@ -39,19 +39,32 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
+    const authHeader = req.headers.get("Authorization") || "";
+    const cronKey = req.headers.get("x-bridgefort-cron-key") || "";
+    if (!authHeader.startsWith("Bearer ") && !cronKey) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.startsWith("Bearer ") ? authHeader.replace("Bearer ", "") : "";
     const svc = createClient(supabaseUrl, serviceKey);
     const body = await req.json().catch(() => ({}));
     const maxPerLabel = Math.min(Number(body?.maxPerLabel) || 25, 100);
-    const isTrustedMachineCaller = token === serviceKey;
+    // Cron requests use the project's publishable key for gateway routing
+    // and a private Vault token checked by a service-role-only RPC. Do not put
+    // the opaque cron token in Authorization, where the gateway may parse it
+    // as a JWT even when verify_jwt is disabled.
+    let isTrustedMachineCaller = token === serviceKey;
+    if (cronKey) {
+      const { data: cronTokenValid, error: cronTokenError } = await svc.rpc(
+        "is_valid_gmail_sync_cron_token",
+        { p_token: cronKey },
+      );
+      if (cronTokenError) throw cronTokenError;
+      isTrustedMachineCaller = isTrustedMachineCaller || cronTokenValid === true;
+    }
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
     let googleAccountEmail: string | undefined;

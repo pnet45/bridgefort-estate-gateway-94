@@ -10,7 +10,9 @@ create table vault.test_secrets (
 create or replace view vault.decrypted_secrets as
 select name, decrypted_secret from vault.test_secrets;
 insert into vault.test_secrets(name, decrypted_secret)
-values ('gmail_sync_service_role_key', 'test-service-role-key');
+values
+  ('gmail_sync_service_role_key', 'test-cron-token'),
+  ('gmail_sync_gateway_api_key', 'test-publishable-key');
 
 create schema if not exists net;
 create table net.test_http_requests (

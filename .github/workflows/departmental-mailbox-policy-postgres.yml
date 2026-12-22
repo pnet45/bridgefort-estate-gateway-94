@@ -182,6 +182,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261222120000_schedule_gmail_sync_for_active_mailboxes.sql
+      - name: Apply private-header Gmail cron authentication migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261222130000_use_api_key_header_for_gmail_cron.sql
       - name: Verify scheduled Gmail sync identities and privilege boundaries
         env:
           PGPASSWORD: postgres
