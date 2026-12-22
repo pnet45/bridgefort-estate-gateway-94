@@ -105,7 +105,7 @@ revoke all on function bridgefort_private.schedule_active_gmail_mailbox_syncs()
   from public, anon, authenticated, service_role;
 
 comment on function bridgefort_private.schedule_active_gmail_mailbox_syncs() is
-  'Internal cron entry point. Queues Gmail sync for active, explicitly assigned mailbox/Google identity pairs using the Vault service key.';
+  'Internal cron entry point. Queues Gmail sync for active, explicitly assigned mailbox/Google identity pairs using the Vault cron token and publishable gateway key.';
 
 -- Keep the legacy role-owned job untouched: Supabase reserves its owner role
 -- from membership changes. This replacement job is created by the migration
