@@ -44,6 +44,16 @@ interface EmailReadingPaneProps {
 
 type ReplyMode = null | 'reply' | 'reply-all' | 'forward';
 
+const sourceLabel = (source: string) => ({
+  gmail: 'Gmail account',
+  resend: 'Department mailbox',
+  contact_form: 'Website enquiry',
+  email_log: 'My account mail',
+  draft: 'Saved draft',
+  travel_booking: 'Travel booking',
+  compose: 'Sent from Email Center',
+}[source] || source.replace(/_/g, ' '));
+
 const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   email, threadEmails, onBack, onReply, onForward, onStar, onArchive, onDelete, onMarkRead, sending,
   isFullView, onToggleFullView
@@ -214,28 +224,28 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   const content = (
     <div className={`email-reading-pane admin-skeuo-panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isFullView ? "email-reading-pane-full w-full max-w-full" : ""}`}>
       {/* Toolbar */}
-      <div className="flex items-center gap-1 px-4 py-2.5 border-b border-black/5 shrink-0 flex-wrap bg-white/30">
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onBack} title="Back">
+      <div className="flex min-w-0 items-center gap-1 px-2 py-2 border-b border-black/5 shrink-0 flex-wrap bg-white/30 sm:px-3">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onBack} title="Back">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onArchive(email)} title="Archive">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onArchive(email)} title="Archive">
           <Archive className="h-4 w-4" />
         </Button>
         <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-destructive" onClick={() => onDelete(email)} title="Delete">
           <Trash2 className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onMarkRead(email)} title="Mark as read/unread">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onMarkRead(email)} title="Mark as read/unread">
           <MailOpen className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={handlePrint} title="Print">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={handlePrint} title="Print">
           <Printer className="h-4 w-4" />
         </Button>
         <div className="flex-1" />
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onStar(email)} title="Star">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onStar(email)} title="Star">
           <Star className={`h-4 w-4 ${email.is_starred ? 'fill-yellow-400 text-yellow-400' : ''}`} />
         </Button>
         {onToggleFullView && (
-          <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onToggleFullView} title={isFullView ? 'Exit full view' : 'Full view'}>
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onToggleFullView} title={isFullView ? 'Exit full view' : 'Full view'}>
             {isFullView ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </Button>
         )}
@@ -246,7 +256,8 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
         <h2 className="min-w-0 break-words text-xl font-semibold text-foreground [overflow-wrap:anywhere]">{email.subject || '(No Subject)'}</h2>
         <div className="flex items-center gap-2 mt-1 flex-wrap">
           <Badge variant="secondary" className="text-xs">{email.folder}</Badge>
-          {email.source !== 'manual' && <Badge variant="outline" className="text-xs">{email.source}</Badge>}
+          {email.source !== 'manual' && <Badge variant="outline" className="max-w-full truncate text-[10px]">{sourceLabel(email.source)}</Badge>}
+          {email.account_email && <Badge variant="secondary" className="max-w-full truncate text-[10px]">{email.account_email}</Badge>}
           {allEmails.length > 1 && <Badge variant="outline" className="text-xs">{allEmails.length} messages</Badge>}
         </div>
       </div>
