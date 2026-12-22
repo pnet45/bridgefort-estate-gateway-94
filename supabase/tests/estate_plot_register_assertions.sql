@@ -12,7 +12,7 @@ values (
 );
 
 -- Confirm the test fixture rejects allocation creation without a purchase.
-do $
+do $order_guard$
 begin
   begin
     insert into public.client_allocations(user_id,estate_name_snapshot)
@@ -22,7 +22,7 @@ begin
     if sqlerrm <> 'A purchased order is required for client allocation' then raise; end if;
   end;
 end;
-$;
+$order_guard$;
 insert into public.estate(id,name,location) values
  ('10000000-0000-0000-0000-000000000001','Test Estate','Test location'),
  ('10000000-0000-0000-0000-000000000002','Other Estate','Other location');
