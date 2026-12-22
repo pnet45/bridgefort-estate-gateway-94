@@ -92,6 +92,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261218223716_remove_legacy_resend_mailbox_rls_policies.sql
+      - name: Allow Gmail-assigned recipients to access Resend-delivered inbox mail
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261222121000_allow_resend_inbound_for_active_gmail_mailboxes.sql
       - name: Verify Resend inbox recipient access after legacy policy removal
         env:
           PGPASSWORD: postgres
