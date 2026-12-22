@@ -31,6 +31,7 @@ const AdminEstatePlotRegister: React.FC = () => {
   const [estateId, setEstateId] = useState('all');
   const [blockId, setBlockId] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [registerAvailable, setRegisterAvailable] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [blockDialog, setBlockDialog] = useState(false);
   const [plotDialog, setPlotDialog] = useState(false);
@@ -50,11 +51,18 @@ const AdminEstatePlotRegister: React.FC = () => {
       if (e.error) throw e.error;
       if (b.error) throw b.error;
       if (p.error) throw p.error;
+      setRegisterAvailable(true);
       setEstates((e.data || []) as Estate[]);
       setBlocks((b.data || []) as Block[]);
       setPlots((p.data || []) as Plot[]);
     } catch (error: any) {
-      toast({ title: 'Could not load verified plot register', description: error?.message || 'Check that the register migration is installed and your access is enabled.', variant: 'destructive' });
+      const missingRegister = error?.code === '42P01' || error?.code === 'PGRST205' ||
+        /estate_blocks|estate_plots|schema cache|does not exist/i.test(error?.message || '');
+      if (missingRegister) {
+        setRegisterAvailable(false);
+      } else {
+        toast({ title: 'Could not load verified plot register', description: error?.message || 'Check your access and try again.', variant: 'destructive' });
+      }
     } finally { setLoading(false); }
   }, [canView]);
 
@@ -126,6 +134,7 @@ const AdminEstatePlotRegister: React.FC = () => {
   };
 
   if (!canView) return <Card><CardContent className="p-4 text-sm text-muted-foreground">You do not have permission to view the estate plot register.</CardContent></Card>;
+  if (registerAvailable === false) return <Card className="estate-register-shell"><CardContent className="p-4 text-sm text-muted-foreground">The verified plot register is not installed in this environment yet. Existing client allocation records and workflows remain available.</CardContent></Card>;
 
   return <section className="estate-plot-register space-y-3" aria-label="Verified estate block and plot register">
     <Card className="estate-register-shell">
