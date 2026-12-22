@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, RefreshCw, Search, MapPinned, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
@@ -307,7 +307,7 @@ const AdminClientAllocations: React.FC = () => {
     })));
   };
 
-  const loadVerifiedPlots = async (estateId: string, selectedPlotId = '') => {
+  const loadVerifiedPlots = useCallback(async (estateId: string, selectedPlotId = '') => {
     if (!estateId) { setRegisteredPlots([]); return; }
     setPlotsLoading(true);
     try {
@@ -330,14 +330,36 @@ const AdminClientAllocations: React.FC = () => {
       setRegisteredPlots([]);
       toast({ title: 'Could not load verified plots', description: error?.message || 'Please check the register and try again.', variant: 'destructive' });
     } finally { setPlotsLoading(false); }
-  };
+  }, []);
 
   useEffect(() => {
     if (dialogOpen && form.estate_id) void loadVerifiedPlots(form.estate_id, form.estate_plot_id);
-  }, [dialogOpen, form.estate_id, form.estate_plot_id]);
+  }, [dialogOpen, form.estate_id, form.estate_plot_id, loadVerifiedPlots]);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
+  };
+
+  const releasePlot = async () => {
+    if (!canManage || !editing?.estate_plot_id || editing.allocation_status !== 'cancelled' || form.allocation_status !== 'cancelled') return;
+    const reason = form.notes.trim();
+    if (reason.length < 5) {
+      toast({ title: 'Release reason required', description: 'Enter at least five characters in Notes to explain why this cancelled plot is safe to release.', variant: 'destructive' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).rpc('admin_release_estate_plot', {
+        _estate_plot_id: editing.estate_plot_id,
+        _reason: reason,
+      });
+      if (error) throw error;
+      toast({ title: 'Plot released', description: 'The plot is now marked Available in the verified register.' });
+      await load();
+      await loadVerifiedPlots(form.estate_id);
+    } catch (error: any) {
+      toast({ title: 'Could not release plot', description: error?.message || 'Check that the allocation is cancelled and no active allocation remains.', variant: 'destructive' });
+    } finally { setSaving(false); }
   };
 
   const save = async () => {
@@ -376,8 +398,8 @@ const AdminClientAllocations: React.FC = () => {
       };
 
       const result = editing
-        ? await supabase.from('client_allocations').update(payload).eq('id', editing.id)
-        : await supabase.from('client_allocations').insert({ ...payload, created_by: user?.id || null });
+        ? await (supabase as any).from('client_allocations').update(payload).eq('id', editing.id)
+        : await (supabase as any).from('client_allocations').insert({ ...payload, created_by: user?.id || null });
 
       if (result.error) throw result.error;
       toast({ title: editing ? 'Allocation updated' : 'Allocation created', description: 'The client engagement automation can now use this record.' });
@@ -539,7 +561,7 @@ const AdminClientAllocations: React.FC = () => {
             <div><label className="text-sm font-medium">Source / reference</label><Input className="mt-1" value={form.source_reference} onChange={e => setField('source_reference', e.target.value)} placeholder="Allocation letter, exercise, file no., etc." /></div>
             <div className="md:col-span-2"><label className="text-sm font-medium">Notes</label><Textarea className="mt-1 min-h-24" value={form.notes} onChange={e => setField('notes', e.target.value)} placeholder="Verified allocation/possession notes..." /></div>
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{editing ? 'Save Changes' : 'Create Allocation'}</Button></div>
+          <div className="flex flex-wrap justify-between gap-2 pt-2 border-t"><div>{editing?.estate_plot_id && editing.allocation_status === 'cancelled' && form.allocation_status === 'cancelled' && <Button type="button" variant="outline" onClick={releasePlot} disabled={saving}>Release plot to Available</Button>}</div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{editing ? 'Save Changes' : 'Create Allocation'}</Button></div></div>
         </DialogContent>
       </Dialog>
     </div>
