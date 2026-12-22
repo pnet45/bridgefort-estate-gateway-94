@@ -43,8 +43,9 @@ export async function gmailFetch(
   init: RequestInit = {},
   googleAccountEmail?: string,
   mailboxId?: string,
+  accessTokenOverride?: string,
 ) {
-  const accessToken = await getValidAccessToken(svc, mailboxEmail, googleAccountEmail, mailboxId);
+  const accessToken = accessTokenOverride || await getValidAccessToken(svc, mailboxEmail, googleAccountEmail, mailboxId);
   const headers = new Headers(init.headers);
   headers.set('Authorization', `Bearer ${accessToken}`);
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');

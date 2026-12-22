@@ -243,14 +243,14 @@ serve(async (req) => {
         console.error('Error fetching inbound email detail:', fetchErr);
       }
 
-      // Resolve the destination against active Resend mailbox assignments before
-      // downloading attachments, writing inbox rows, or creating any side effects.
+      // Resend is the inbound transport. Resolve against every active
+      // departmental mailbox assignment, regardless of the mailbox's outbound
+      // provider. The exact recipient address is still required.
       const { data: assignedMailboxes, error: mailboxLookupError } = await supabase
         .from('admin_mailboxes')
         .select('mailbox_email')
-        .eq('mailbox_provider', 'resend')
         .eq('status', 'active');
-      if (mailboxLookupError) throw new Error('Unable to verify active Resend mailbox assignments.');
+      if (mailboxLookupError) throw new Error('Unable to verify active mailbox assignments.');
       const recipients = collectResendAddresses(
         receivedFor,
         to,
@@ -261,9 +261,47 @@ serve(async (req) => {
         recipients,
         (assignedMailboxes || []).map((row: any) => String(row.mailbox_email || '')),
       );
+
+      // Persist a small inbound-event audit record before deciding whether the
+      // message has an active destination. Unmatched mail is not exposed in an
+      // inbox, but it is no longer silently discarded.
+      const { data: existingWebhookEvent, error: existingWebhookEventError } = await supabase
+        .from('email_delivery_webhook_events')
+        .select('id,processed_at')
+        .eq('provider', 'resend')
+        .eq('provider_event_id', svixId)
+        .maybeSingle();
+      if (existingWebhookEventError) throw existingWebhookEventError;
+      if (existingWebhookEvent?.processed_at) {
+        return new Response(JSON.stringify({ received: true, duplicate: true }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const auditPayload = {
+        event_type: 'email.received',
+        email_id: emailId,
+        recipients,
+        sender: String(from || ''),
+        subject: String(subject || '(No Subject)'),
+      };
+      const { error: auditError } = await supabase.from('email_delivery_webhook_events').upsert({
+        provider: 'resend',
+        provider_event_id: svixId,
+        event_type: 'email.received',
+        provider_message_id: emailId,
+        payload: auditPayload,
+        received_at: createdAt || new Date().toISOString(),
+        processing_error: accountEmail ? null : 'No active mailbox assignment matched the inbound recipient',
+      }, { onConflict: 'provider,provider_event_id' });
+      if (auditError) throw new Error('Inbound webhook audit record could not be saved.');
+
       if (!accountEmail) {
-        console.warn('Ignoring Resend inbound email because no recipient matches an active assigned mailbox.', { emailId });
-        return new Response(JSON.stringify({ received: true, ignored: 'no_active_assigned_mailbox' }), {
+        console.warn('Ignoring Resend inbound email because no recipient matches an active assigned mailbox.', {
+          emailId,
+          recipientCount: recipients.length,
+        });
+        return new Response(JSON.stringify({ received: true, ignored: 'no_active_assigned_mailbox', audited: true }), {
           status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
@@ -355,6 +393,14 @@ serve(async (req) => {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    const { error: auditProcessedError } = await supabase.from('email_delivery_webhook_events')
+      .update({ processed_at: new Date().toISOString(), processing_error: null })
+      .eq('provider', 'resend')
+      .eq('provider_event_id', svixId);
+    if (auditProcessedError) {
+      console.error('Inbound webhook was stored but its audit status could not be updated:', auditProcessedError);
     }
 
     // Acknowledge only after the inbound message is stored. The same Resend

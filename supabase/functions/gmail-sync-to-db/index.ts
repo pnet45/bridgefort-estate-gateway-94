@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { gmailFetch, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
+import { gmailFetch, getValidAccessToken, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,6 +18,22 @@ const SYNC_SOURCES = [
   // search syntax to retrieve it explicitly.
   { name: "ARCHIVE", path: (max: number) => `/users/me/messages?maxResults=${max}&q=${encodeURIComponent("-in:inbox -in:sent -in:drafts -in:trash -in:spam")}` },
 ];
+
+async function mapWithConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>,
+) {
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      await worker(items[index]);
+    }
+  });
+  await Promise.all(workers);
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -79,6 +95,46 @@ serve(async (req) => {
       googleAccountEmail = selectedToken?.google_account_email;
       googleMailboxId = selectedToken?.mailbox_id;
       if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    } else {
+      // Scheduled callers must identify one explicitly active mailbox assignment
+      // and the Google identity approved on that assignment. Do not let the
+      // service-role path select an arbitrary token for a shared mailbox.
+      if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      mailboxEmail = mailboxEmail.trim().toLowerCase();
+      const requestedMailboxId = String(body?.mailboxId || "").trim();
+      const requestedGoogleAccount = String(body?.googleAccountEmail || "").trim().toLowerCase();
+      if (!requestedMailboxId || !requestedGoogleAccount) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync requires an active mailbox assignment and Google account identity" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { data: assignment, error: assignmentError } = await svc.from("admin_mailboxes")
+        .select("id,provider_account_id")
+        .eq("id", requestedMailboxId)
+        .eq("mailbox_email", mailboxEmail)
+        .eq("mailbox_provider", "gmail")
+        .eq("status", "active")
+        .maybeSingle();
+      if (assignmentError) throw assignmentError;
+      const allowedAccounts = [...new Set(String(assignment?.provider_account_id || "")
+        .split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean))];
+      if (!assignment || !allowedAccounts.includes(requestedGoogleAccount)) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync identity is not approved for this active mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
+        .select("mailbox_id,google_account_email")
+        .eq("email", mailboxEmail)
+        .eq("mailbox_id", assignment.id)
+        .eq("is_active", true);
+      if (tokenError) throw tokenError;
+      const selectedToken = (activeTokens || []).find((row: any) =>
+        String(row.google_account_email || "").trim().toLowerCase() === requestedGoogleAccount
+      );
+      if (!selectedToken) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync token is not active for this mailbox identity" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      googleAccountEmail = selectedToken.google_account_email;
+      googleMailboxId = selectedToken.mailbox_id;
     }
 
     if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -88,107 +144,131 @@ serve(async (req) => {
     let scopeRestricted = false;
     const errors: string[] = [];
 
-    for (const source of SYNC_SOURCES) {
+    // Refresh/read the OAuth token once per sync. The previous implementation
+    // re-read the token row before every Gmail API call and processed messages
+    // serially, which could hit Supabase Edge's wall-clock limit on a full inbox.
+    const accessToken = await getValidAccessToken(svc, mailboxEmail, googleAccountEmail, googleMailboxId);
+
+    // Fetch label lists concurrently, then de-duplicate message IDs. When one
+    // message appears under multiple labels, preserve the previous source-order
+    // precedence by letting the later label entry win.
+    const sourceResults = await Promise.all(SYNC_SOURCES.map(async (source) => {
       try {
-        const list = await gmailFetch(svc, mailboxEmail, source.path(maxPerLabel), {}, googleAccountEmail, googleMailboxId);
-        const ids: { id: string }[] = list.messages || [];
-
-        for (const { id } of ids) {
-          try {
-            const full = await gmailFetch(svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId);
-            const parsed = parseMessage(full);
-            const labels = parsed.labelIds || [];
-            const folder = source.name === "ARCHIVE" ? "archive" : gmailLabelsToFolder(labels);
-            const isSent = labels.includes("SENT") || folder === "sent";
-            const sender = extractEmailAddress(parsed.from);
-            const recipient = extractEmailAddress(parsed.to);
-
-            // admin_emails is mailbox-scoped through from/to. Normalize the
-            // company mailbox to the exact email address so the frontend can
-            // reliably place messages in the selected mailbox's folders even
-            // when Gmail returns headers such as "Name <sales@...>".
-            const fromEmail = isSent ? mailboxEmail : (sender || mailboxEmail);
-            const toEmail = isSent ? (recipient || mailboxEmail) : mailboxEmail;
-
-            const internalDate = Number(parsed.internalDate || 0);
-            const createdAt = Number.isFinite(internalDate) && internalDate > 0 ? new Date(internalDate).toISOString() : new Date().toISOString();
-            const fromName = String(parsed.from || "").match(/^\s*["']?([^"<]+?)["']?\s*</)?.[1]?.trim() || null;
-            const { error: upsertError } = await svc.from("admin_emails").upsert(
-              {
-                from_email: fromEmail,
-                from_name: isSent ? null : fromName,
-                to_email: toEmail,
-                to_name: null,
-                subject: parsed.subject,
-                body: parsed.body || parsed.text || parsed.snippet,
-                html: parsed.html || null,
-                folder,
-                source: "gmail",
-                account_email: mailboxEmail,
-                is_read: !labels.includes("UNREAD"),
-                is_starred: labels.includes("STARRED"),
-                attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
-                external_ref: parsed.id,
-                created_at: createdAt,
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "source,external_ref" },
-            );
-
-            if (upsertError) {
-              errors.push(`${id}: ${upsertError.message}`);
-              continue;
-            }
-
-            const messageMetadata = {
-              cc: parsed.cc || "", bcc: parsed.bcc || "", thread_id: parsed.threadId || null,
-              direction: isSent ? "outbound" : "inbound", account_email: mailboxEmail,
-            };
-            const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
-              .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
-              .eq("source_reference", mailboxEmail)
-              .order("created_at", { ascending: false }).limit(1).maybeSingle();
-            if (deliveryLookupError) {
-              errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
-            } else if (existingDelivery) {
-              const { error: deliveryUpdateError } = await svc.from("email_delivery_events")
-                .update({ metadata: { ...(existingDelivery.metadata || {}), ...messageMetadata }, updated_at: new Date().toISOString() })
-                .eq("id", existingDelivery.id);
-              if (deliveryUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${deliveryUpdateError.message}`);
-            } else {
-              const { error: deliveryInsertError } = await svc.from("email_delivery_events").insert({
-                event_key: "gmail_sync:" + mailboxEmail + ":" + parsed.id,
-                recipient_email: isSent ? (recipient || mailboxEmail) : mailboxEmail,
-                recipient_user_id: null,
-                recipient_name: null,
-                subject: parsed.subject,
-                provider: "gmail",
-                sender_email: fromEmail,
-                sender_name: fromName,
-                template_key: isSent ? "gmail_synced_sent" : "gmail_synced_inbound",
-                source_function: "gmail-sync-to-db",
-                source_reference: mailboxEmail,
-                status: isSent ? "sent" : "received",
-                attempt_count: 1,
-                retryable: false,
-                provider_message_id: parsed.id,
-                metadata: messageMetadata,
-                payload: {},
-                created_at: createdAt,
-                updated_at: new Date().toISOString(),
-              });
-              if (deliveryInsertError) errors.push(`${id}: mailbox recipient metadata save failed: ${deliveryInsertError.message}`);
-            }
-            synced++;
-          } catch (msgErr: any) {
-            if (/metadata scope/i.test(String(msgErr.message))) scopeRestricted = true;
-            else errors.push(`${id}: ${msgErr.message}`);
-          }
-        }
+        const list = await gmailFetch(
+          svc, mailboxEmail, source.path(maxPerLabel), {}, googleAccountEmail, googleMailboxId, accessToken,
+        );
+        return { source, ids: (list.messages || []) as { id: string }[] };
       } catch (sourceErr: any) {
-        errors.push(`source ${source.name}: ${sourceErr.message}`);
+        const message = String(sourceErr?.message || sourceErr);
+        if (/metadata scope/i.test(message)) scopeRestricted = true;
+        errors.push(`source ${source.name}: ${message}`);
+        return { source, ids: [] as { id: string }[] };
+      }
+    }));
+
+    const messageSources = new Map<string, (typeof SYNC_SOURCES)[number]>();
+    for (const result of sourceResults) {
+      for (const item of result.ids) {
+        if (item?.id) messageSources.set(item.id, result.source);
       }
     }
+
+    const queuedMessages = [...messageSources.entries()].map(([id, source]) => ({ id, source }));
+    await mapWithConcurrency(queuedMessages, 8, async ({ id, source }) => {
+      try {
+        const full = await gmailFetch(
+          svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId, accessToken,
+        );
+        const parsed = parseMessage(full);
+        const labels = parsed.labelIds || [];
+        const folder = source.name === "ARCHIVE" ? "archive" : gmailLabelsToFolder(labels);
+        const isSent = labels.includes("SENT") || folder === "sent";
+        const sender = extractEmailAddress(parsed.from);
+        const recipient = extractEmailAddress(parsed.to);
+
+        // admin_emails is mailbox-scoped through from/to. Normalize the
+        // company mailbox to the exact email address so the frontend can
+        // reliably place messages in the selected mailbox's folders even
+        // when Gmail returns headers such as "Name <sales@...>".
+        const fromEmail = isSent ? mailboxEmail : (sender || mailboxEmail);
+        const toEmail = isSent ? (recipient || mailboxEmail) : mailboxEmail;
+
+        const internalDate = Number(parsed.internalDate || 0);
+        const createdAt = Number.isFinite(internalDate) && internalDate > 0 ? new Date(internalDate).toISOString() : new Date().toISOString();
+        const fromName = String(parsed.from || "").match(/^\s*["']?([^"<]+?)["']?\s*</)?.[1]?.trim() || null;
+        const { error: upsertError } = await svc.from("admin_emails").upsert(
+          {
+            from_email: fromEmail,
+            from_name: isSent ? null : fromName,
+            to_email: toEmail,
+            to_name: null,
+            subject: parsed.subject,
+            body: parsed.body || parsed.text || parsed.snippet,
+            html: parsed.html || null,
+            folder,
+            source: "gmail",
+            account_email: mailboxEmail,
+            is_read: !labels.includes("UNREAD"),
+            is_starred: labels.includes("STARRED"),
+            attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
+            external_ref: parsed.id,
+            created_at: createdAt,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "source,external_ref" },
+        );
+
+        if (upsertError) {
+          errors.push(`${id}: ${upsertError.message}`);
+          return;
+        }
+
+        const messageMetadata = {
+          cc: parsed.cc || "", bcc: parsed.bcc || "", thread_id: parsed.threadId || null,
+          direction: isSent ? "outbound" : "inbound", account_email: mailboxEmail,
+        };
+        const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
+          .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
+          .eq("source_reference", mailboxEmail)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (deliveryLookupError) {
+          errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
+        } else if (existingDelivery) {
+          const { error: deliveryUpdateError } = await svc.from("email_delivery_events")
+            .update({ metadata: { ...(existingDelivery.metadata || {}), ...messageMetadata }, updated_at: new Date().toISOString() })
+            .eq("id", existingDelivery.id);
+          if (deliveryUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${deliveryUpdateError.message}`);
+        } else {
+          const { error: deliveryInsertError } = await svc.from("email_delivery_events").insert({
+            event_key: "gmail_sync:" + mailboxEmail + ":" + parsed.id,
+            recipient_email: isSent ? (recipient || mailboxEmail) : mailboxEmail,
+            recipient_user_id: null,
+            recipient_name: null,
+            subject: parsed.subject,
+            provider: "gmail",
+            sender_email: fromEmail,
+            sender_name: fromName,
+            template_key: isSent ? "gmail_synced_sent" : "gmail_synced_inbound",
+            source_function: "gmail-sync-to-db",
+            source_reference: mailboxEmail,
+            status: isSent ? "sent" : "received",
+            attempt_count: 1,
+            retryable: false,
+            provider_message_id: parsed.id,
+            metadata: messageMetadata,
+            payload: {},
+            created_at: createdAt,
+            updated_at: new Date().toISOString(),
+          });
+          if (deliveryInsertError) errors.push(`${id}: mailbox recipient metadata save failed: ${deliveryInsertError.message}`);
+        }
+        synced++;
+      } catch (msgErr: any) {
+        const message = String(msgErr?.message || msgErr);
+        if (/metadata scope/i.test(message)) scopeRestricted = true;
+        else errors.push(`${id}: ${message}`);
+      }
+    });
 
     const partial = errors.length > 0 || scopeRestricted;
     return new Response(JSON.stringify({

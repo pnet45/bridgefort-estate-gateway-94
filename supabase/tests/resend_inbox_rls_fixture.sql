@@ -48,9 +48,11 @@ insert into public.role_default_mailboxes(role_name, mailbox_email, mailbox_prov
 
 insert into public.admin_mailboxes(user_id, mailbox_email, mailbox_provider, status) values
   ('10000000-0000-0000-0000-000000000001', 'sender@bridgeforthomes.com', 'resend', 'active'),
-  ('10000000-0000-0000-0000-000000000002', 'recipient@bridgeforthomes.com', 'resend', 'active');
+  ('10000000-0000-0000-0000-000000000002', 'recipient@bridgeforthomes.com', 'resend', 'active'),
+  ('10000000-0000-0000-0000-000000000008', 'dpo@bridgeforthomes.com', 'gmail', 'active');
 
 -- Seed as the migration/test owner, not as an authenticated mailbox user.
 insert into public.admin_emails(id, source, folder, to_email, from_email, subject) values
   ('20000000-0000-0000-0000-000000000001', 'resend', 'inbox', 'recipient@bridgeforthomes.com', 'sender@bridgeforthomes.com', 'Recipient mailbox private'),
-  ('20000000-0000-0000-0000-000000000002', 'resend', 'inbox', 'sender@bridgeforthomes.com', 'recipient@bridgeforthomes.com', 'Sender mailbox private');
+  ('20000000-0000-0000-0000-000000000002', 'resend', 'inbox', 'sender@bridgeforthomes.com', 'recipient@bridgeforthomes.com', 'Sender mailbox private'),
+  ('20000000-0000-0000-0000-000000000003', 'resend', 'inbox', 'dpo@bridgeforthomes.com', 'external@example.com', 'DPO Gmail mailbox via Resend');

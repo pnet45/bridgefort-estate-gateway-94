@@ -146,15 +146,18 @@ serve(async (req: Request) => {
         eventData?.received_for,
         eventData?.to,
       );
+      // Resend is the inbound transport. Match the exact active mailbox
+      // address regardless of whether that mailbox is connected through Gmail
+      // or Resend; the recipient-scoped RLS policy enforces user access.
       const { data: assignedMailboxes, error: mailboxLookupError } = await supabase.from("admin_mailboxes")
-        .select("mailbox_email").eq("mailbox_provider", "resend").eq("status", "active");
+        .select("mailbox_email").eq("status", "active");
       if (mailboxLookupError) throw mailboxLookupError;
       const accountEmail = matchAssignedResendMailbox(
         recipients,
         (assignedMailboxes || []).map((row: any) => String(row.mailbox_email || "")),
       ) || "";
       if (!sender.email || !accountEmail) {
-        throw new Error("Inbound email does not target an active Resend mailbox.");
+        throw new Error("Inbound email does not target an active assigned mailbox.");
       }
       const html = typeof received?.html === "string" ? received.html : "";
       const textBody = typeof received?.text === "string" && received.text.trim() ? received.text : htmlToText(html);
