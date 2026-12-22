@@ -38,7 +38,7 @@ const parseBlockCodes = (input: string): { codes: string[]; error: string | null
     const token = rawToken.trim();
     if (!token) return { codes: [], error: 'Remove empty entries between commas.' };
     const letterRange = token.match(/^([A-Za-z])\s*-\s*([A-Za-z])$/);
-    const numberRange = token.match(/^(\\d+)\s*-\s*(\\d+)$/);
+    const numberRange = token.match(/^(\d+)\s*-\s*(\d+)$/);
     if (letterRange) {
       const start = letterRange[1].toUpperCase().charCodeAt(0);
       const end = letterRange[2].toUpperCase().charCodeAt(0);
