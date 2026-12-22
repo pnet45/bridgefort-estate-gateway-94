@@ -44,7 +44,7 @@ interface EmailReadingPaneProps {
 
 type ReplyMode = null | 'reply' | 'reply-all' | 'forward';
 
-const sourceLabel = (source: string) => ({
+const SOURCE_LABELS: Record<string, string> = {
   gmail: 'Gmail account',
   resend: 'Department mailbox',
   contact_form: 'Website enquiry',
@@ -52,7 +52,8 @@ const sourceLabel = (source: string) => ({
   draft: 'Saved draft',
   travel_booking: 'Travel booking',
   compose: 'Sent from Email Center',
-}[source] || source.replace(/_/g, ' '));
+};
+const sourceLabel = (source: string) => SOURCE_LABELS[source] || source.replace(/_/g, ' ');
 
 const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   email, threadEmails, onBack, onReply, onForward, onStar, onArchive, onDelete, onMarkRead, sending,
