@@ -79,6 +79,45 @@ serve(async (req) => {
       googleAccountEmail = selectedToken?.google_account_email;
       googleMailboxId = selectedToken?.mailbox_id;
       if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    } else {
+      // Scheduled callers must identify one explicitly active mailbox assignment
+      // and the Google identity approved on that assignment. Do not let the
+      // service-role path select an arbitrary token for a shared mailbox.
+      if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      mailboxEmail = mailboxEmail.trim().toLowerCase();
+      const requestedMailboxId = String(body?.mailboxId || "").trim();
+      const requestedGoogleAccount = String(body?.googleAccountEmail || "").trim().toLowerCase();
+      if (!requestedMailboxId || !requestedGoogleAccount) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync requires an active mailbox assignment and Google account identity" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { data: assignment, error: assignmentError } = await svc.from("admin_mailboxes")
+        .select("id,provider_account_id")
+        .eq("id", requestedMailboxId)
+        .eq("mailbox_email", mailboxEmail)
+        .eq("mailbox_provider", "gmail")
+        .eq("status", "active")
+        .maybeSingle();
+      if (assignmentError) throw assignmentError;
+      const allowedAccounts = [...new Set(String(assignment?.provider_account_id || "")
+        .split(/[,;\\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean))];
+      if (!assignment || !allowedAccounts.includes(requestedGoogleAccount)) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync identity is not approved for this active mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { data: selectedToken, error: tokenError } = await svc.from("gmail_oauth_tokens")
+        .select("mailbox_id,google_account_email")
+        .eq("email", mailboxEmail)
+        .eq("mailbox_id", assignment.id)
+        .eq("is_active", true)
+        .ilike("google_account_email", requestedGoogleAccount)
+        .maybeSingle();
+      if (tokenError) throw tokenError;
+      if (!selectedToken) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync token is not active for this mailbox identity" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      googleAccountEmail = selectedToken.google_account_email;
+      googleMailboxId = selectedToken.mailbox_id;
     }
 
     if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
