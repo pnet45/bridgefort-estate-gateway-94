@@ -62,6 +62,27 @@ create index if not exists estate_plots_estate_status_idx
 create index if not exists estate_plots_block_status_idx
   on public.estate_plots(block_id, plot_status);
 
+-- Keep the parent estate identity immutable once a block exists. This prevents
+-- later block edits from silently making existing plot-to-estate links invalid.
+create or replace function public.prevent_estate_block_reparenting()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.estate_id is distinct from old.estate_id
+     and exists (select 1 from public.estate_plots p where p.block_id = old.id) then
+    raise exception 'A block with registered plots cannot be moved to another estate';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists estate_block_estate_immutable on public.estate_blocks;
+create trigger estate_block_estate_immutable
+before update of estate_id on public.estate_blocks
+for each row execute function public.prevent_estate_block_reparenting();
+
 -- Prevent a plot from being attached to a block belonging to another estate.
 create or replace function public.validate_estate_plot_block()
 returns trigger
