@@ -102,7 +102,7 @@ serve(async (req) => {
       return jsonResponse({ recovered: false, duplicate: true, mailbox: accountEmail });
     }
 
-    let attachments: any[] = [];
+    const attachments: any[] = [];
     const attachmentListResponse = await fetch(
       `https://api.resend.com/emails/receiving/${encodeURIComponent(emailId)}/attachments`,
       { headers: { Authorization: `Bearer ${resendApiKey}` } },
