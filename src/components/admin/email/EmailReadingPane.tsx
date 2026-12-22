@@ -232,7 +232,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
         <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onArchive(email)} title="Archive">
           <Archive className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="icon" className="rounded-full bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-destructive" onClick={() => onDelete(email)} title="Delete">
+        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 text-destructive hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onDelete(email)} title="Delete">
           <Trash2 className="h-4 w-4" />
         </Button>
         <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onMarkRead(email)} title="Mark as read/unread">
