@@ -96,6 +96,16 @@ begin
   ) then
     raise exception 'The selected block does not belong to the selected estate';
   end if;
+
+  if new.verification_status = 'verified'
+     and not exists (
+       select 1 from public.estate_blocks b
+       where b.id = new.block_id
+         and b.estate_id = new.estate_id
+         and b.verification_status = 'verified'
+     ) then
+    raise exception 'A plot cannot be verified until its parent block is verified';
+  end if;
   return new;
 end;
 $$;
