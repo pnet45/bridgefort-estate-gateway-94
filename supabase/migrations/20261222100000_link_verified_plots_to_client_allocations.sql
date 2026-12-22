@@ -29,11 +29,12 @@ begin
     return new;
   end if;
 
-  if tg_op = 'UPDATE'
-     and old.estate_plot_id is not null
-     and old.estate_plot_id is distinct from new.estate_plot_id
-     and old.allocation_status <> 'cancelled' then
-    raise exception 'Cancel the existing allocation before changing its registered plot';
+  if tg_op = 'UPDATE' then
+    if old.estate_plot_id is not null
+       and old.estate_plot_id is distinct from new.estate_plot_id
+       and old.allocation_status <> 'cancelled' then
+      raise exception 'Cancel the existing allocation before changing its registered plot';
+    end if;
   end if;
 
   select p.* into v_plot
@@ -50,7 +51,11 @@ begin
   end if;
 
   if new.allocation_status <> 'cancelled' then
-    if tg_op = 'INSERT' or old.estate_plot_id is distinct from new.estate_plot_id then
+    if tg_op = 'INSERT' then
+      if v_plot.plot_status <> 'available' then
+        raise exception 'The selected plot is not available for allocation';
+      end if;
+    elsif old.estate_plot_id is distinct from new.estate_plot_id then
       if v_plot.plot_status <> 'available' then
         raise exception 'The selected plot is not available for allocation';
       end if;
