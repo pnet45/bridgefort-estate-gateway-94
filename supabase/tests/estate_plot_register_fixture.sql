@@ -20,3 +20,19 @@ as $$ select true $$;
 
 grant usage on schema public, auth to authenticated;
 grant select on public.estate to authenticated;
+
+-- Minimal allocation table used by the follow-on plot-link migration tests.
+create table public.client_allocations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id),
+  estate_id uuid references public.estate(id),
+  order_id uuid,
+  plot_id text,
+  estate_name_snapshot text not null,
+  allocation_status text not null default 'pending'
+    check (allocation_status in ('pending','allocated','possession_ready','possessed','cancelled')),
+  updated_by uuid references auth.users(id),
+  created_by uuid references auth.users(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
