@@ -98,7 +98,7 @@ export default function AdminEmailCenter() {
     }
     setMailboxesLoading(false);
   }, [user]);
-  const selectMailbox = useCallback((mailboxEmail: string) => { setActiveMailbox(mailboxEmail); localStorage.setItem(ACTIVE_MAILBOX_KEY, mailboxEmail); setShowEmailLogin(false); setSelectedEmailId(null); setCheckedIds(new Set()); setSearchTerm(''); }, []);
+  const selectMailbox = useCallback((mailboxEmail: string) => { setActiveMailbox(mailboxEmail); localStorage.setItem(ACTIVE_MAILBOX_KEY, mailboxEmail); setShowEmailLogin(false); setSelectedEmailId(null); setCheckedIds(new Set()); setSearchTerm(''); setMobileToolbarExpanded(false); }, []);
   const connectGmail = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
     setConnectingEmail(mailboxEmail); try { const { data, error } = await supabase.functions.invoke('gmail-oauth-start', { body: { mailboxEmail } }); if (error || !data?.url) throw new Error(error?.message || 'Could not start Gmail connection'); window.location.href = data.url; } catch (e: any) { toast.error(e.message || 'Could not start Gmail connection'); setConnectingEmail(null); }
@@ -317,9 +317,17 @@ export default function AdminEmailCenter() {
     fetchAllAdminEmails();
   };
   const handleReply = async (email: UnifiedEmail, subj: string, body: string) => {
-    const mailbox = email.account_email || activeMailbox;
-    const provider = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(mailbox || '').toLowerCase())?.mailbox_provider
-      || (email.source === 'gmail' ? 'gmail' : activeAccount);
+    const requestedMailbox = email.account_email || activeMailbox;
+    const mailbox = requestedMailbox && availableMailboxes.some(item => item.mailbox_email.toLowerCase() === requestedMailbox.toLowerCase())
+      ? requestedMailbox
+      : activeMailbox;
+    const provider: EmailAccount = email.source === 'gmail'
+      ? 'gmail'
+      : email.source === 'resend'
+        ? 'resend'
+        : availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(mailbox || '').toLowerCase())?.mailbox_provider === 'gmail'
+          ? 'gmail'
+          : activeAccount;
     if (email.id.startsWith('cm-')) {
       const result = await replyToMessage(email._original, subj, body, mailbox || undefined, provider);
       if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed');
