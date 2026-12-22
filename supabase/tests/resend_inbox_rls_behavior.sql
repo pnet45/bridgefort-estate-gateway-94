@@ -53,7 +53,7 @@ end $$;
 
 -- A user assigned to the Gmail mailbox can read mail delivered by Resend to
 -- that exact address, but cannot read other Resend inboxes.
-select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000007', true);
 do $$
 declare n integer;
 begin
