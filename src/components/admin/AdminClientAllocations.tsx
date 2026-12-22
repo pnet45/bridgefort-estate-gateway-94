@@ -530,7 +530,7 @@ const AdminClientAllocations: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <Select disabled={!form.user_id || !form.estate_id || !selectedPropertyKey || plotsLoading} value={form.estate_plot_id || 'none'} onValueChange={v => {
+                  <Select disabled={!form.user_id || !form.estate_id || !selectedPropertyKey || plotsLoading || Boolean(editing?.estate_plot_id)} value={form.estate_plot_id || 'none'} onValueChange={v => {
                     const plot = registeredPlots.find(p => p.id === v);
                     setField('estate_plot_id', v === 'none' ? '' : v);
                     setField('plot_id', plot?.plot_number || '');
@@ -542,7 +542,7 @@ const AdminClientAllocations: React.FC = () => {
                       {registeredPlots.map(plot => <SelectItem key={plot.id} value={plot.id}>Block {plot.block_code} • Plot {plot.plot_number}{plot.plot_status !== 'available' ? ' • Current allocation' : ''}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <p className="mt-1 text-xs text-muted-foreground">{registeredPlots.length ? 'Only plots in verified blocks, with verified plot records and available inventory, are selectable.' : 'No verified available plots are registered for this estate. Add and verify the correct survey-backed block and plot first.'}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{registeredPlots.length ? 'Only verified plots in verified blocks with available inventory are selectable. A saved allocation's registered plot link cannot be changed.' : 'No verified available plots are registered for this estate. Add and verify the correct survey-backed block and plot first.'}</p>
                 </>
               )}
             </div>
