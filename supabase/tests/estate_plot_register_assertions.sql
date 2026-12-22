@@ -2,6 +2,27 @@
 \set ON_ERROR_STOP on
 
 insert into auth.users(id) values ('00000000-0000-0000-0000-000000000001');
+
+-- Use a qualifying purchased order for the allocation integration tests.
+insert into public.orders(id,user_id,amount_paid,payment_status,items)
+values (
+  '50000000-0000-0000-0000-000000000001',
+  '00000000-0000-0000-0000-000000000001',
+  100, 'paid', '[{"plot_id":"2"}]'::jsonb
+);
+
+-- Confirm the test fixture rejects allocation creation without a purchase.
+do $
+begin
+  begin
+    insert into public.client_allocations(user_id,estate_name_snapshot)
+    values ('00000000-0000-0000-0000-000000000001','Test Estate');
+    raise exception 'Expected missing purchased order to be rejected';
+  exception when raise_exception then
+    if sqlerrm <> 'A purchased order is required for client allocation' then raise; end if;
+  end;
+end;
+$;
 insert into public.estate(id,name,location) values
  ('10000000-0000-0000-0000-000000000001','Test Estate','Test location'),
  ('10000000-0000-0000-0000-000000000002','Other Estate','Other location');
@@ -142,11 +163,12 @@ insert into public.estate_plots(
 );
 
 insert into public.client_allocations(
-  id,user_id,estate_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status,created_by,updated_by
+  id,user_id,estate_id,order_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status,created_by,updated_by
 ) values (
   '40000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000001',
   '10000000-0000-0000-0000-000000000001',
+  '50000000-0000-0000-0000-000000000001',
   '30000000-0000-0000-0000-000000000002',
   '2','Test Estate','pending',
   '00000000-0000-0000-0000-000000000001',
@@ -165,9 +187,10 @@ $$;
 do $$
 begin
   begin
-    insert into public.client_allocations(user_id,estate_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status)
+    insert into public.client_allocations(user_id,estate_id,order_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status)
     values ('00000000-0000-0000-0000-000000000001',
             '10000000-0000-0000-0000-000000000001',
+            '50000000-0000-0000-0000-000000000001',
             '30000000-0000-0000-0000-000000000002','2','Test Estate','allocated');
     raise exception 'Expected duplicate active plot allocation to be rejected';
   exception when raise_exception then
@@ -248,10 +271,11 @@ $$;
 
 -- The same plot can be reallocated only after the explicit release.
 insert into public.client_allocations(
-  user_id,estate_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status,created_by,updated_by
+  user_id,estate_id,order_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status,created_by,updated_by
 ) values (
   '00000000-0000-0000-0000-000000000001',
   '10000000-0000-0000-0000-000000000001',
+  '50000000-0000-0000-0000-000000000001',
   '30000000-0000-0000-0000-000000000002',
   '2','Test Estate','allocated',
   '00000000-0000-0000-0000-000000000001',
