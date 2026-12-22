@@ -291,7 +291,7 @@ serve(async (req) => {
         event_type: 'email.received',
         provider_message_id: emailId,
         payload: auditPayload,
-        received_at: createdAt,
+        received_at: createdAt || new Date().toISOString(),
         processing_error: accountEmail ? null : 'No active mailbox assignment matched the inbound recipient',
       }, { onConflict: 'provider,provider_event_id' });
       if (auditError) throw new Error('Inbound webhook audit record could not be saved.');
