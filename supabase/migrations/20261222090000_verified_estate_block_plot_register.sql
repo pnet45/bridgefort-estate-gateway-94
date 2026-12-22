@@ -68,7 +68,7 @@ create or replace function public.prevent_estate_block_reparenting()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $function$
 begin
   if new.estate_id is distinct from old.estate_id
      and exists (select 1 from public.estate_plots p where p.block_id = old.id) then
@@ -76,7 +76,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists estate_block_estate_immutable on public.estate_blocks;
 create trigger estate_block_estate_immutable
