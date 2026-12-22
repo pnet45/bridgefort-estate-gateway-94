@@ -52,11 +52,19 @@ serve(async (req) => {
     const svc = createClient(supabaseUrl, serviceKey);
     const body = await req.json().catch(() => ({}));
     const maxPerLabel = Math.min(Number(body?.maxPerLabel) || 25, 100);
-    // Cron requests use an API key for gateway routing and a private header
-    // for application-level machine authentication. Avoid placing an opaque
-    // Supabase secret key in Authorization, where the gateway may try to parse
-    // it as a JWT even when verify_jwt is disabled.
-    const isTrustedMachineCaller = token === serviceKey || cronKey === serviceKey;
+    // Cron requests use the project's publishable key for gateway routing
+    // and a private Vault token checked by a service-role-only RPC. Do not put
+    // the opaque cron token in Authorization, where the gateway may parse it
+    // as a JWT even when verify_jwt is disabled.
+    let isTrustedMachineCaller = token === serviceKey;
+    if (cronKey) {
+      const { data: cronTokenValid, error: cronTokenError } = await svc.rpc(
+        "is_valid_gmail_sync_cron_token",
+        { p_token: cronKey },
+      );
+      if (cronTokenError) throw cronTokenError;
+      isTrustedMachineCaller = isTrustedMachineCaller || cronTokenValid === true;
+    }
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
     let googleAccountEmail: string | undefined;
