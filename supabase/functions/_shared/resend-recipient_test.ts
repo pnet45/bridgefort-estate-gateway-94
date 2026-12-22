@@ -25,12 +25,20 @@ Deno.test("collects recipients from arrays and delimited strings without display
   }
 });
 
-Deno.test("matches only explicitly assigned active Resend mailboxes", () => {
+Deno.test("matches only explicitly assigned active mailboxes", () => {
   const recipients = ["external@example.com", "Sales Team <sales@bridgeforthomes.com>"]
     .map(normalizeResendAddress);
   const match = matchAssignedResendMailbox(recipients, ["SALES@BRIDGEFORTHOMES.COM"]);
   if (match !== "sales@bridgeforthomes.com") throw new Error("Assigned mailbox was not matched");
   if (matchAssignedResendMailbox(["admin@bridgeforthomes.com"], ["sales@bridgeforthomes.com"]) !== null) {
     throw new Error("Unassigned generic admin fallback was accepted");
+  }
+});
+
+Deno.test("matches a Gmail-assigned mailbox when Resend is the inbound transport", () => {
+  const recipients = collectResendAddresses('"DPO Office" <dpo@bridgeforthomes.com>');
+  const match = matchAssignedResendMailbox(recipients, ["dpo@bridgeforthomes.com"]);
+  if (match !== "dpo@bridgeforthomes.com") {
+    throw new Error("An active Gmail mailbox assignment was ignored by Resend recipient matching");
   }
 });
