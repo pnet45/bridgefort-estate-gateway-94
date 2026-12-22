@@ -1379,3 +1379,109 @@ body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #e
     backdrop-filter: none !important;
   }
 }
+
+
+/* Estate plot register: tactile, theme-aware admin workspace. */
+.admin-theme .admin-estate-plot-register {
+  color: var(--admin-ink, #24202c);
+}
+.admin-theme .admin-estate-plot-register .estate-register-shell {
+  border: 1px solid var(--admin-border, #d8d0e1) !important;
+  border-radius: 18px !important;
+  background: var(--admin-panel, #fff) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), 0 7px 18px rgba(25,20,40,.12), 0 2px 4px rgba(25,20,40,.08) !important;
+}
+.admin-theme .admin-estate-plot-register .estate-register-metric {
+  border-color: var(--admin-border, #d8d0e1) !important;
+  border-radius: 12px !important;
+  background: var(--admin-card, var(--admin-panel, #fff)) !important;
+  box-shadow: inset 0 2px 4px rgba(20,15,35,.07), 0 2px 4px rgba(20,15,35,.06) !important;
+}
+.admin-theme .admin-estate-plot-register .estate-register-table-head {
+  background: var(--admin-subtle, rgba(120,100,145,.10)) !important;
+  color: var(--admin-ink, #24202c) !important;
+}
+.admin-theme .admin-estate-plot-register .estate-register-row {
+  color: var(--admin-ink, #24202c) !important;
+  border-color: var(--admin-border, #d8d0e1) !important;
+}
+.admin-theme .admin-estate-plot-register :is(button,[role="combobox"],input,textarea) {
+  border-radius: 10px;
+}
+.admin-theme .admin-estate-plot-register :is(button:not(.bg-primary),[role="combobox"]) {
+  border-color: var(--admin-border, #d8d0e1) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 2px 4px rgba(20,15,35,.08) !important;
+}
+.admin-theme .admin-estate-plot-register button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(20,15,35,.16) !important;
+}
+.admin-theme .admin-estate-plot-register .estate-register-details > summary {
+  border: 1px solid var(--admin-border, #d8d0e1);
+  background: var(--admin-subtle, rgba(120,100,145,.10));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 2px 4px rgba(20,15,35,.08);
+}
+.admin-theme .admin-estate-plot-register :is(input,textarea) {
+  background: var(--admin-input, var(--admin-panel, #fff)) !important;
+  color: var(--admin-ink, #24202c) !important;
+  border-color: var(--admin-border, #d8d0e1) !important;
+}
+.admin-theme .admin-estate-plot-register :is(input,textarea)::placeholder {
+  color: var(--admin-muted, #81798c) !important;
+  opacity: 1;
+}
+.admin-theme-light .admin-estate-plot-register {
+  --admin-panel: #fbfaff;
+  --admin-card: #f4f1f8;
+  --admin-input: #fff;
+  --admin-ink: #292333;
+  --admin-muted: #625a70;
+  --admin-border: #d5cddd;
+  --admin-subtle: #eeeaf4;
+  color-scheme: light;
+}
+.admin-theme-light .admin-estate-plot-register :is(h1,h2,h3,h4,p,span,label,td,th) {
+  color: inherit;
+}
+.admin-theme-light .admin-estate-plot-register .text-muted-foreground {
+  color: #5d5668 !important;
+}
+.admin-theme-dark .admin-estate-plot-register {
+  --admin-panel: #191622;
+  --admin-card: #211d2b;
+  --admin-input: #12101a;
+  --admin-ink: #f4f1f8;
+  --admin-muted: #c3bbd0;
+  --admin-border: #4b4358;
+  --admin-subtle: #262130;
+  color-scheme: dark;
+}
+.admin-theme-dark .admin-estate-plot-register .estate-register-shell {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 26px rgba(0,0,0,.34), 0 2px 5px rgba(0,0,0,.22) !important;
+}
+.admin-theme-dark .admin-estate-plot-register :is(h1,h2,h3,h4,p,span,label,td,th,strong) {
+  color: inherit;
+}
+.admin-theme-dark .admin-estate-plot-register .text-muted-foreground {
+  color: #c3bbd0 !important;
+}
+.admin-theme .admin-estate-plot-dialog {
+  border: 1px solid var(--admin-border, #d8d0e1) !important;
+  border-radius: 18px !important;
+  background: var(--admin-panel, #fff) !important;
+  color: var(--admin-ink, #24202c) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 20px 55px rgba(0,0,0,.28) !important;
+}
+.admin-theme-light .admin-estate-plot-dialog { color-scheme: light; }
+.admin-theme-dark .admin-estate-plot-dialog { color-scheme: dark; }
+.admin-theme .admin-estate-plot-dialog :is(input,textarea,[role="combobox"]) {
+  background: var(--admin-input, #fff) !important;
+  color: var(--admin-ink, #24202c) !important;
+  border-color: var(--admin-border, #d8d0e1) !important;
+  box-shadow: inset 0 2px 4px rgba(20,15,35,.08) !important;
+}
+.admin-theme-light .admin-estate-plot-dialog :is(h2,label,p) { color: #292333 !important; }
+.admin-theme-dark .admin-estate-plot-dialog :is(h2,label,p) { color: #f4f1f8 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme .admin-estate-plot-register button:active { transform: none; }
+}
