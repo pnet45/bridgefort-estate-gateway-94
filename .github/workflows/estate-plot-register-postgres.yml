@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261222062238_remote_plot_link_migration_marker.sql'
       - 'supabase/migrations/20261222090000_verified_estate_block_plot_register.sql'
       - 'supabase/migrations/20261222100000_link_verified_plots_to_client_allocations.sql'
       - 'supabase/tests/estate_plot_register_fixture.sql'
@@ -45,6 +46,8 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Build disposable Supabase schema fixture
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/estate_plot_register_fixture.sql
+      - name: Apply remote migration history marker
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222062238_remote_plot_link_migration_marker.sql
       - name: Apply estate plot register migration
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222090000_verified_estate_block_plot_register.sql
       - name: Apply client allocation plot-link migration
