@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
+import AdminEstatePlotRegister from '@/components/admin/AdminEstatePlotRegister';
 
 type AllocationStatus = 'pending' | 'allocated' | 'possession_ready' | 'possessed' | 'cancelled';
 
@@ -357,6 +358,7 @@ const AdminClientAllocations: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      <AdminEstatePlotRegister />
       <Card className="border-slate-200 shadow-sm">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
