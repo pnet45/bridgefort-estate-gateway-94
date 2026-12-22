@@ -161,8 +161,8 @@ begin
 end;
 $$;
 
--- A second active allocation cannot claim the same registered plot.
-do $$
+-- A second active allocation cannot claim a plot already reserved by a client.
+do $
 begin
   begin
     insert into public.client_allocations(user_id,estate_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status)
@@ -170,10 +170,26 @@ begin
             '10000000-0000-0000-0000-000000000001',
             '30000000-0000-0000-0000-000000000002','2','Test Estate','allocated');
     raise exception 'Expected duplicate active plot allocation to be rejected';
-  exception when unique_violation then null;
+  exception when raise_exception then
+    if sqlerrm not like 'The selected plot is not available%' then raise; end if;
   end;
 end;
-$$;
+$;
+
+-- The release routine must refuse to release an active client allocation.
+do $
+begin
+  begin
+    perform public.admin_release_estate_plot(
+      '30000000-0000-0000-0000-000000000002',
+      'Attempt release while client allocation is still active'
+    );
+    raise exception 'Expected active allocation release to be rejected';
+  exception when raise_exception then
+    if sqlerrm not like 'The plot cannot be released while an active%' then raise; end if;
+  end;
+end;
+$;
 
 -- Cancellation does not release inventory automatically.
 update public.client_allocations
