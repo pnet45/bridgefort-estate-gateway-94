@@ -64,7 +64,7 @@ begin
 
   update public.estate_plots
   set plot_status = 'available',
-      notes = concat_ws(E'\\n', nullif(notes, ''), 'Inventory release: ' || btrim(_reason)),
+      notes = concat_ws(E'\n', nullif(notes, ''), 'Inventory release: ' || btrim(_reason)),
       updated_by = auth.uid(),
       updated_at = now()
   where id = _estate_plot_id
