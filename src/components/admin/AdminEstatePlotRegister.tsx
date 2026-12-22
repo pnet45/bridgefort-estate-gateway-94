@@ -1,0 +1,162 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, Plus, RefreshCw, ShieldCheck, MapPinned, Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/auth';
+import { hasPermission } from '@/lib/rbac';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/hooks/use-toast';
+
+type Estate = { id: string; name: string; location: string | null };
+type Block = { id: string; estate_id: string; block_code: string; block_name: string | null; survey_reference: string | null; verification_status: Verification; notes: string | null };
+type Plot = { id: string; estate_id: string; block_id: string; plot_number: string; plot_status: PlotStatus; verification_status: Verification; survey_reference: string | null; source_reference: string | null; area: number | null; area_unit: string | null; notes: string | null };
+type Verification = 'unverified' | 'pending_review' | 'verified' | 'rejected';
+type PlotStatus = 'available' | 'reserved' | 'sold' | 'allocated' | 'possession_ready' | 'possessed';
+
+const verificationLabels: Record<Verification, string> = { unverified: 'Unverified', pending_review: 'Pending review', verified: 'Verified', rejected: 'Rejected' };
+const plotStatusLabels: Record<PlotStatus, string> = { available: 'Available', reserved: 'Reserved', sold: 'Sold', allocated: 'Allocated', possession_ready: 'Possession ready', possessed: 'Possessed' };
+
+const AdminEstatePlotRegister: React.FC = () => {
+  const { user, permissions } = useAuth();
+  const canView = hasPermission(permissions, ['admin:view_allocations', 'admin:manage_allocations']);
+  const canManage = hasPermission(permissions, 'admin:manage_allocations');
+  const [estates, setEstates] = useState<Estate[]>([]);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [estateId, setEstateId] = useState('all');
+  const [blockId, setBlockId] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [blockDialog, setBlockDialog] = useState(false);
+  const [plotDialog, setPlotDialog] = useState(false);
+  const [blockForm, setBlockForm] = useState({ estate_id: '', block_code: '', block_name: '', survey_reference: '', notes: '' });
+  const [plotForm, setPlotForm] = useState({ estate_id: '', block_id: '', plot_number: '', plot_status: 'available' as PlotStatus, verification_status: 'unverified' as Verification, survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' });
+
+  const load = useCallback(async () => {
+    if (!canView) { setLoading(false); return; }
+    setLoading(true);
+    try {
+      const db = supabase as any;
+      const [e, b, p] = await Promise.all([
+        db.from('estate').select('id,name,location').order('name'),
+        db.from('estate_blocks').select('*').order('block_code'),
+        db.from('estate_plots').select('*').order('plot_number'),
+      ]);
+      if (e.error) throw e.error;
+      if (b.error) throw b.error;
+      if (p.error) throw p.error;
+      setEstates((e.data || []) as Estate[]);
+      setBlocks((b.data || []) as Block[]);
+      setPlots((p.data || []) as Plot[]);
+    } catch (error: any) {
+      toast({ title: 'Could not load verified plot register', description: error?.message || 'Check that the register migration is installed and your access is enabled.', variant: 'destructive' });
+    } finally { setLoading(false); }
+  }, [canView]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const visibleBlocks = useMemo(() => blocks.filter(b => (estateId === 'all' || b.estate_id === estateId) && (blockId === 'all' || b.id === blockId)), [blocks, estateId, blockId]);
+  const visiblePlots = useMemo(() => plots.filter(p => visibleBlocks.some(b => b.id === p.block_id)), [plots, visibleBlocks]);
+  const selectedEstate = estates.find(e => e.id === estateId);
+  const selectedBlock = blocks.find(b => b.id === blockId);
+
+  const saveBlock = async () => {
+    if (!canManage || !blockForm.estate_id || !blockForm.block_code.trim()) return;
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).from('estate_blocks').insert({
+        estate_id: blockForm.estate_id, block_code: blockForm.block_code.trim(), block_name: blockForm.block_name.trim() || null,
+        survey_reference: blockForm.survey_reference.trim() || null, notes: blockForm.notes.trim() || null,
+        created_by: user?.id || null, updated_by: user?.id || null,
+      });
+      if (error) throw error;
+      toast({ title: 'Block added', description: 'The block is recorded as unverified until its layout is reviewed.' });
+      setBlockDialog(false); setBlockForm({ estate_id: '', block_code: '', block_name: '', survey_reference: '', notes: '' }); await load();
+    } catch (error: any) { toast({ title: 'Could not add block', description: error?.message || 'Please check the block code.', variant: 'destructive' }); }
+    finally { setSaving(false); }
+  };
+
+  const savePlot = async () => {
+    if (!canManage || !plotForm.estate_id || !plotForm.block_id || !plotForm.plot_number.trim()) return;
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).from('estate_plots').insert({
+        estate_id: plotForm.estate_id, block_id: plotForm.block_id, plot_number: plotForm.plot_number.trim(),
+        plot_status: plotForm.plot_status, verification_status: plotForm.verification_status,
+        survey_reference: plotForm.survey_reference.trim() || null, source_reference: plotForm.source_reference.trim() || null,
+        area: plotForm.area ? Number(plotForm.area) : null, area_unit: plotForm.area_unit || null, notes: plotForm.notes.trim() || null,
+        verified_by: plotForm.verification_status === 'verified' ? user?.id || null : null,
+        verified_at: plotForm.verification_status === 'verified' ? new Date().toISOString() : null,
+        created_by: user?.id || null, updated_by: user?.id || null,
+      });
+      if (error) throw error;
+      toast({ title: 'Plot added', description: 'The plot is now recorded in the estate register.' });
+      setPlotDialog(false); setPlotForm({ estate_id: '', block_id: '', plot_number: '', plot_status: 'available', verification_status: 'unverified', survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' }); await load();
+    } catch (error: any) { toast({ title: 'Could not add plot', description: error?.message || 'Check the estate, block and plot number.', variant: 'destructive' }); }
+    finally { setSaving(false); }
+  };
+
+  const updatePlot = async (plot: Plot, changes: Partial<Plot>) => {
+    if (!canManage) return;
+    const verified = changes.verification_status === 'verified';
+    const { error } = await (supabase as any).from('estate_plots').update({
+      ...changes, updated_by: user?.id || null,
+      ...(changes.verification_status ? { verified_by: verified ? user?.id || null : null, verified_at: verified ? new Date().toISOString() : null } : {}),
+    }).eq('id', plot.id);
+    if (error) toast({ title: 'Could not update plot', description: error.message, variant: 'destructive' });
+    else { toast({ title: 'Plot updated' }); await load(); }
+  };
+
+  if (!canView) return <Card><CardContent className="p-4 text-sm text-muted-foreground">You do not have permission to view the estate plot register.</CardContent></Card>;
+
+  return <section className="estate-plot-register space-y-3" aria-label="Verified estate block and plot register">
+    <Card className="estate-register-shell">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div><CardTitle className="flex items-center gap-2"><MapPinned className="h-5 w-5 text-primary" /> Verified Estate Block & Plot Register</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">Manage actual survey-backed records by estate, block and plot number. No blocks or plot numbers are inferred from estate totals.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
+          {canManage && <><Button size="sm" variant="outline" onClick={() => setBlockDialog(true)}><Plus className="mr-1 h-4 w-4" />Add block</Button><Button size="sm" onClick={() => { setPlotForm(f => ({ ...f, estate_id: estateId === 'all' ? '' : estateId, block_id: blockId === 'all' ? '' : blockId })); setPlotDialog(true); }}><Plus className="mr-1 h-4 w-4" />Add plot</Button></>}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Select value={estateId} onValueChange={v => { setEstateId(v); setBlockId('all'); }}><SelectTrigger aria-label="Filter by estate"><SelectValue placeholder="All estates" /></SelectTrigger><SelectContent><SelectItem value="all">All estates</SelectItem>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select>
+          <Select value={blockId} onValueChange={setBlockId}><SelectTrigger aria-label="Filter by block"><SelectValue placeholder="All blocks" /></SelectTrigger><SelectContent><SelectItem value="all">All blocks</SelectItem>{blocks.filter(b => estateId === 'all' || b.estate_id === estateId).map(b => <SelectItem key={b.id} value={b.id}>{b.block_code}{b.block_name ? ` — ${b.block_name}` : ''}</SelectItem>)}</SelectContent></Select>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[['Blocks', visibleBlocks.length], ['Registered plots', visiblePlots.length], ['Verified plots', visiblePlots.filter(p => p.verification_status === 'verified').length], ['Available', visiblePlots.filter(p => p.plot_status === 'available' && p.verification_status === 'verified').length]].map(([label, value]) => <div key={String(label)} className="estate-register-metric rounded-lg border px-3 py-2"><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-semibold tabular-nums">{value}</p></div>)}
+        </div>
+        {loading ? <div className="py-8 text-center text-sm text-muted-foreground"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading register…</div> : visibleBlocks.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center"><ShieldCheck className="mx-auto mb-2 h-6 w-6 text-muted-foreground" /><p className="font-medium">No block records for this selection</p><p className="mt-1 text-sm text-muted-foreground">Add a block only after checking the estate survey/layout records.</p></div> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[620px] text-sm"><thead><tr className="estate-register-table-head text-left"><th className="px-3 py-2">Estate / Block</th><th className="px-3 py-2">Registered plots</th><th className="px-3 py-2">Verification</th><th className="px-3 py-2">Plot status summary</th><th className="px-3 py-2">Details</th></tr></thead><tbody>
+          {visibleBlocks.map(block => {
+            const estate = estates.find(e => e.id === block.estate_id);
+            const rows = plots.filter(p => p.block_id === block.id);
+            return <tr key={block.id} className="estate-register-row border-t align-top">
+              <td className="px-3 py-2"><div className="font-semibold">{estate?.name || 'Unknown estate'}</div><div className="text-xs text-muted-foreground">Block {block.block_code}{block.block_name ? ` · ${block.block_name}` : ''}</div></td>
+              <td className="px-3 py-2 tabular-nums">{rows.length}</td>
+              <td className="px-3 py-2"><Badge variant={block.verification_status === 'verified' ? 'default' : block.verification_status === 'rejected' ? 'destructive' : 'secondary'}>{verificationLabels[block.verification_status]}</Badge></td>
+              <td className="px-3 py-2"><div className="flex max-w-48 flex-wrap gap-1">{(Object.keys(plotStatusLabels) as PlotStatus[]).filter(s => rows.some(p => p.plot_status === s)).map(s => <Badge key={s} variant="outline">{rows.filter(p => p.plot_status === s).length} {plotStatusLabels[s]}</Badge>)}</div></td>
+              <td className="px-3 py-2"><details className="estate-register-details"><summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 font-medium"><ChevronRight className="h-4 w-4 transition-transform" />Expand</summary>
+                <div className="min-w-[520px] pt-2"><div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Plot-level records · {rows.length}</span>{canManage && <Button size="sm" variant="outline" onClick={() => { setPlotForm(f => ({ ...f, estate_id: block.estate_id, block_id: block.id })); setPlotDialog(true); }}><Plus className="mr-1 h-3 w-3" />Add plot</Button>}</div>
+                  {rows.length === 0 ? <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">No plot numbers registered. Enter only numbers confirmed by the approved survey/layout.</p> : <table className="w-full text-xs"><thead><tr className="estate-register-table-head text-left"><th className="p-2">Plot</th><th className="p-2">Status</th><th className="p-2">Verification</th><th className="p-2">Record details</th></tr></thead><tbody>{rows.map(plot => <tr key={plot.id} className="estate-register-row border-t"><td className="p-2 font-semibold">{plot.plot_number}</td><td className="p-2">{canManage ? <Select value={plot.plot_status} onValueChange={v => void updatePlot(plot, { plot_status: v as PlotStatus })}><SelectTrigger className="h-8 min-w-32"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(plotStatusLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select> : plotStatusLabels[plot.plot_status]}</td><td className="p-2">{canManage ? <Select value={plot.verification_status} onValueChange={v => void updatePlot(plot, { verification_status: v as Verification })}><SelectTrigger className="h-8 min-w-32"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(verificationLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select> : verificationLabels[plot.verification_status]}</td><td className="p-2"><details><summary className="cursor-pointer font-medium">More</summary><div className="mt-1 space-y-1 text-muted-foreground"><p>Survey: {plot.survey_reference || 'Not supplied'}</p><p>Source: {plot.source_reference || 'Not supplied'}</p><p>Area: {plot.area ? `${plot.area} ${plot.area_unit || ''}` : 'Not supplied'}</p><p>Notes: {plot.notes || 'None'}</p><p>Plot ID: {plot.id}</p></div></details></td></tr>)}</tbody></table>}
+                </div></details></td>
+            </tr>;
+          })}
+        </tbody></table></div>}
+        {!loading && <p className="text-xs text-muted-foreground">A plot marked Available is counted as allocation-ready only after its verification status is Verified. Cancelled client allocations do not automatically release a plot; an authorised administrator must review and explicitly set the inventory status to Available.</p>}
+      </CardContent>
+    </Card>
+
+    <Dialog open={blockDialog} onOpenChange={setBlockDialog}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Add estate block</DialogTitle></DialogHeader><div className="space-y-3"><label className="block text-sm font-medium">Estate *<Select value={blockForm.estate_id} onValueChange={v => setBlockForm(f => ({ ...f, estate_id: v }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger><SelectContent>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Block code *<Input className="mt-1" value={blockForm.block_code} onChange={e => setBlockForm(f => ({ ...f, block_code: e.target.value }))} placeholder="e.g. Block A" /></label><label className="block text-sm font-medium">Block name (optional)<Input className="mt-1" value={blockForm.block_name} onChange={e => setBlockForm(f => ({ ...f, block_name: e.target.value }))} /></label><label className="block text-sm font-medium">Survey reference<Input className="mt-1" value={blockForm.survey_reference} onChange={e => setBlockForm(f => ({ ...f, survey_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Notes<Textarea className="mt-1" value={blockForm.notes} onChange={e => setBlockForm(f => ({ ...f, notes: e.target.value }))} /></label><p className="text-xs text-muted-foreground">New blocks start Unverified. Verification is recorded only after the layout has been checked.</p></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setBlockDialog(false)}>Cancel</Button><Button onClick={() => void saveBlock()} disabled={saving || !blockForm.estate_id || !blockForm.block_code.trim()}>{saving ? 'Saving…' : 'Add block'}</Button></div></DialogContent></Dialog>
+
+    <Dialog open={plotDialog} onOpenChange={setPlotDialog}><DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Register actual plot</DialogTitle></DialogHeader><div className="space-y-3"><label className="block text-sm font-medium">Estate *<Select value={plotForm.estate_id} onValueChange={v => setPlotForm(f => ({ ...f, estate_id: v, block_id: '' }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger><SelectContent>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Block *<Select value={plotForm.block_id} onValueChange={v => setPlotForm(f => ({ ...f, block_id: v }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select block" /></SelectTrigger><SelectContent>{blocks.filter(b => b.estate_id === plotForm.estate_id).map(b => <SelectItem key={b.id} value={b.id}>{b.block_code}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Actual plot number *<Input className="mt-1" value={plotForm.plot_number} onChange={e => setPlotForm(f => ({ ...f, plot_number: e.target.value }))} placeholder="Enter survey-confirmed plot number" /></label><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Inventory status<Select value={plotForm.plot_status} onValueChange={v => setPlotForm(f => ({ ...f, plot_status: v as PlotStatus }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(plotStatusLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Verification<Select value={plotForm.verification_status} onValueChange={v => setPlotForm(f => ({ ...f, verification_status: v as Verification }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(verificationLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label></div><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Area (optional)<Input type="number" min="0.01" step="0.01" className="mt-1" value={plotForm.area} onChange={e => setPlotForm(f => ({ ...f, area: e.target.value }))} /></label><label className="block text-sm font-medium">Unit<Input className="mt-1" value={plotForm.area_unit} onChange={e => setPlotForm(f => ({ ...f, area_unit: e.target.value }))} /></label></div><label className="block text-sm font-medium">Survey reference<Input className="mt-1" value={plotForm.survey_reference} onChange={e => setPlotForm(f => ({ ...f, survey_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Source reference<Input className="mt-1" value={plotForm.source_reference} onChange={e => setPlotForm(f => ({ ...f, source_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Notes<Textarea className="mt-1" value={plotForm.notes} onChange={e => setPlotForm(f => ({ ...f, notes: e.target.value }))} /></label></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPlotDialog(false)}>Cancel</Button><Button onClick={() => void savePlot()} disabled={saving || !plotForm.estate_id || !plotForm.block_id || !plotForm.plot_number.trim()}>{saving ? 'Saving…' : 'Register plot'}</Button></div></DialogContent></Dialog>
+  </section>;
+};
+
+export default AdminEstatePlotRegister;
