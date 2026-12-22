@@ -69,11 +69,11 @@ delete from public.admin_mailboxes;
 
 insert into public.admin_mailboxes(id, user_id, mailbox_email, mailbox_provider, status, provider_account_id)
 values
-  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000011', 'dpo@bridgeforthomes.com', 'gmail', 'active', 'info.bridgeforthomes@gmail.com'),
-  ('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000011', 'inactive@bridgeforthomes.com', 'gmail', 'inactive', 'inactive@bridgeforthomes.com'),
-  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000011', 'unlinked@bridgeforthomes.com', 'gmail', 'active', null),
-  ('30000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000011', 'resend@bridgeforthomes.com', 'resend', 'active', 'resend@bridgeforthomes.com'),
-  ('30000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000011', 'shared@bridgeforthomes.com', 'gmail', 'active', 'primary@gmail.com; secondary@gmail.com');
+  ('30000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000006', 'dpo@bridgeforthomes.com', 'gmail', 'active', 'info.bridgeforthomes@gmail.com'),
+  ('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000006', 'inactive@bridgeforthomes.com', 'gmail', 'inactive', 'inactive@bridgeforthomes.com'),
+  ('30000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000006', 'unlinked@bridgeforthomes.com', 'gmail', 'active', null),
+  ('30000000-0000-0000-0000-000000000004', '10000000-0000-0000-0000-000000000006', 'resend@bridgeforthomes.com', 'resend', 'active', 'resend@bridgeforthomes.com'),
+  ('30000000-0000-0000-0000-000000000005', '10000000-0000-0000-0000-000000000006', 'shared@bridgeforthomes.com', 'gmail', 'active', 'primary@gmail.com; secondary@gmail.com');
 
 insert into public.gmail_oauth_tokens(mailbox_id, email, is_active, google_account_email)
 values
