@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, RefreshCw, Search, MapPinned, UserRound, CalendarDays, Loader2 } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, Search, MapPinned, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { hasPermission as hasRbacPermission } from '@/lib/rbac';
