@@ -18,6 +18,50 @@ type Plot = { id: string; estate_id: string; block_id: string; plot_number: stri
 type Verification = 'unverified' | 'pending_review' | 'verified' | 'rejected';
 type PlotStatus = 'available' | 'reserved' | 'sold' | 'allocated' | 'possession_ready' | 'possessed';
 
+const parsePlotNumbers = (input: string): { numbers: string[]; error: string | null } => {
+  const source = input.trim();
+  if (!source) return { numbers: [], error: 'Enter at least one plot number.' };
+  const expanded: string[] = [];
+  const seen = new Set<string>();
+  const tokens = source.split(',');
+  if (tokens.length > 500) return { numbers: [], error: 'Register a maximum of 500 plots per submission.' };
+
+  for (const rawToken of tokens) {
+    const token = rawToken.trim();
+    if (!token) return { numbers: [], error: 'Remove empty entries between commas.' };
+    const range = token.match(/^(\d+)\s*-\s*(\d+)$/);
+    const single = token.match(/^\d+$/);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Number(range[2]);
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 1 || end < start) {
+        return { numbers: [], error: `Invalid plot range: ${token}. Use an ascending range of positive whole numbers.` };
+      }
+      if (end - start + 1 > 500 || expanded.length + end - start + 1 > 500) {
+        return { numbers: [], error: 'Register a maximum of 500 plots per submission.' };
+      }
+      const width = range[1].length === range[2].length ? range[1].length : 0;
+      for (let value = start; value <= end; value++) {
+        const number = width ? String(value).padStart(width, '0') : String(value);
+        if (seen.has(number)) return { numbers: [], error: `Plot number ${number} appears more than once.` };
+        seen.add(number);
+        expanded.push(number);
+      }
+    } else if (single) {
+      const number = token;
+      if (Number(number) < 1 || !Number.isSafeInteger(Number(number))) {
+        return { numbers: [], error: `Invalid plot number: ${token}.` };
+      }
+      if (seen.has(number)) return { numbers: [], error: `Plot number ${number} appears more than once.` };
+      seen.add(number);
+      expanded.push(number);
+    } else {
+      return { numbers: [], error: `Invalid entry: ${token}. Use numbers, comma-separated values, or ranges such as 1-13.` };
+    }
+  }
+  return { numbers: expanded, error: null };
+};
+
 const verificationLabels: Record<Verification, string> = { unverified: 'Unverified', pending_review: 'Pending review', verified: 'Verified', rejected: 'Rejected' };
 const plotStatusLabels: Record<PlotStatus, string> = { available: 'Available', reserved: 'Reserved', sold: 'Sold', allocated: 'Allocated', possession_ready: 'Possession ready', possessed: 'Possessed' };
 
@@ -36,7 +80,7 @@ const AdminEstatePlotRegister: React.FC = () => {
   const [blockDialog, setBlockDialog] = useState(false);
   const [plotDialog, setPlotDialog] = useState(false);
   const [blockForm, setBlockForm] = useState({ estate_id: '', block_code: '', block_name: '', survey_reference: '', notes: '' });
-  const [plotForm, setPlotForm] = useState({ estate_id: '', block_id: '', plot_number: '', plot_status: 'available' as PlotStatus, verification_status: 'unverified' as Verification, survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' });
+  const [plotForm, setPlotForm] = useState({ estate_id: '', block_id: '', plot_numbers: '', plot_status: 'available' as PlotStatus, verification_status: 'unverified' as Verification, survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' });
 
   const load = useCallback(async () => {
     if (!canView) { setLoading(false); return; }
@@ -88,22 +132,37 @@ const AdminEstatePlotRegister: React.FC = () => {
   };
 
   const savePlot = async () => {
-    if (!canManage || !plotForm.estate_id || !plotForm.block_id || !plotForm.plot_number.trim()) return;
+    if (!canManage || !plotForm.estate_id || !plotForm.block_id) return;
+    const parsed = parsePlotNumbers(plotForm.plot_numbers);
+    if (parsed.error) {
+      toast({ title: 'Check plot numbers', description: parsed.error, variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
-      const { error } = await (supabase as any).from('estate_plots').insert({
-        estate_id: plotForm.estate_id, block_id: plotForm.block_id, plot_number: plotForm.plot_number.trim(),
+      const db = supabase as any;
+      const { data: existing, error: existingError } = await db.from('estate_plots')
+        .select('plot_number').eq('block_id', plotForm.block_id).in('plot_number', parsed.numbers);
+      if (existingError) throw existingError;
+      const existingNumbers = new Set((existing || []).map((row: { plot_number: string }) => String(row.plot_number)));
+      const conflicts = parsed.numbers.filter(number => existingNumbers.has(number));
+      if (conflicts.length) {
+        throw new Error(`Already registered in this block: ${conflicts.join(', ')}. No plots were added.`);
+      }
+      const verifiedAt = plotForm.verification_status === 'verified' ? new Date().toISOString() : null;
+      const rows = parsed.numbers.map(plot_number => ({
+        estate_id: plotForm.estate_id, block_id: plotForm.block_id, plot_number,
         plot_status: plotForm.plot_status, verification_status: plotForm.verification_status,
         survey_reference: plotForm.survey_reference.trim() || null, source_reference: plotForm.source_reference.trim() || null,
         area: plotForm.area ? Number(plotForm.area) : null, area_unit: plotForm.area_unit || null, notes: plotForm.notes.trim() || null,
-        verified_by: plotForm.verification_status === 'verified' ? user?.id || null : null,
-        verified_at: plotForm.verification_status === 'verified' ? new Date().toISOString() : null,
+        verified_by: verifiedAt ? user?.id || null : null, verified_at: verifiedAt,
         created_by: user?.id || null, updated_by: user?.id || null,
-      });
+      }));
+      const { error } = await db.from('estate_plots').insert(rows);
       if (error) throw error;
-      toast({ title: 'Plot added', description: 'The plot is now recorded in the estate register.' });
-      setPlotDialog(false); setPlotForm({ estate_id: '', block_id: '', plot_number: '', plot_status: 'available', verification_status: 'unverified', survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' }); await load();
-    } catch (error: any) { toast({ title: 'Could not add plot', description: error?.message || 'Check the estate, block and plot number.', variant: 'destructive' }); }
+      toast({ title: `${rows.length} plot${rows.length === 1 ? '' : 's'} added`, description: 'Each plot has been saved as an individual register record.' });
+      setPlotDialog(false); setPlotForm({ estate_id: '', block_id: '', plot_numbers: '', plot_status: 'available', verification_status: 'unverified', survey_reference: '', source_reference: '', area: '', area_unit: 'sqm', notes: '' }); await load();
+    } catch (error: any) { toast({ title: 'Could not add plots', description: error?.message || 'Check the estate, block and plot numbers.', variant: 'destructive' }); }
     finally { setSaving(false); }
   };
 
@@ -177,7 +236,7 @@ const AdminEstatePlotRegister: React.FC = () => {
 
     <Dialog open={blockDialog} onOpenChange={setBlockDialog}><DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Add estate block</DialogTitle></DialogHeader><div className="space-y-3"><label className="block text-sm font-medium">Estate *<Select value={blockForm.estate_id} onValueChange={v => setBlockForm(f => ({ ...f, estate_id: v }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger><SelectContent>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Block code *<Input className="mt-1" value={blockForm.block_code} onChange={e => setBlockForm(f => ({ ...f, block_code: e.target.value }))} placeholder="e.g. Block A" /></label><label className="block text-sm font-medium">Block name (optional)<Input className="mt-1" value={blockForm.block_name} onChange={e => setBlockForm(f => ({ ...f, block_name: e.target.value }))} /></label><label className="block text-sm font-medium">Survey reference<Input className="mt-1" value={blockForm.survey_reference} onChange={e => setBlockForm(f => ({ ...f, survey_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Notes<Textarea className="mt-1" value={blockForm.notes} onChange={e => setBlockForm(f => ({ ...f, notes: e.target.value }))} /></label><p className="text-xs text-muted-foreground">New blocks start Unverified. Verification is recorded only after the layout has been checked.</p></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setBlockDialog(false)}>Cancel</Button><Button onClick={() => void saveBlock()} disabled={saving || !blockForm.estate_id || !blockForm.block_code.trim()}>{saving ? 'Saving…' : 'Add block'}</Button></div></DialogContent></Dialog>
 
-    <Dialog open={plotDialog} onOpenChange={setPlotDialog}><DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Register actual plot</DialogTitle></DialogHeader><div className="space-y-3"><label className="block text-sm font-medium">Estate *<Select value={plotForm.estate_id} onValueChange={v => setPlotForm(f => ({ ...f, estate_id: v, block_id: '' }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger><SelectContent>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Block *<Select value={plotForm.block_id} onValueChange={v => setPlotForm(f => ({ ...f, block_id: v }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select block" /></SelectTrigger><SelectContent>{blocks.filter(b => b.estate_id === plotForm.estate_id).map(b => <SelectItem key={b.id} value={b.id}>{b.block_code}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Actual plot number *<Input className="mt-1" value={plotForm.plot_number} onChange={e => setPlotForm(f => ({ ...f, plot_number: e.target.value }))} placeholder="Enter survey-confirmed plot number" /></label><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Inventory status<Select value={plotForm.plot_status} onValueChange={v => setPlotForm(f => ({ ...f, plot_status: v as PlotStatus }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(plotStatusLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Verification<Select value={plotForm.verification_status} onValueChange={v => setPlotForm(f => ({ ...f, verification_status: v as Verification }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(verificationLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label></div><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Area (optional)<Input type="number" min="0.01" step="0.01" className="mt-1" value={plotForm.area} onChange={e => setPlotForm(f => ({ ...f, area: e.target.value }))} /></label><label className="block text-sm font-medium">Unit<Input className="mt-1" value={plotForm.area_unit} onChange={e => setPlotForm(f => ({ ...f, area_unit: e.target.value }))} /></label></div><label className="block text-sm font-medium">Survey reference<Input className="mt-1" value={plotForm.survey_reference} onChange={e => setPlotForm(f => ({ ...f, survey_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Source reference<Input className="mt-1" value={plotForm.source_reference} onChange={e => setPlotForm(f => ({ ...f, source_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Notes<Textarea className="mt-1" value={plotForm.notes} onChange={e => setPlotForm(f => ({ ...f, notes: e.target.value }))} /></label></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPlotDialog(false)}>Cancel</Button><Button onClick={() => void savePlot()} disabled={saving || !plotForm.estate_id || !plotForm.block_id || !plotForm.plot_number.trim()}>{saving ? 'Saving…' : 'Register plot'}</Button></div></DialogContent></Dialog>
+    <Dialog open={plotDialog} onOpenChange={setPlotDialog}><DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>Register actual plot</DialogTitle></DialogHeader><div className="space-y-3"><label className="block text-sm font-medium">Estate *<Select value={plotForm.estate_id} onValueChange={v => setPlotForm(f => ({ ...f, estate_id: v, block_id: '' }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger><SelectContent>{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Block *<Select value={plotForm.block_id} onValueChange={v => setPlotForm(f => ({ ...f, block_id: v }))}><SelectTrigger className="mt-1"><SelectValue placeholder="Select block" /></SelectTrigger><SelectContent>{blocks.filter(b => b.estate_id === plotForm.estate_id).map(b => <SelectItem key={b.id} value={b.id}>{b.block_code}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Actual plot numbers *<Textarea className="mt-1 min-h-20" value={plotForm.plot_numbers} onChange={e => setPlotForm(f => ({ ...f, plot_numbers: e.target.value }))} placeholder="e.g. 1,2,3,4,5 or 1 - 13 or 1,2,5-8" /><span className="mt-1 block text-xs text-muted-foreground">Use commas, ascending ranges, or a mix. Maximum 500 plots per submission. Numbers must match the approved survey/layout.</span></label><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Inventory status<Select value={plotForm.plot_status} onValueChange={v => setPlotForm(f => ({ ...f, plot_status: v as PlotStatus }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(plotStatusLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label><label className="block text-sm font-medium">Verification<Select value={plotForm.verification_status} onValueChange={v => setPlotForm(f => ({ ...f, verification_status: v as Verification }))}><SelectTrigger className="mt-1"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(verificationLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select></label></div><div className="grid grid-cols-2 gap-2"><label className="block text-sm font-medium">Area (optional)<Input type="number" min="0.01" step="0.01" className="mt-1" value={plotForm.area} onChange={e => setPlotForm(f => ({ ...f, area: e.target.value }))} /></label><label className="block text-sm font-medium">Unit<Input className="mt-1" value={plotForm.area_unit} onChange={e => setPlotForm(f => ({ ...f, area_unit: e.target.value }))} /></label></div><label className="block text-sm font-medium">Survey reference<Input className="mt-1" value={plotForm.survey_reference} onChange={e => setPlotForm(f => ({ ...f, survey_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Source reference<Input className="mt-1" value={plotForm.source_reference} onChange={e => setPlotForm(f => ({ ...f, source_reference: e.target.value }))} /></label><label className="block text-sm font-medium">Notes<Textarea className="mt-1" value={plotForm.notes} onChange={e => setPlotForm(f => ({ ...f, notes: e.target.value }))} /></label></div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setPlotDialog(false)}>Cancel</Button><Button onClick={() => void savePlot()} disabled={saving || !plotForm.estate_id || !plotForm.block_id || !plotForm.plot_numbers.trim()}>{saving ? 'Saving…' : 'Register plot'}</Button></div></DialogContent></Dialog>
   </section>;
 };
 
