@@ -1,6 +1,7 @@
 -- Minimal disposable Supabase-compatible fixture for estate plot register migration tests.
 \set ON_ERROR_STOP on
 
+create role anon nologin;
 create role authenticated nologin;
 create schema auth;
 create table auth.users (id uuid primary key);
