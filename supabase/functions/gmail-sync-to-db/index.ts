@@ -40,18 +40,37 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
+    const cronToken = req.headers.get("x-bridgefort-cron-token")?.trim();
+    if (!authHeader?.startsWith("Bearer ") && !cronToken) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : "";
     const svc = createClient(supabaseUrl, serviceKey);
     const body = await req.json().catch(() => ({}));
     const maxPerLabel = Math.min(Number(body?.maxPerLabel) || 25, 100);
-    const isTrustedMachineCaller = token === serviceKey;
+
+    // Scheduled sync uses the same hashed cron credential contract as the
+    // existing Gmail auto-ack worker. The raw token is stored only in Vault;
+    // the Edge Function reads the active hash through its service client.
+    let cronAuthorized = false;
+    if (cronToken) {
+      const { data: cronSecret, error: cronSecretError } = await svc.from("automation_secrets")
+        .select("secret_hash")
+        .eq("secret_name", "inactive_account_reminders")
+        .eq("is_active", true)
+        .maybeSingle();
+      if (cronSecretError) throw cronSecretError;
+      if (cronSecret?.secret_hash) {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cronToken));
+        const tokenHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+        cronAuthorized = tokenHash === cronSecret.secret_hash;
+      }
+    }
+    const isTrustedMachineCaller = token === serviceKey || cronAuthorized;
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
     let googleAccountEmail: string | undefined;
