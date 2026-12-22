@@ -31,9 +31,8 @@ begin
 
   if tg_op = 'UPDATE' then
     if old.estate_plot_id is not null
-       and old.estate_plot_id is distinct from new.estate_plot_id
-       and old.allocation_status <> 'cancelled' then
-      raise exception 'Cancel the existing allocation before changing its registered plot';
+       and old.estate_plot_id is distinct from new.estate_plot_id then
+      raise exception 'A registered plot link cannot be removed or changed; create a separate allocation after cancellation';
     end if;
   end if;
 
