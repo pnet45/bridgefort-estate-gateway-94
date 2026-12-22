@@ -39,19 +39,24 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
+    const authHeader = req.headers.get("Authorization") || "";
+    const cronKey = req.headers.get("x-bridgefort-cron-key") || "";
+    if (!authHeader.startsWith("Bearer ") && !cronKey) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.startsWith("Bearer ") ? authHeader.replace("Bearer ", "") : "";
     const svc = createClient(supabaseUrl, serviceKey);
     const body = await req.json().catch(() => ({}));
     const maxPerLabel = Math.min(Number(body?.maxPerLabel) || 25, 100);
-    const isTrustedMachineCaller = token === serviceKey;
+    // Cron requests use an API key for gateway routing and a private header
+    // for application-level machine authentication. Avoid placing an opaque
+    // Supabase secret key in Authorization, where the gateway may try to parse
+    // it as a JWT even when verify_jwt is disabled.
+    const isTrustedMachineCaller = token === serviceKey || cronKey === serviceKey;
     let mailboxEmail: string | undefined = body?.mailboxEmail;
 
     let googleAccountEmail: string | undefined;
