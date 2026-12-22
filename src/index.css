@@ -1485,3 +1485,33 @@ body:has(.admin-theme-dark) .admin-inbox-dialog :is(h1,h2,h3,p,span) { color: #e
 @media (prefers-reduced-motion: reduce) {
   .admin-theme .admin-estate-plot-register button:active { transform: none; }
 }
+
+/* Radix dialogs portal to body, outside the Admin Console DOM subtree. */
+body:has(.admin-theme-light) .admin-estate-plot-dialog {
+  --admin-panel: #fbfaff;
+  --admin-input: #fff;
+  --admin-ink: #292333;
+  --admin-border: #d5cddd;
+  background: #fbfaff !important;
+  color: #292333 !important;
+  border-color: #d5cddd !important;
+  color-scheme: light;
+}
+body:has(.admin-theme-dark) .admin-estate-plot-dialog {
+  --admin-panel: #191622;
+  --admin-input: #12101a;
+  --admin-ink: #f4f1f8;
+  --admin-border: #4b4358;
+  background: #191622 !important;
+  color: #f4f1f8 !important;
+  border-color: #4b4358 !important;
+  color-scheme: dark;
+}
+body:has(.admin-theme-light) .admin-estate-plot-dialog :is(h2,label,p) { color: #292333 !important; }
+body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(h2,label,p) { color: #f4f1f8 !important; }
+body:has(.admin-theme-light) .admin-estate-plot-dialog :is(input,textarea,[role="combobox"]) {
+  background: #fff !important; color: #292333 !important; border-color: #d5cddd !important;
+}
+body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(input,textarea,[role="combobox"]) {
+  background: #12101a !important; color: #f4f1f8 !important; border-color: #4b4358 !important;
+}
