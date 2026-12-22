@@ -100,7 +100,7 @@ serve(async (req) => {
         .maybeSingle();
       if (assignmentError) throw assignmentError;
       const allowedAccounts = [...new Set(String(assignment?.provider_account_id || "")
-        .split(/[,;\\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean))];
+        .split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean))];
       if (!assignment || !allowedAccounts.includes(requestedGoogleAccount)) {
         return new Response(JSON.stringify({ error: "Scheduled Gmail sync identity is not approved for this active mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
