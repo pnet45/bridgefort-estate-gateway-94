@@ -58,10 +58,24 @@ const avatarColorFor = (seed: string) => {
   return avatarPalette[hash % avatarPalette.length];
 };
 
+const sourcePresentation = (source: string) => {
+  switch (source) {
+    case 'gmail': return { label: 'Gmail', tone: 'border-blue-200 bg-blue-50 text-blue-700' };
+    case 'resend': return { label: 'Department', tone: 'border-violet-200 bg-violet-50 text-violet-700' };
+    case 'contact_form': return { label: 'Website', tone: 'border-emerald-200 bg-emerald-50 text-emerald-700' };
+    case 'email_log': return { label: 'My account', tone: 'border-slate-200 bg-slate-100 text-slate-700' };
+    case 'draft': return { label: 'Draft', tone: 'border-amber-200 bg-amber-50 text-amber-700' };
+    case 'travel_booking': return { label: 'Travel', tone: 'border-cyan-200 bg-cyan-50 text-cyan-700' };
+    case 'compose': return { label: 'Sent', tone: 'border-slate-200 bg-slate-100 text-slate-700' };
+    default: return { label: source.replace(/_/g, ' ') || 'Mail', tone: 'border-slate-200 bg-slate-100 text-slate-700' };
+  }
+};
+
 const EmailListItem: React.FC<EmailListItemProps> = ({
   email, isSelected, isChecked, onSelect, onCheck, onStar
 }) => {
   const displayName = email.from_name || email.from_email || 'Unknown';
+  const source = sourcePresentation(email.source);
   return (
     <div
       onClick={onSelect}
@@ -89,12 +103,16 @@ const EmailListItem: React.FC<EmailListItemProps> = ({
             {formatEmailDate(email.created_at)}
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className={`truncate text-sm ${!email.is_read ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className={`min-w-0 truncate text-sm ${!email.is_read ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
             {email.subject || '(No Subject)'}
+          </span>
+          <span title={`Source: ${source.label}`} className={`inline-flex max-w-[82px] shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[9px] font-semibold leading-none ${source.tone}`}>
+            <span className="truncate">{source.label}</span>
           </span>
           {email.has_attachments && <Paperclip className="h-3 w-3 text-muted-foreground shrink-0" />}
         </div>
+        {email.account_email && <p className="truncate text-[10px] leading-4 text-muted-foreground">{email.account_email}</p>}
         <p className="text-xs text-muted-foreground truncate">
           {email.body?.substring(0, 90)}
         </p>
