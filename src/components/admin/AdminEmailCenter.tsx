@@ -39,7 +39,7 @@ export default function AdminEmailCenter() {
   const [composeInitial, setComposeInitial] = useState({ to: '', name: '', subject: '', body: '' });
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [fullViewEmail, setFullViewEmail] = useState(false);
-  const [listWidth, setListWidth] = useState(430);
+  const [listWidth, setListWidth] = useState(340);
   const [isResizing, setIsResizing] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [adminEmails, setAdminEmails] = useState<any[]>([]);
@@ -54,6 +54,7 @@ export default function AdminEmailCenter() {
   const [gmailAutoAckEnabled, setGmailAutoAckEnabled] = useState(false);
   const [gmailAutoAckLoading, setGmailAutoAckLoading] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
+  const [mobileToolbarExpanded, setMobileToolbarExpanded] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -78,9 +79,10 @@ export default function AdminEmailCenter() {
     });
     setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.source + ':' + email.external_ref) || {}) })));
   }, [activeMailbox]);
-  const fetchEmailAssignments = useCallback(async () => {
-    if (!activeMailbox) { setEmailAssignments([]); return; }
-    const { data, error } = await (supabase.rpc as any)('get_email_message_assignments', { _mailbox_email: activeMailbox });
+  const fetchEmailAssignments = useCallback(async (mailboxEmail?: string) => {
+    const mailbox = mailboxEmail || activeMailbox;
+    if (!mailbox) { setEmailAssignments([]); return; }
+    const { data, error } = await (supabase.rpc as any)('get_email_message_assignments', { _mailbox_email: mailbox });
     if (error) { console.error('Email assignments could not be loaded:', error); return; }
     setEmailAssignments(data || []);
   }, [activeMailbox]);
@@ -138,13 +140,28 @@ export default function AdminEmailCenter() {
   const handleMouseDown = useCallback((e: React.MouseEvent) => { e.preventDefault(); setIsResizing(true); const startX = e.clientX; const startWidth = listWidth; const move = (ev: MouseEvent) => setListWidth(Math.max(300, Math.min(650, startWidth + ev.clientX - startX))); const up = () => { setIsResizing(false); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }, [listWidth]);
   const allUnifiedEmails: UnifiedEmail[] = useMemo(() => {
     const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', thread_id: e.thread_id || undefined, has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
-    const fromContactMessages = inboxMessages.map(m => ({ id: `cm-${m.id}`, from_email: m.email, from_name: m.name, to_email: 'info@bridgeforthomes.com', to_name: 'Admin', subject: m.subject, body: m.message, created_at: m.created_at, is_read: m.responded, is_starred: false, folder: m.folder || 'inbox', source: 'contact_form', _original: m }));
-    const fromEmailLogs = sentEmails.map(e => ({ id: `log-${e.id}`, from_email: 'noreply@bridgeforthomes.com', from_name: 'Bridgefort Homes Development Ltd', to_email: e.recipient_email, to_name: e.recipient_name || '', subject: e.subject, body: e.body, created_at: e.sent_at, is_read: true, is_starred: false, folder: e.folder || 'sent', source: 'email_log', _original: e }));
+    const fromContactMessages = inboxMessages.map(m => ({ id: `cm-${m.id}`, from_email: m.email, from_name: m.name, to_email: 'info@bridgeforthomes.com', to_name: 'Admin', subject: m.subject, body: m.message, created_at: m.created_at, is_read: m.responded, is_starred: false, folder: m.folder || 'inbox', source: 'contact_form', account_email: 'info@bridgeforthomes.com', _original: m }));
+    const fromEmailLogs = sentEmails.map(e => ({ id: `log-${e.id}`, from_email: e.sender_id === user?.id && user?.email ? user.email : 'noreply@bridgeforthomes.com', from_name: e.sender_id === user?.id ? (user?.email || 'My account') : 'Bridgefort Homes Development Ltd', to_email: e.recipient_email, to_name: e.recipient_name || '', subject: e.subject, body: e.body, created_at: e.sent_at, is_read: true, is_starred: false, folder: e.folder || 'sent', source: 'email_log', account_email: e.sender_id === user?.id ? (user?.email || null) : null, _original: e }));
     return [...fromAdminEmails, ...fromContactMessages, ...fromEmailLogs];
-  }, [adminEmails, inboxMessages, sentEmails]);
+  }, [adminEmails, inboxMessages, sentEmails, user?.id, user?.email]);
   const deduped = useMemo(() => { const seen = new Map<string, UnifiedEmail>(); [...allUnifiedEmails].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).forEach(e => { const key = `${e.from_email}|${e.subject}|${e.to_email}`; const existing = [...seen.values()].find(x => `${x.from_email}|${x.subject}|${x.to_email}` === key); if (existing && Math.abs(new Date(existing.created_at).getTime() - new Date(e.created_at).getTime()) < 5000) return; seen.set(`${key}|${e.id}`, e); }); return [...seen.values()]; }, [allUnifiedEmails]);
   const getThreadId = (subject: string) => subject.replace(/^(re|fwd|fw):\s*/gi, '').trim().toLowerCase();
-  const accountEmails = useMemo(() => activeMailbox ? deduped.filter(e => e.account_email === activeMailbox || e.to_email === activeMailbox || e.to_email.split(/[,;]+/).map(value => value.trim().toLowerCase()).includes(activeMailbox.toLowerCase()) || e.from_email === activeMailbox) : [], [deduped, activeMailbox]);
+  // Show every mailbox the signed-in administrator is approved to access,
+  // plus their own account-address mail. RLS remains the final access boundary.
+  const accountEmails = useMemo(() => {
+    const mailboxScope = new Set(
+      [user?.email, activeMailbox, ...availableMailboxes.map(mailbox => mailbox.mailbox_email)]
+        .filter((value): value is string => Boolean(value))
+        .map(value => value.trim().toLowerCase())
+    );
+    if (!mailboxScope.size) return [];
+    return deduped.filter(email => {
+      const account = String(email.account_email || '').trim().toLowerCase();
+      const sender = String(email.from_email || '').trim().toLowerCase();
+      const recipients = String(email.to_email || '').split(/[,;]+/).map(value => value.trim().toLowerCase());
+      return (account && mailboxScope.has(account)) || mailboxScope.has(sender) || recipients.some(address => mailboxScope.has(address));
+    });
+  }, [deduped, activeMailbox, availableMailboxes, user?.email]);
   const folderEmails = useMemo(() => {
     let filtered = accountEmails;
     switch (activeFolder) {
@@ -184,13 +201,14 @@ export default function AdminEmailCenter() {
       toast.info('This provider message cannot be moved from Bridgefort');
       return false;
     } else {
-      if (email.source === 'gmail' && (!activeMailbox || !email._original?.external_ref)) {
+      const messageMailbox = email.account_email || activeMailbox;
+      if (email.source === 'gmail' && (!messageMailbox || !email._original?.external_ref)) {
         toast.error('This Gmail message is missing its authorized mailbox or provider message reference');
         return false;
       }
-      if (email.source === 'gmail' && activeMailbox && email._original?.external_ref) {
+      if (email.source === 'gmail' && messageMailbox && email._original?.external_ref) {
         let action: string | null = null;
-        let gmailPayload: Record<string, unknown> = { mailboxEmail: activeMailbox, messageId: email._original.external_ref, targetFolder: folder };
+        let gmailPayload: Record<string, unknown> = { mailboxEmail: messageMailbox, messageId: email._original.external_ref, targetFolder: folder };
         if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message';
         else if (folder === 'inbox' && email.folder === 'trash') action = 'untrash-message';
         else if (folder === 'spam' && email.folder !== 'spam') {
@@ -239,17 +257,17 @@ export default function AdminEmailCenter() {
     if (skipped) toast.info(`${moved} message(s) moved. ${skipped} could not be moved from this mailbox connection.`);
   };
   const markRead = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) return; await supabase.from('admin_emails').update({ is_read: !email.is_read }).eq('id', email.id); fetchAllAdminEmails(); };
-  const handleSelectEmail = (email: UnifiedEmail) => { setSelectedEmailId(email.id); if (!email.is_read && !email.id.startsWith('cm-') && !email.id.startsWith('log-')) supabase.from('admin_emails').update({ is_read: true }).eq('id', email.id).then(fetchAllAdminEmails); };
-  const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string, provider: EmailAccount = activeAccount, googleAccountEmail?: string) => {
+  const handleSelectEmail = (email: UnifiedEmail) => { setSelectedEmailId(email.id); setMobileToolbarExpanded(false); fetchEmailAssignments(email.account_email || activeMailbox || undefined); if (!email.is_read && !email.id.startsWith('cm-') && !email.id.startsWith('log-')) supabase.from('admin_emails').update({ is_read: true }).eq('id', email.id).then(fetchAllAdminEmails); };
+  const handleComposeSend = async (to: string, name: string, subj: string, body: string, cc?: string, bcc?: string, provider: EmailAccount = activeAccount, googleAccountEmail?: string, fromMailbox: string | null = activeMailbox) => {
     if (!to || !subj || !body) return { success: false, error: 'Fill in all required fields.' };
-    if (!activeMailbox) return { success: false, error: 'No mailbox selected.' };
+    if (!fromMailbox) return { success: false, error: 'No mailbox selected.' };
     let result: { success: boolean; error?: string; warning?: string };
     try {
       if (provider === 'gmail') {
-        const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: activeMailbox, googleAccountEmail, to, subject: subj, html: body, cc, bcc } });
+        const { data, error } = await supabase.functions.invoke('gmail-sync', { body: { action: 'send-message', mailboxEmail: fromMailbox, googleAccountEmail, to, subject: subj, html: body, cc, bcc } });
         result = error ? { success: false, error: error.message } : !data?.success ? { success: false, error: data?.error || 'Gmail did not confirm the message was sent.' } : { success: true, warning: data?.warning || (data?.saved === false ? 'The Sent folder record could not be saved.' : undefined) };
       } else {
-        result = await sendEmail(to, subj, body, name, activeMailbox, cc, bcc, 'resend');
+        result = await sendEmail(to, subj, body, name, fromMailbox, cc, bcc, 'resend');
       }
     } catch (error: any) {
       result = { success: false, error: error?.message || 'The email provider request failed.' };
@@ -298,7 +316,17 @@ export default function AdminEmailCenter() {
     setActiveDraftId(null);
     fetchAllAdminEmails();
   };
-  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => { if (email.id.startsWith('cm-')) { const result = await replyToMessage(email._original, subj, body, activeMailbox || undefined, activeAccount); if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed'); return result; } return handleComposeSend(email.from_email, email.from_name, subj, body); };
+  const handleReply = async (email: UnifiedEmail, subj: string, body: string) => {
+    const mailbox = email.account_email || activeMailbox;
+    const provider = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(mailbox || '').toLowerCase())?.mailbox_provider
+      || (email.source === 'gmail' ? 'gmail' : activeAccount);
+    if (email.id.startsWith('cm-')) {
+      const result = await replyToMessage(email._original, subj, body, mailbox || undefined, provider);
+      if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed');
+      return result;
+    }
+    return handleComposeSend(email.from_email, email.from_name, subj, body, email.cc_email, email.bcc_email, provider, undefined, mailbox || undefined);
+  };
   const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
   const handleOpenDraft = (email: UnifiedEmail) => { setActiveDraftId(email.id); setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
