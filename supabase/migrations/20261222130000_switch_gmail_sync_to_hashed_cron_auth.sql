@@ -49,7 +49,7 @@ begin
       and nullif(btrim(m.provider_account_id), '') is not null
       and exists (
         select 1
-        from unnest(regexp_split_to_array(m.provider_account_id, '[,;\\n]+')) as allowed(account)
+        from unnest(regexp_split_to_array(m.provider_account_id, '[,;\n]+')) as allowed(account)
         where lower(btrim(allowed.account)) = lower(btrim(t.google_account_email))
       )
     order by lower(m.mailbox_email), lower(t.google_account_email)
