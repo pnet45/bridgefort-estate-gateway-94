@@ -220,7 +220,7 @@ $$;
 -- Direct status updates cannot release a cancelled allocation's plot.
 -- The release RPC is the only route that records a reason and sets the guarded
 -- transaction-local capability.
-do $
+do $guard$
 begin
   begin
     update public.estate_plots
@@ -231,7 +231,7 @@ begin
     if sqlerrm not like 'Use the authorised plot release action%' then raise; end if;
   end;
 end;
-$;
+$guard$;
 
 select public.admin_release_estate_plot(
   '30000000-0000-0000-0000-000000000002',
