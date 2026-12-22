@@ -36,8 +36,8 @@ begin
 
   if exists (
     select 1 from net.test_http_requests
-    where request_headers->>'apikey' <> 'test-service-role-key'
-       or request_headers->>'x-bridgefort-cron-key' <> 'test-service-role-key'
+    where request_headers->>'apikey' <> 'test-publishable-key'
+       or request_headers->>'x-bridgefort-cron-key' <> 'test-cron-token'
        or request_headers ? 'Authorization'
   ) then
     raise exception 'Scheduled Gmail request must use the Vault API key and private cron header, not Authorization';
@@ -53,6 +53,17 @@ begin
      or has_function_privilege('authenticated', 'bridgefort_private.schedule_active_gmail_mailbox_syncs()', 'EXECUTE')
      or has_function_privilege('service_role', 'bridgefort_private.schedule_active_gmail_mailbox_syncs()', 'EXECUTE') then
     raise exception 'Internal Gmail cron function must not be executable by API roles';
+  end if;
+
+  if public.is_valid_gmail_sync_cron_token('test-cron-token') is not true
+     or public.is_valid_gmail_sync_cron_token('incorrect-token') is not false then
+    raise exception 'Gmail cron token verifier did not correctly validate the Vault token';
+  end if;
+
+  if has_function_privilege('anon', 'public.is_valid_gmail_sync_cron_token(text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.is_valid_gmail_sync_cron_token(text)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.is_valid_gmail_sync_cron_token(text)', 'EXECUTE') then
+    raise exception 'Gmail cron token verifier must be executable only by service_role';
   end if;
 end;
 $$;
