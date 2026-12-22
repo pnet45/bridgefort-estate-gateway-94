@@ -105,14 +105,15 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: "Scheduled Gmail sync identity is not approved for this active mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
-      const { data: selectedToken, error: tokenError } = await svc.from("gmail_oauth_tokens")
+      const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
         .select("mailbox_id,google_account_email")
         .eq("email", mailboxEmail)
         .eq("mailbox_id", assignment.id)
-        .eq("is_active", true)
-        .ilike("google_account_email", requestedGoogleAccount)
-        .maybeSingle();
+        .eq("is_active", true);
       if (tokenError) throw tokenError;
+      const selectedToken = (activeTokens || []).find((row: any) =>
+        String(row.google_account_email || "").trim().toLowerCase() === requestedGoogleAccount
+      );
       if (!selectedToken) {
         return new Response(JSON.stringify({ error: "Scheduled Gmail sync token is not active for this mailbox identity" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
