@@ -25,15 +25,15 @@ as $function$
 declare
   v_plot public.estate_plots%rowtype;
 begin
-  if new.estate_plot_id is null then
-    return new;
-  end if;
-
   if tg_op = 'UPDATE' then
     if old.estate_plot_id is not null
        and old.estate_plot_id is distinct from new.estate_plot_id then
       raise exception 'A registered plot link cannot be removed or changed; create a separate allocation after cancellation';
     end if;
+  end if;
+
+  if new.estate_plot_id is null then
+    return new;
   end if;
 
   select p.* into v_plot
