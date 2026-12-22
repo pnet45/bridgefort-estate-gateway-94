@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, RefreshCw, Search, MapPinned, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
@@ -24,6 +24,7 @@ type Allocation = {
   order_id: string | null;
   property_id: string | null;
   plot_id: string | null;
+  estate_plot_id: string | null;
   plot_label: string | null;
   estate_name_snapshot: string;
   location_snapshot: string | null;
@@ -65,12 +66,15 @@ type ClientProperty = {
   balance: number | null;
 };
 
+type RegisteredPlot = { id: string; block_id: string; plot_number: string; plot_status: string; verification_status: string; block_code: string };
+
 type FormState = {
   user_id: string;
   estate_id: string;
   order_id: string;
   property_id: string;
   plot_id: string;
+  estate_plot_id: string;
   plot_label: string;
   allocation_status: AllocationStatus;
   allocation_date: string;
@@ -86,6 +90,7 @@ const emptyForm: FormState = {
   order_id: '',
   property_id: '',
   plot_id: '',
+  estate_plot_id: '',
   plot_label: '',
   allocation_status: 'pending',
   allocation_date: '',
@@ -122,6 +127,8 @@ const AdminClientAllocations: React.FC = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [estates, setEstates] = useState<Estate[]>([]);
   const [clientProperties, setClientProperties] = useState<ClientProperty[]>([]);
+  const [registeredPlots, setRegisteredPlots] = useState<RegisteredPlot[]>([]);
+  const [plotsLoading, setPlotsLoading] = useState(false);
   const [selectedPropertyKey, setSelectedPropertyKey] = useState('');
   const [orders, setOrders] = useState<Array<{ id: string; label: string }>>([]);
   const [loading, setLoading] = useState(true);
@@ -198,6 +205,7 @@ const AdminClientAllocations: React.FC = () => {
   const openNew = () => {
     setEditing(null);
     setForm(emptyForm);
+    setRegisteredPlots([]);
     setOrders([]);
     setClientProperties([]);
     setSelectedPropertyKey('');
@@ -212,6 +220,7 @@ const AdminClientAllocations: React.FC = () => {
       order_id: allocation.order_id || '',
       property_id: allocation.property_id || '',
       plot_id: allocation.plot_id || '',
+      estate_plot_id: allocation.estate_plot_id || '',
       plot_label: allocation.plot_label || '',
       allocation_status: allocation.allocation_status,
       allocation_date: toInputDateTime(allocation.allocation_date),
@@ -298,14 +307,65 @@ const AdminClientAllocations: React.FC = () => {
     })));
   };
 
+  const loadVerifiedPlots = useCallback(async (estateId: string, selectedPlotId = '') => {
+    if (!estateId) { setRegisteredPlots([]); return; }
+    setPlotsLoading(true);
+    try {
+      const db = supabase as any;
+      const { data: blocks, error: blockError } = await db.from('estate_blocks')
+        .select('id,block_code').eq('estate_id', estateId).eq('verification_status', 'verified');
+      if (blockError) throw blockError;
+      const blockIds = (blocks || []).map((b: any) => b.id);
+      if (!blockIds.length) { setRegisteredPlots([]); return; }
+      const { data: plots, error: plotError } = await db.from('estate_plots')
+        .select('id,block_id,plot_number,plot_status,verification_status')
+        .in('block_id', blockIds).eq('verification_status', 'verified').order('plot_number');
+      if (plotError) throw plotError;
+      const blockCodes = new Map((blocks || []).map((b: any) => [b.id, b.block_code]));
+      setRegisteredPlots((plots || [])
+        .filter((p: any) => p.plot_status === 'available' || p.id === selectedPlotId)
+        .map((p: any) => ({ ...p, block_code: String(blockCodes.get(p.block_id) || '') })));
+    } catch (error: any) {
+      console.error(error);
+      setRegisteredPlots([]);
+      toast({ title: 'Could not load verified plots', description: error?.message || 'Please check the register and try again.', variant: 'destructive' });
+    } finally { setPlotsLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    if (dialogOpen && form.estate_id) void loadVerifiedPlots(form.estate_id, form.estate_plot_id);
+  }, [dialogOpen, form.estate_id, form.estate_plot_id, loadVerifiedPlots]);
+
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm(prev => ({ ...prev, [key]: value }));
   };
 
+  const releasePlot = async () => {
+    if (!canManage || !editing?.estate_plot_id || editing.allocation_status !== 'cancelled' || form.allocation_status !== 'cancelled') return;
+    const reason = form.notes.trim();
+    if (reason.length < 5) {
+      toast({ title: 'Release reason required', description: 'Enter at least five characters in Notes to explain why this cancelled plot is safe to release.', variant: 'destructive' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const { error } = await (supabase as any).rpc('admin_release_estate_plot', {
+        _estate_plot_id: editing.estate_plot_id,
+        _reason: reason,
+      });
+      if (error) throw error;
+      toast({ title: 'Plot released', description: 'The plot is now marked Available in the verified register.' });
+      await load();
+      await loadVerifiedPlots(form.estate_id);
+    } catch (error: any) {
+      toast({ title: 'Could not release plot', description: error?.message || 'Check that the allocation is cancelled and no active allocation remains.', variant: 'destructive' });
+    } finally { setSaving(false); }
+  };
+
   const save = async () => {
     if (!canManage) return;
-    if (!form.user_id || !form.estate_id || !selectedPropertyKey || !form.plot_id.trim()) {
-      toast({ title: 'Complete the allocation details', description: 'Select the client, a purchased property, the estate for allocation, and enter the allocated plot details.', variant: 'destructive' });
+    if (!form.user_id || !form.estate_id || !selectedPropertyKey || (!form.estate_plot_id && !editing?.estate_plot_id && !editing)) {
+      toast({ title: 'Complete the allocation details', description: 'Select the client, purchased property, estate and a verified available plot from the register.', variant: 'destructive' });
       return;
     }
 
@@ -324,6 +384,7 @@ const AdminClientAllocations: React.FC = () => {
         order_id: clientProperty.order_id || form.order_id || null,
         property_id: clientProperty.item_property_id || null,
         plot_id: form.plot_id.trim(),
+        estate_plot_id: form.estate_plot_id || null,
         plot_label: form.plot_label.trim() || null,
         estate_name_snapshot: estate.name,
         location_snapshot: estate.location || null,
@@ -337,8 +398,8 @@ const AdminClientAllocations: React.FC = () => {
       };
 
       const result = editing
-        ? await supabase.from('client_allocations').update(payload).eq('id', editing.id)
-        : await supabase.from('client_allocations').insert({ ...payload, created_by: user?.id || null });
+        ? await (supabase as any).from('client_allocations').update(payload).eq('id', editing.id)
+        : await (supabase as any).from('client_allocations').insert({ ...payload, created_by: user?.id || null });
 
       if (result.error) throw result.error;
       toast({ title: editing ? 'Allocation updated' : 'Allocation created', description: 'The client engagement automation can now use this record.' });
@@ -422,7 +483,7 @@ const AdminClientAllocations: React.FC = () => {
             </div>
             <div>
               <label className="text-sm font-medium">Estate *</label>
-              <Select value={form.estate_id} onValueChange={v => setField('estate_id', v)}>
+              <Select value={form.estate_id} onValueChange={v => { setField('estate_id', v); setField('estate_plot_id', ''); setField('plot_id', ''); setField('plot_label', ''); }}>
                 <SelectTrigger className="mt-1"><SelectValue placeholder="Select estate" /></SelectTrigger>
                 <SelectContent className="max-h-72">{estates.map(e => <SelectItem key={e.id} value={e.id}>{e.name}{e.phase ? ` • Phase ${e.phase}` : ''}{e.scheme ? ` • Scheme ${e.scheme}` : ''}</SelectItem>)}</SelectContent>
               </Select>
@@ -461,9 +522,29 @@ const AdminClientAllocations: React.FC = () => {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Actual Allocated Plot Number *</label>
-              <Input className="mt-1" disabled={!form.user_id || !form.estate_id || !selectedPropertyKey} value={form.plot_id} onChange={e => setField('plot_id', e.target.value)} placeholder={selectedPropertyKey && form.estate_id ? 'Enter the actual allocated plot number (e.g. A12)' : 'Select client, purchased property and estate first'} />
-              <p className="text-xs text-muted-foreground mt-1">Enter the real plot number assigned by Bridgefort after allocation is verified. This is not generated at checkout and can be updated by authorised administrators.</p>
+              <label className="text-sm font-medium">Verified Estate Plot *</label>
+              {editing && !editing.estate_plot_id ? (
+                <>
+                  <Input className="mt-1" value={form.plot_id} readOnly />
+                  <p className="mt-1 text-xs text-muted-foreground">Legacy allocation retained as recorded. New allocations must select a verified plot from the register.</p>
+                </>
+              ) : (
+                <>
+                  <Select disabled={!form.user_id || !form.estate_id || !selectedPropertyKey || plotsLoading || Boolean(editing?.estate_plot_id)} value={form.estate_plot_id || 'none'} onValueChange={v => {
+                    const plot = registeredPlots.find(p => p.id === v);
+                    setField('estate_plot_id', v === 'none' ? '' : v);
+                    setField('plot_id', plot?.plot_number || '');
+                    setField('plot_label', plot ? `Block ${plot.block_code} • Plot ${plot.plot_number}` : '');
+                  }}>
+                    <SelectTrigger className="mt-1"><SelectValue placeholder={plotsLoading ? 'Loading verified plots…' : 'Select available verified plot'} /></SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      <SelectItem value="none">Select a registered plot</SelectItem>
+                      {registeredPlots.map(plot => <SelectItem key={plot.id} value={plot.id}>Block {plot.block_code} • Plot {plot.plot_number}{plot.plot_status !== 'available' ? ' • Current allocation' : ''}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 text-xs text-muted-foreground">{registeredPlots.length ? 'Only verified plots in verified blocks with available inventory are selectable. A saved allocation plot link cannot be changed.' : 'No verified available plots are registered for this estate. Add and verify the correct survey-backed block and plot first.'}</p>
+                </>
+              )}
             </div>
             <div><label className="text-sm font-medium">Plot label / description</label><Input className="mt-1" disabled={!form.user_id || !form.estate_id || !selectedPropertyKey} value={form.plot_label} onChange={e => setField('plot_label', e.target.value)} placeholder="e.g. 500sqm corner plot" /></div>
             <div><label className="text-sm font-medium">Property ID</label><Input className="mt-1" value={form.property_id} readOnly placeholder="Selected from client property" /></div>
@@ -480,7 +561,7 @@ const AdminClientAllocations: React.FC = () => {
             <div><label className="text-sm font-medium">Source / reference</label><Input className="mt-1" value={form.source_reference} onChange={e => setField('source_reference', e.target.value)} placeholder="Allocation letter, exercise, file no., etc." /></div>
             <div className="md:col-span-2"><label className="text-sm font-medium">Notes</label><Textarea className="mt-1 min-h-24" value={form.notes} onChange={e => setField('notes', e.target.value)} placeholder="Verified allocation/possession notes..." /></div>
           </div>
-          <div className="flex justify-end gap-2 pt-2 border-t"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{editing ? 'Save Changes' : 'Create Allocation'}</Button></div>
+          <div className="flex flex-wrap justify-between gap-2 pt-2 border-t"><div>{editing?.estate_plot_id && editing.allocation_status === 'cancelled' && form.allocation_status === 'cancelled' && <Button type="button" variant="outline" onClick={releasePlot} disabled={saving}>Release plot to Available</Button>}</div><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={save} disabled={saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{editing ? 'Save Changes' : 'Create Allocation'}</Button></div></div>
         </DialogContent>
       </Dialog>
     </div>
