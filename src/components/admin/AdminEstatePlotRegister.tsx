@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Plus, RefreshCw, ShieldCheck, MapPinned, Loader2 } from 'lucide-react';
+import { ChevronRight, Plus, RefreshCw, ShieldCheck, MapPinned, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { hasPermission } from '@/lib/rbac';
@@ -62,8 +62,6 @@ const AdminEstatePlotRegister: React.FC = () => {
 
   const visibleBlocks = useMemo(() => blocks.filter(b => (estateId === 'all' || b.estate_id === estateId) && (blockId === 'all' || b.id === blockId)), [blocks, estateId, blockId]);
   const visiblePlots = useMemo(() => plots.filter(p => visibleBlocks.some(b => b.id === p.block_id)), [plots, visibleBlocks]);
-  const selectedEstate = estates.find(e => e.id === estateId);
-  const selectedBlock = blocks.find(b => b.id === blockId);
 
   const saveBlock = async () => {
     if (!canManage || !blockForm.estate_id || !blockForm.block_code.trim()) return;
