@@ -196,6 +196,19 @@ update public.client_allocations
 set allocation_status='cancelled', updated_by='00000000-0000-0000-0000-000000000001'
 where id='40000000-0000-0000-0000-000000000001';
 
+-- Keep the audit link even after cancellation; it cannot be cleared or repointed.
+do $
+begin
+  begin
+    update public.client_allocations set estate_plot_id=null
+    where id='40000000-0000-0000-0000-000000000001';
+    raise exception 'Expected registered plot link removal to be rejected';
+  exception when raise_exception then
+    if sqlerrm not like 'A registered plot link cannot be removed%' then raise; end if;
+  end;
+end;
+$;
+
 do $$
 begin
   if (select plot_status from public.estate_plots where id='30000000-0000-0000-0000-000000000002') <> 'reserved' then
