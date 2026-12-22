@@ -99,6 +99,17 @@ const AdminEstatePlotRegister: React.FC = () => {
     finally { setSaving(false); }
   };
 
+  const updateBlock = async (block: Block, verification_status: Verification) => {
+    if (!canManage) return;
+    const verified = verification_status === 'verified';
+    const { error } = await (supabase as any).from('estate_blocks').update({
+      verification_status, verified_by: verified ? user?.id || null : null,
+      verified_at: verified ? new Date().toISOString() : null, updated_by: user?.id || null,
+    }).eq('id', block.id);
+    if (error) toast({ title: 'Could not update block verification', description: error.message, variant: 'destructive' });
+    else { toast({ title: 'Block verification updated' }); await load(); }
+  };
+
   const updatePlot = async (plot: Plot, changes: Partial<Plot>) => {
     if (!canManage) return;
     const verified = changes.verification_status === 'verified';
@@ -138,7 +149,7 @@ const AdminEstatePlotRegister: React.FC = () => {
             return <tr key={block.id} className="estate-register-row border-t align-top">
               <td className="px-3 py-2"><div className="font-semibold">{estate?.name || 'Unknown estate'}</div><div className="text-xs text-muted-foreground">Block {block.block_code}{block.block_name ? ` · ${block.block_name}` : ''}</div></td>
               <td className="px-3 py-2 tabular-nums">{rows.length}</td>
-              <td className="px-3 py-2"><Badge variant={block.verification_status === 'verified' ? 'default' : block.verification_status === 'rejected' ? 'destructive' : 'secondary'}>{verificationLabels[block.verification_status]}</Badge></td>
+              <td className="px-3 py-2">{canManage ? <Select value={block.verification_status} onValueChange={v => void updateBlock(block, v as Verification)}><SelectTrigger className="h-8 min-w-32"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(verificationLabels).map(([v,l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select> : <Badge variant={block.verification_status === 'verified' ? 'default' : block.verification_status === 'rejected' ? 'destructive' : 'secondary'}>{verificationLabels[block.verification_status]}</Badge>}</td>
               <td className="px-3 py-2"><div className="flex max-w-48 flex-wrap gap-1">{(Object.keys(plotStatusLabels) as PlotStatus[]).filter(s => rows.some(p => p.plot_status === s)).map(s => <Badge key={s} variant="outline">{rows.filter(p => p.plot_status === s).length} {plotStatusLabels[s]}</Badge>)}</div></td>
               <td className="px-3 py-2"><details className="estate-register-details"><summary className="flex cursor-pointer list-none items-center gap-1 rounded-md px-2 py-1 font-medium"><ChevronRight className="h-4 w-4 transition-transform" />Expand</summary>
                 <div className="min-w-[520px] pt-2"><div className="mb-2 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">Plot-level records · {rows.length}</span>{canManage && <Button size="sm" variant="outline" onClick={() => { setPlotForm(f => ({ ...f, estate_id: block.estate_id, block_id: block.id })); setPlotDialog(true); }}><Plus className="mr-1 h-3 w-3" />Add plot</Button>}</div>
