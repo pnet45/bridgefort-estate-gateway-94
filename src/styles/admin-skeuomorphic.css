@@ -1638,3 +1638,64 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
     min-height: 42px;
   }
 }
+
+
+/* Verified estate plot register: tactile controls and explicit theme contrast. */
+.estate-plot-register .estate-register-shell {
+  border-radius: 1rem;
+  box-shadow: 7px 8px 18px rgba(31,24,43,.10), inset 0 1px 0 rgba(255,255,255,.75);
+}
+.estate-plot-register .estate-register-metric {
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.85), 2px 3px 7px rgba(31,24,43,.08);
+}
+.estate-plot-register .estate-register-table-head {
+  background: hsl(var(--muted));
+  color: hsl(var(--foreground));
+  font-weight: 650;
+}
+.estate-plot-register .estate-register-row {
+  border-color: hsl(var(--border));
+}
+.estate-plot-register .estate-register-details > summary::-webkit-details-marker { display: none; }
+.estate-plot-register .estate-register-details[open] > summary svg { transform: rotate(90deg); }
+.estate-plot-register :is(button,summary,select,input,textarea):focus-visible {
+  outline: 2px solid #c79a35 !important;
+  outline-offset: 2px;
+}
+.estate-plot-register button:not(:disabled) {
+  box-shadow: 0 2px 0 rgba(30,20,42,.18), 0 4px 9px rgba(30,20,42,.08), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.estate-plot-register button:not(:disabled):active { transform: translateY(1px); }
+.admin-theme-light .estate-plot-register .estate-register-shell {
+  color: #292132;
+  background: #f8f6fb;
+  border-color: #d7cddd;
+  box-shadow: 7px 8px 18px rgba(31,24,43,.10), inset 0 1px 0 #fff;
+}
+.admin-theme-light .estate-plot-register .estate-register-metric,
+.admin-theme-light .estate-plot-register .estate-register-row {
+  color: #292132;
+  background: #fff;
+}
+.admin-theme-light .estate-plot-register .text-muted-foreground { color: #62596c !important; }
+.admin-theme-light .estate-plot-register .estate-register-table-head { background: #eee9f4; color: #292132; }
+.admin-theme-dark .estate-plot-register .estate-register-shell {
+  color: #f4eff8;
+  background: #211c2b;
+  border-color: #51465f;
+  box-shadow: 7px 8px 18px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.admin-theme-dark .estate-plot-register .estate-register-metric,
+.admin-theme-dark .estate-plot-register .estate-register-row {
+  color: #f4eff8;
+  background: #292432;
+}
+.admin-theme-dark .estate-plot-register .text-muted-foreground { color: #c0b6cd !important; }
+.admin-theme-dark .estate-plot-register .estate-register-table-head { background: #30283b; color: #f4eff8; }
+@media (max-width: 640px) {
+  .estate-plot-register .estate-register-shell { border-radius: .75rem; }
+  .estate-plot-register :is(button,[role="combobox"]) { min-height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .estate-plot-register * { transition-duration: .01ms !important; }
+}
