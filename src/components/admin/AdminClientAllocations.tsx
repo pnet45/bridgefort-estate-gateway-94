@@ -542,7 +542,7 @@ const AdminClientAllocations: React.FC = () => {
                       {registeredPlots.map(plot => <SelectItem key={plot.id} value={plot.id}>Block {plot.block_code} • Plot {plot.plot_number}{plot.plot_status !== 'available' ? ' • Current allocation' : ''}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  <p className="mt-1 text-xs text-muted-foreground">{registeredPlots.length ? 'Only verified plots in verified blocks with available inventory are selectable. A saved allocation's registered plot link cannot be changed.' : 'No verified available plots are registered for this estate. Add and verify the correct survey-backed block and plot first.'}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{registeredPlots.length ? 'Only verified plots in verified blocks with available inventory are selectable. A saved allocation plot link cannot be changed.' : 'No verified available plots are registered for this estate. Add and verify the correct survey-backed block and plot first.'}</p>
                 </>
               )}
             </div>
