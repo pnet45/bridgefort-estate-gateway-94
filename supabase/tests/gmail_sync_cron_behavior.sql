@@ -36,9 +36,10 @@ begin
 
   if exists (
     select 1 from net.test_http_requests
-    where request_headers->>'Authorization' <> 'Bearer test-service-role-key'
+    where request_headers->>'x-bridgefort-cron-token' <> 'test-cron-token'
+       or request_headers ? 'Authorization'
   ) then
-    raise exception 'Scheduled Gmail request did not use the Vault service key';
+    raise exception 'Scheduled Gmail request did not use the hashed Bridgefort cron credential header';
   end if;
 
   select username into scheduled_owner from cron.job
