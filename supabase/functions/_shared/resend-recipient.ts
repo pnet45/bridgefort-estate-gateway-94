@@ -26,7 +26,7 @@ export function collectResendAddresses(...values: unknown[]): string[] {
   return [...addresses];
 }
 
-/** Return only a recipient that is explicitly assigned to an active mailbox. The transport provider is checked by the caller's active-assignment query. */
+/** Match only exact recipients from the caller's active mailbox assignments, regardless of which provider transported the inbound message. */
 export function matchAssignedResendMailbox(recipients: string[], assignedMailboxes: string[]): string | null {
   const assigned = new Set(assignedMailboxes.map((address) => normalizeResendAddress(address)).filter(Boolean));
   return recipients.map(normalizeResendAddress).find((address) => address && assigned.has(address)) || null;
