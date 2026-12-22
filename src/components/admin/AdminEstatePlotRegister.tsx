@@ -37,8 +37,8 @@ const parseBlockCodes = (input: string): { codes: string[]; error: string | null
   for (const rawToken of tokens) {
     const token = rawToken.trim();
     if (!token) return { codes: [], error: 'Remove empty entries between commas.' };
-    const letterRange = token.match(/^([A-Za-z])\\s*-\\s*([A-Za-z])$/);
-    const numberRange = token.match(/^(\\d+)\\s*-\\s*(\\d+)$/);
+    const letterRange = token.match(/^([A-Za-z])\s*-\s*([A-Za-z])$/);
+    const numberRange = token.match(/^(\\d+)\s*-\s*(\\d+)$/);
     if (letterRange) {
       const start = letterRange[1].toUpperCase().charCodeAt(0);
       const end = letterRange[2].toUpperCase().charCodeAt(0);
@@ -259,7 +259,7 @@ const AdminEstatePlotRegister: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button>
-          {canManage && <><Button size="sm" variant="outline" onClick={() => setBlockDialog(true)}><Plus className="mr-1 h-4 w-4" />Add block</Button><Button size="sm" onClick={() => { const selectedBlock = blocks.find(b => b.id === blockId); setPlotForm(f => ({ ...f, estate_id: selectedBlock?.estate_id || (estateId === 'all' ? '' : estateId), block_id: selectedBlock?.id || '' })); setPlotDialog(true); }}><Plus className="mr-1 h-4 w-4" />Add plot</Button></>}
+          {canManage && <><Button size="sm" variant="outline" onClick={() => setBlockDialog(true)}><Plus className="mr-1 h-4 w-4" />Bulk add blocks</Button><Button size="sm" onClick={() => { const selectedBlock = blocks.find(b => b.id === blockId); setPlotForm(f => ({ ...f, estate_id: selectedBlock?.estate_id || (estateId === 'all' ? '' : estateId), block_id: selectedBlock?.id || '' })); setPlotDialog(true); }}><Plus className="mr-1 h-4 w-4" />Add plot</Button></>}
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
