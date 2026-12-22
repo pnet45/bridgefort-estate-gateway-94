@@ -113,6 +113,10 @@ const AdminEstatePlotRegister: React.FC = () => {
   const updatePlot = async (plot: Plot, changes: Partial<Plot>) => {
     if (!canManage) return;
     const verified = changes.verification_status === 'verified';
+    if (verified && !blocks.some(b => b.id === plot.block_id && b.verification_status === 'verified')) {
+      toast({ title: 'Verify the parent block first', description: 'A plot can only be verified after its estate block has been verified.', variant: 'destructive' });
+      return;
+    }
     const { error } = await (supabase as any).from('estate_plots').update({
       ...changes, updated_by: user?.id || null,
       ...(changes.verification_status ? { verified_by: verified ? user?.id || null : null, verified_at: verified ? new Date().toISOString() : null } : {}),
@@ -140,7 +144,7 @@ const AdminEstatePlotRegister: React.FC = () => {
           <Select value={blockId} onValueChange={setBlockId}><SelectTrigger aria-label="Filter by block"><SelectValue placeholder="All blocks" /></SelectTrigger><SelectContent><SelectItem value="all">All blocks</SelectItem>{blocks.filter(b => estateId === 'all' || b.estate_id === estateId).map(b => <SelectItem key={b.id} value={b.id}>{b.block_code}{b.block_name ? ` — ${b.block_name}` : ''}</SelectItem>)}</SelectContent></Select>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[['Blocks', visibleBlocks.length], ['Registered plots', visiblePlots.length], ['Verified plots', visiblePlots.filter(p => p.verification_status === 'verified').length], ['Available', visiblePlots.filter(p => p.plot_status === 'available' && p.verification_status === 'verified').length]].map(([label, value]) => <div key={String(label)} className="estate-register-metric rounded-lg border px-3 py-2"><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-semibold tabular-nums">{value}</p></div>)}
+          {[['Blocks', visibleBlocks.length], ['Registered plots', visiblePlots.length], ['Verified plots', visiblePlots.filter(p => p.verification_status === 'verified').length], ['Available', visiblePlots.filter(p => p.plot_status === 'available' && p.verification_status === 'verified' && visibleBlocks.some(b => b.id === p.block_id && b.verification_status === 'verified')).length]].map(([label, value]) => <div key={String(label)} className="estate-register-metric rounded-lg border px-3 py-2"><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-semibold tabular-nums">{value}</p></div>)}
         </div>
         {loading ? <div className="py-8 text-center text-sm text-muted-foreground"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" />Loading register…</div> : visibleBlocks.length === 0 ? <div className="rounded-lg border border-dashed p-6 text-center"><ShieldCheck className="mx-auto mb-2 h-6 w-6 text-muted-foreground" /><p className="font-medium">No block records for this selection</p><p className="mt-1 text-sm text-muted-foreground">Add a block only after checking the estate survey/layout records.</p></div> : <div className="overflow-x-auto rounded-lg border"><table className="w-full min-w-[620px] text-sm"><thead><tr className="estate-register-table-head text-left"><th className="px-3 py-2">Estate / Block</th><th className="px-3 py-2">Registered plots</th><th className="px-3 py-2">Verification</th><th className="px-3 py-2">Plot status summary</th><th className="px-3 py-2">Details</th></tr></thead><tbody>
           {visibleBlocks.map(block => {
