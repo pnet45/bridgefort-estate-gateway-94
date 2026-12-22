@@ -6,6 +6,31 @@
 -- This private SECURITY DEFINER wrapper sends one authenticated sync request for
 -- each active Gmail mailbox + Google identity pair. It never returns the secret.
 
+-- The Vault value named gmail_sync_service_role_key is a dedicated cron
+-- token, not a Supabase JWT. Verify it server-side without exposing it through
+-- PostgREST. Only the service-role Edge Function client may call this RPC.
+create or replace function public.is_valid_gmail_sync_cron_token(p_token text)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from vault.decrypted_secrets ds
+    where ds.name = 'gmail_sync_service_role_key'
+      and ds.decrypted_secret = p_token
+  );
+$function$;
+
+revoke all on function public.is_valid_gmail_sync_cron_token(text)
+  from public, anon, authenticated;
+grant execute on function public.is_valid_gmail_sync_cron_token(text)
+  to service_role;
+
+comment on function public.is_valid_gmail_sync_cron_token(text) is
+  'Internal verifier for the Gmail sync cron token stored in Supabase Vault; returns only a boolean.';
+
 create schema if not exists bridgefort_private authorization postgres;
 revoke all on schema bridgefort_private from public, anon, authenticated, service_role;
 
@@ -17,17 +42,22 @@ set search_path = ''
 as $function$
 declare
   v_service_key text;
+  v_gateway_key text;
   v_mailbox record;
   v_queued integer := 0;
 begin
-  select ds.decrypted_secret
-    into v_service_key
+  select
+    max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_service_role_key'),
+    max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_gateway_api_key')
+    into v_service_key, v_gateway_key
     from vault.decrypted_secrets ds
-   where ds.name = 'gmail_sync_service_role_key'
-   limit 1;
+   where ds.name in ('gmail_sync_service_role_key', 'gmail_sync_gateway_api_key');
 
   if coalesce(v_service_key, '') = '' then
     raise exception 'gmail_sync_service_role_key is missing from Supabase Vault';
+  end if;
+  if coalesce(v_gateway_key, '') = '' then
+    raise exception 'gmail_sync_gateway_api_key is missing from Supabase Vault';
   end if;
 
   for v_mailbox in
@@ -54,7 +84,7 @@ begin
       url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-sync-to-db',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'apikey', v_service_key,
+        'apikey', v_gateway_key,
         'x-bridgefort-cron-key', v_service_key
       ),
       body := jsonb_build_object(
