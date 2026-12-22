@@ -81,9 +81,9 @@ serve(async (req) => {
       await supabase.from("email_delivery_webhook_events").upsert({
         provider: "resend",
         provider_event_id: `recovery:${emailId}`,
-        event_type: "email.received.recovery",
+        event_type: "email.received",
         provider_message_id: emailId,
-        payload: { email_id: emailId, recipients, sender: senderEmail, subject },
+        payload: { recovery: true, email_id: emailId, recipients, sender: senderEmail, subject },
         received_at: createdAt,
         processed_at: now,
         processing_error: "No active mailbox assignment matched the inbound recipient",
@@ -174,7 +174,7 @@ serve(async (req) => {
     const { error: auditError } = await supabase.from("email_delivery_webhook_events").upsert({
       provider: "resend",
       provider_event_id: `recovery:${emailId}`,
-      event_type: "email.received.recovery",
+      event_type: "email.received",
       provider_message_id: emailId,
       payload: {
         email_id: emailId,
