@@ -85,6 +85,7 @@ begin
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'apikey', v_gateway_key,
+        'Authorization', 'Bearer ' || v_gateway_key,
         'x-bridgefort-cron-key', v_cron_token
       ),
       body := jsonb_build_object(
