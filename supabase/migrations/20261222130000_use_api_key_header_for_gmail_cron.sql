@@ -1,5 +1,5 @@
--- Run the scheduled Gmail importer as postgres so it can read the single Vault
--- credential it needs. The previous job was created by supabase_read_only_user,
+-- Run the scheduled Gmail importer as postgres so it can read the Vault
+-- credentials it needs. The previous job was created by supabase_read_only_user,
 -- which cannot decrypt vault.decrypted_secrets, and it also called the importer
 -- without a mailbox identity.
 --
@@ -41,7 +41,7 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_service_key text;
+  v_cron_token text;
   v_gateway_key text;
   v_mailbox record;
   v_queued integer := 0;
@@ -49,11 +49,11 @@ begin
   select
     max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_service_role_key'),
     max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_gateway_api_key')
-    into v_service_key, v_gateway_key
+    into v_cron_token, v_gateway_key
     from vault.decrypted_secrets ds
    where ds.name in ('gmail_sync_service_role_key', 'gmail_sync_gateway_api_key');
 
-  if coalesce(v_service_key, '') = '' then
+  if coalesce(v_cron_token, '') = '' then
     raise exception 'gmail_sync_service_role_key is missing from Supabase Vault';
   end if;
   if coalesce(v_gateway_key, '') = '' then
@@ -85,7 +85,7 @@ begin
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
         'apikey', v_gateway_key,
-        'x-bridgefort-cron-key', v_service_key
+        'x-bridgefort-cron-key', v_cron_token
       ),
       body := jsonb_build_object(
         'maxPerLabel', 25,
