@@ -162,7 +162,7 @@ end;
 $$;
 
 -- A second active allocation cannot claim a plot already reserved by a client.
-do $
+do $$
 begin
   begin
     insert into public.client_allocations(user_id,estate_id,estate_plot_id,plot_id,estate_name_snapshot,allocation_status)
@@ -174,10 +174,10 @@ begin
     if sqlerrm not like 'The selected plot is not available%' then raise; end if;
   end;
 end;
-$;
+$$;
 
 -- The release routine must refuse to release an active client allocation.
-do $
+do $$
 begin
   begin
     perform public.admin_release_estate_plot(
@@ -189,7 +189,7 @@ begin
     if sqlerrm not like 'The plot cannot be released while an active%' then raise; end if;
   end;
 end;
-$;
+$$;
 
 -- Cancellation does not release inventory automatically.
 update public.client_allocations
@@ -197,7 +197,7 @@ set allocation_status='cancelled', updated_by='00000000-0000-0000-0000-000000000
 where id='40000000-0000-0000-0000-000000000001';
 
 -- Keep the audit link even after cancellation; it cannot be cleared or repointed.
-do $
+do $$
 begin
   begin
     update public.client_allocations set estate_plot_id=null
@@ -207,7 +207,7 @@ begin
     if sqlerrm not like 'A registered plot link cannot be removed%' then raise; end if;
   end;
 end;
-$;
+$$;
 
 do $$
 begin
