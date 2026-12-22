@@ -16,7 +16,11 @@ begin
 
   select count(*) into n from public.admin_emails
   where id='20000000-0000-0000-0000-000000000002';
-  if n <> 1 then raise exception 'FAIL: assigned recipient mailbox owner could not read own inbox'; end if;
+  if n <> 1 then raise exception 'FAIL: assigned sender mailbox owner could not read own inbox'; end if;
+
+  select count(*) into n from public.admin_emails
+  where id='20000000-0000-0000-0000-000000000003';
+  if n <> 0 then raise exception 'FAIL: Resend sender gained access to Gmail-assigned DPO inbox'; end if;
 
   update public.admin_emails set subject='unauthorized update'
   where id='20000000-0000-0000-0000-000000000001';
@@ -45,7 +49,27 @@ begin
   select count(*) into n from public.admin_emails
   where id='20000000-0000-0000-0000-000000000001';
   if n <> 1 then raise exception 'FAIL: assigned recipient mailbox owner could not read own Resend inbox'; end if;
-end $$;
+end $;
+
+-- A user assigned to the Gmail mailbox can read mail delivered by Resend to
+-- that exact address, but cannot read other Resend inboxes.
+select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000011', true);
+do $
+declare n integer;
+begin
+  select count(*) into n from public.admin_emails
+  where id='20000000-0000-0000-0000-000000000003';
+  if n <> 1 then raise exception 'FAIL: Gmail-assigned DPO mailbox owner could not read its Resend-delivered inbox'; end if;
+
+  select count(*) into n from public.admin_emails
+  where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002');
+  if n <> 0 then raise exception 'FAIL: Gmail-assigned DPO mailbox owner read another Resend inbox'; end if;
+
+  update public.admin_emails set subject='DPO Gmail mailbox can manage Resend inbound'
+  where id='20000000-0000-0000-0000-000000000003';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL: Gmail-assigned DPO mailbox owner could not update its Resend-delivered inbox'; end if;
+end $;
 
 -- Global administrators retain the explicit break-glass path.
 select set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
@@ -53,7 +77,7 @@ do $$
 declare n integer;
 begin
   select count(*) into n from public.admin_emails;
-  if n <> 2 then raise exception 'FAIL: global administrator lost Resend inbox access'; end if;
+  if n <> 3 then raise exception 'FAIL: global administrator lost Resend inbox access'; end if;
 end $$;
 
 rollback;
