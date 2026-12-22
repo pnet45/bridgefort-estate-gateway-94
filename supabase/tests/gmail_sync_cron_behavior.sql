@@ -37,10 +37,10 @@ begin
   if exists (
     select 1 from net.test_http_requests
     where request_headers->>'apikey' <> 'test-publishable-key'
+       or request_headers->>'Authorization' <> 'Bearer test-publishable-key'
        or request_headers->>'x-bridgefort-cron-key' <> 'test-cron-token'
-       or request_headers ? 'Authorization'
   ) then
-    raise exception 'Scheduled Gmail request must use the Vault API key and private cron header, not Authorization';
+    raise exception 'Scheduled Gmail request must use the publishable gateway JWT and private cron header';
   end if;
 
   select username into scheduled_owner from cron.job
