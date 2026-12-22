@@ -83,6 +83,30 @@ create trigger estate_block_estate_immutable
 before update of estate_id on public.estate_blocks
 for each row execute function public.prevent_estate_block_reparenting();
 
+-- A verified block cannot be downgraded while it contains verified plots.
+create or replace function public.protect_verified_estate_block()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if old.verification_status = 'verified'
+     and new.verification_status <> 'verified'
+     and exists (
+       select 1 from public.estate_plots p
+       where p.block_id = old.id and p.verification_status = 'verified'
+     ) then
+    raise exception 'A block with verified plots cannot lose verified status until its plots are reviewed';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists estate_block_verified_protection on public.estate_blocks;
+create trigger estate_block_verified_protection
+before update of verification_status on public.estate_blocks
+for each row execute function public.protect_verified_estate_block();
+
 -- Prevent a plot from being attached to a block belonging to another estate.
 create or replace function public.validate_estate_plot_block()
 returns trigger
@@ -112,7 +136,7 @@ $$;
 
 drop trigger if exists estate_plot_block_consistency on public.estate_plots;
 create trigger estate_plot_block_consistency
-before insert or update of estate_id, block_id on public.estate_plots
+before insert or update on public.estate_plots
 for each row execute function public.validate_estate_plot_block();
 
 -- Keep a durable history of plot state changes. Cancellation of a client
