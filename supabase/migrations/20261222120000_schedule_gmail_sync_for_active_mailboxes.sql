@@ -81,6 +81,10 @@ comment on function bridgefort_private.schedule_active_gmail_mailbox_syncs() is
 -- owner (postgres), which can safely read the Vault decrypted-secrets view.
 do $schedule$
 begin
+  if current_user <> 'postgres' then
+    raise exception 'Gmail sync cron migration must run as postgres; current role is %', current_user;
+  end if;
+
   if not exists (
     select 1 from cron.job
     where jobname = 'bridgefort-gmail-sync-active-mailboxes-v2'
