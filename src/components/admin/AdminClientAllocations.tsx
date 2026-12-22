@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, RefreshCw, Search, MapPinned, UserRound, CalendarDays, Loader2 } from 'lucide-react';
+import { Plus, Pencil, RefreshCw, Search, MapPinned, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { hasPermission as hasRbacPermission } from '@/lib/rbac';
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
+import AdminEstatePlotRegister from '@/components/admin/AdminEstatePlotRegister';
 
 type AllocationStatus = 'pending' | 'allocated' | 'possession_ready' | 'possessed' | 'cancelled';
 
@@ -357,6 +358,7 @@ const AdminClientAllocations: React.FC = () => {
 
   return (
     <div className="space-y-5">
+      <AdminEstatePlotRegister />
       <Card className="border-slate-200 shadow-sm">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -369,33 +371,8 @@ const AdminClientAllocations: React.FC = () => {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <section aria-label="Estate inventory reconciliation" className="space-y-3 rounded-xl border bg-muted/30 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold">Estate Inventory Reconciliation</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Read-only checks against current estate plot totals. This screen does not change inventory records.</p>
-              </div>
-              <Badge variant={flaggedInventory.length ? "destructive" : "secondary"}>
-                {flaggedInventory.length} estate {flaggedInventory.length === 1 ? "needs" : "records need"} review
-              </Badge>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Estates</p><p className="text-xl font-semibold tabular-nums">{inventoryReview.length}</p></div>
-              <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Total plots</p><p className="text-xl font-semibold tabular-nums">{inventoryReview.reduce((sum, estate) => sum + estate.total, 0).toLocaleString('en-NG')}</p></div>
-              <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Recorded sold</p><p className="text-xl font-semibold tabular-nums">{inventoryReview.reduce((sum, estate) => sum + estate.sold, 0).toLocaleString('en-NG')}</p></div>
-              <div className="rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Calculated balance</p><p className="text-xl font-semibold tabular-nums">{inventoryReview.reduce((sum, estate) => sum + estate.available, 0).toLocaleString('en-NG')}</p></div>
-            </div>
-            {flaggedInventory.length > 0 ? (
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Records requiring manual verification</p>
-                {flaggedInventory.map(estate => (
-                  <div key={estate.id} className="flex flex-col gap-1 rounded-lg border border-destructive/30 bg-background p-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0"><p className="font-medium">{estate.name}</p><p className="text-xs text-muted-foreground">Recorded: {estate.sold} sold of {estate.total} plots</p></div>
-                    <div className="flex flex-wrap gap-1">{estate.issues.map(issue => <Badge key={issue} variant="outline" className="border-destructive/40 text-destructive">{issue}</Badge>)}</div>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="text-sm text-muted-foreground">No basic total/sold/sold-out inconsistencies detected.</p>}
+          <section aria-label="Estate inventory guidance" className="rounded-lg border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+            Estate totals and purchase quantities are reference figures only. Plot-level availability is managed separately in the verified Estate Block & Plot Register above, using confirmed estate, block and plot-number records.
           </section>
           <div className="grid grid-cols-1 md:grid-cols-[1fr_180px] gap-3">
             <div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" /><Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search client, estate or plot..." className="pl-9" /></div>

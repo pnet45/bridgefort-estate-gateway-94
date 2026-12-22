@@ -1,0 +1,50 @@
+name: Estate plot register isolated PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261222090000_verified_estate_block_plot_register.sql'
+      - 'supabase/tests/estate_plot_register_fixture.sql'
+      - 'supabase/tests/estate_plot_register_assertions.sql'
+      - '.github/workflows/estate-plot-register-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  estate-plot-register-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_estate_plot_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_estate_plot_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: bridgefort_estate_plot_test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build disposable Supabase schema fixture
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/estate_plot_register_fixture.sql
+      - name: Apply estate plot register migration
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261222090000_verified_estate_block_plot_register.sql
+      - name: Verify estate, block, plot and status-history safeguards
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/estate_plot_register_assertions.sql
