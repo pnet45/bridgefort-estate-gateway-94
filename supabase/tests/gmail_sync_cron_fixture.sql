@@ -2,7 +2,8 @@
 -- Runs only in the isolated PostgreSQL CI service.
 \set ON_ERROR_STOP on
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create schema if not exists vault;
 create table vault.test_secrets (
   name text primary key,
@@ -21,7 +22,7 @@ create table if not exists public.automation_secrets (
   is_active boolean not null default true
 );
 insert into public.automation_secrets(secret_name, secret_hash, is_active)
-values ('inactive_account_reminders', encode(digest('test-cron-token', 'sha256'), 'hex'), true)
+values ('inactive_account_reminders', encode(extensions.digest('test-cron-token', 'sha256'), 'hex'), true)
 on conflict (secret_name) do update
 set secret_hash = excluded.secret_hash, is_active = true;
 
