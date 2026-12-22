@@ -118,8 +118,16 @@ serve(async (req) => {
           const fileResponse = await fetch(item.download_url);
           if (!fileResponse.ok) continue;
           const bytes = new Uint8Array(await fileResponse.arrayBuffer());
-          const filename = String(item.filename || "attachment");
-          const storagePath = `${emailId}/${item.id || crypto.randomUUID()}-${filename}`;
+          const filename = String(item.filename || "attachment")
+            .replace(/[\\/]+/g, "_")
+            .replace(/[^a-zA-Z0-9._ -]/g, "_")
+            .slice(0, 180) || "attachment";
+          const attachmentId = String(item.id || crypto.randomUUID()).replace(/[^a-zA-Z0-9_-]/g, "_");
+          const storagePath = `${emailId}/${attachmentId}-${filename}`;
+          if (bytes.byteLength > 10 * 1024 * 1024) {
+            console.warn("Skipping recovered attachment above 10 MB", filename);
+            continue;
+          }
           const { error: uploadError } = await supabase.storage
             .from("email-attachments")
             .upload(storagePath, bytes, {
