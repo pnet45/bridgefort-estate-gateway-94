@@ -65,12 +65,12 @@ create table cron.job (
 create or replace function cron.unschedule(job_id bigint)
 returns boolean
 language plpgsql
-as $
+as $unschedule$
 begin
   delete from cron.job where jobid = job_id;
   return found;
 end;
-$;
+$unschedule$;
 create or replace function cron.schedule(job_name text, schedule text, command text)
 returns bigint
 language plpgsql
