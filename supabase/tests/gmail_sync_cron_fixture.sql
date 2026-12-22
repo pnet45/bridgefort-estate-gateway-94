@@ -2,6 +2,7 @@
 -- Runs only in the isolated PostgreSQL CI service.
 \set ON_ERROR_STOP on
 
+create extension if not exists pgcrypto;
 create schema if not exists vault;
 create table vault.test_secrets (
   name text primary key,
@@ -10,7 +11,19 @@ create table vault.test_secrets (
 create or replace view vault.decrypted_secrets as
 select name, decrypted_secret from vault.test_secrets;
 insert into vault.test_secrets(name, decrypted_secret)
-values ('gmail_sync_service_role_key', 'test-service-role-key');
+values
+  ('gmail_sync_service_role_key', 'test-service-role-key'),
+  ('inactive_account_reminders_cron_token', 'test-cron-token');
+
+create table if not exists public.automation_secrets (
+  secret_name text primary key,
+  secret_hash text not null,
+  is_active boolean not null default true
+);
+insert into public.automation_secrets(secret_name, secret_hash, is_active)
+values ('inactive_account_reminders', encode(digest('test-cron-token', 'sha256'), 'hex'), true)
+on conflict (secret_name) do update
+set secret_hash = excluded.secret_hash, is_active = true;
 
 create schema if not exists net;
 create table net.test_http_requests (
@@ -48,6 +61,15 @@ create table cron.job (
   active boolean not null default true,
   username text not null
 );
+create or replace function cron.unschedule(job_id bigint)
+returns boolean
+language plpgsql
+as $
+begin
+  delete from cron.job where jobid = job_id;
+  return found;
+end;
+$;
 create or replace function cron.schedule(job_name text, schedule text, command text)
 returns bigint
 language plpgsql
