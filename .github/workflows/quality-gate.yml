@@ -69,6 +69,7 @@ jobs:
         run: |
           deno check supabase/functions/resend-inbound-webhook/index.ts
           deno check supabase/functions/resend-email-webhook/index.ts
+          deno check supabase/functions/resend-recover-inbound/index.ts
 
       - name: Test RLS-scoped user email visibility
         run: deno test supabase/functions/_shared/user-email-visibility_test.ts
