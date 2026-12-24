@@ -62,6 +62,7 @@ create table public.admin_mailboxes(
 );
 insert into public.admin_mailboxes(user_id,mailbox_email,mailbox_provider,provider_account_id,status) values
  ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
+ ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000002','sales@bridgeforthomes.com','gmail','sales.project@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000001','shared@bridgeforthomes.com','gmail','owner.shared@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000003','shared@bridgeforthomes.com','gmail','other.shared@gmail.com','active'),
@@ -73,7 +74,8 @@ create table public.gmail_oauth_tokens(
  mailbox_id uuid references public.admin_mailboxes(id) on delete cascade,
  google_account_email text,
  is_active boolean not null default true,
- connected_by uuid
+ connected_by uuid,
+ updated_at timestamptz not null default now()
 );
 insert into public.gmail_oauth_tokens(email,mailbox_id,google_account_email,is_active,connected_by)
 select mailbox_email,id,provider_account_id,true,user_id
