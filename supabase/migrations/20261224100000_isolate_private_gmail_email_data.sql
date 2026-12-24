@@ -27,6 +27,8 @@ alter table public.admin_emails
     end
   ) stored;
 
+alter table public.admin_emails
+  drop constraint if exists admin_emails_source_external_ref_key;
 drop index if exists public.admin_emails_source_external_ref_key;
 create unique index if not exists admin_emails_source_external_ref_scope_key
   on public.admin_emails (source, external_ref, gmail_scope);
