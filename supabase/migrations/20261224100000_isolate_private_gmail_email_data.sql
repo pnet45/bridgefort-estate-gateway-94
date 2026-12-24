@@ -148,7 +148,7 @@ create table if not exists public.admin_email_shares (
 );
 
 alter table public.admin_email_shares enable row level security;
-revoke all on public.admin_email_shares from anon;
+revoke all on public.admin_email_shares from public, anon;
 revoke insert, update, delete on public.admin_email_shares from authenticated;
 grant select on public.admin_email_shares to authenticated;
 grant all on public.admin_email_shares to service_role;
@@ -409,7 +409,8 @@ drop policy if exists super_admin_all_select on public.gmail_oauth_tokens;
 drop policy if exists super_admin_all_insert on public.gmail_oauth_tokens;
 drop policy if exists super_admin_all_update on public.gmail_oauth_tokens;
 drop policy if exists super_admin_all_delete on public.gmail_oauth_tokens;
-revoke all on public.gmail_oauth_tokens from anon, authenticated;
+revoke all on public.gmail_oauth_tokens from public, anon, authenticated;
+grant all on public.gmail_oauth_tokens to service_role;
 
 -- The owner can discover only administrator share targets while owning the
 -- specific Gmail message. The function never exposes this directory globally.
