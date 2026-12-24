@@ -52,12 +52,12 @@ where m.user_id='10000000-0000-0000-0000-000000000001'
 limit 1
 on conflict do nothing;
 
-do $
+do $$
 begin
   if (select count(*) from public.admin_emails where source='gmail' and external_ref='legacy-owner-message') <> 2 then
     raise exception 'Gmail message uniqueness must be scoped by owner, company mailbox and Google identity';
   end if;
-end $;
+end $$;
 
 -- The owner can read their own Gmail content and its delivery metadata.
 set role authenticated;
