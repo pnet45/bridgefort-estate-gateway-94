@@ -105,6 +105,16 @@ Deno.serve(async (req) => {
       if (!mirroredEmail || !mirroredEmail.gmail_mailbox_id || !mirroredEmail.gmail_google_account_email) {
         throw Object.assign(new Error("This Gmail message has no verified private account mapping. Re-sync the message before downloading attachments."), { status: 403 });
       }
+      const { data: ownerAssignment, error: ownerAssignmentError } = await svc.from("admin_mailboxes")
+        .select("id,user_id")
+        .eq("id", mirroredEmail.gmail_mailbox_id)
+        .eq("mailbox_email", mailboxEmail)
+        .eq("mailbox_provider", "gmail")
+        .eq("status", "active")
+        .maybeSingle();
+      if (ownerAssignmentError || !ownerAssignment || ownerAssignment.user_id !== mirroredEmail.gmail_owner_user_id) {
+        throw Object.assign(new Error("The private Gmail mailbox assignment is no longer active or does not match this message owner"), { status: 403 });
+      }
       let mayRead = mirroredEmail.gmail_owner_user_id === ud.user.id;
       if (!mayRead) {
         const { data: share, error: shareError } = await svc.from("admin_email_shares")
