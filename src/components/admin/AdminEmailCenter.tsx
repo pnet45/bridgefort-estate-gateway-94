@@ -394,9 +394,41 @@ export default function AdminEmailCenter() {
       if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed');
       return result;
     }
-    return handleComposeSend(email.from_email, email.from_name, subj, body, email.cc_email, email.bcc_email, provider, undefined, mailbox || undefined);
+    return handleComposeSend(
+      email.from_email,
+      email.from_name,
+      subj,
+      body,
+      email.cc_email,
+      email.bcc_email,
+      provider,
+      email.source === 'gmail' ? email.gmail_google_account_email || undefined : undefined,
+      mailbox || undefined
+    );
   };
-  const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
+  const handleForward = async (email: UnifiedEmail, to: string, subj: string, body: string) => {
+    const requestedMailbox = email.account_email || activeMailbox;
+    const mailbox = requestedMailbox && availableMailboxes.some(item => item.mailbox_email.toLowerCase() === requestedMailbox.toLowerCase())
+      ? requestedMailbox
+      : activeMailbox;
+    const assignedProvider = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(mailbox || '').toLowerCase())?.mailbox_provider;
+    const provider: EmailAccount = assignedProvider === 'gmail'
+      ? 'gmail'
+      : assignedProvider === 'resend'
+        ? 'resend'
+        : email.source === 'gmail' ? 'gmail' : activeAccount;
+    return handleComposeSend(
+      to,
+      '',
+      subj,
+      body,
+      undefined,
+      undefined,
+      provider,
+      email.source === 'gmail' ? email.gmail_google_account_email || undefined : undefined,
+      mailbox || undefined
+    );
+  };
   const handleOpenDraft = (email: UnifiedEmail) => { setActiveDraftId(email.id); setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
   const isToolView = ['contacts','templates','bulk','automations','monitoring','accountability'].includes(activeFolder);
