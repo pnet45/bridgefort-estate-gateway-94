@@ -150,7 +150,10 @@ grant select, insert, delete on public.admin_email_shares to authenticated, serv
 drop policy if exists admin_email_shares_select_owner_or_recipient on public.admin_email_shares;
 create policy admin_email_shares_select_owner_or_recipient
 on public.admin_email_shares for select to authenticated
-using (owner_user_id = auth.uid() or shared_with_user_id = auth.uid());
+using (
+  owner_user_id = auth.uid()
+  or (shared_with_user_id = auth.uid() and public.has_role(auth.uid(), 'admin'))
+);
 
 drop policy if exists admin_email_shares_insert_owner_only on public.admin_email_shares;
 create policy admin_email_shares_insert_owner_only
