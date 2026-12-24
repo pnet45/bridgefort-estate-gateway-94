@@ -666,7 +666,8 @@ language plpgsql
 set search_path = public
 as $function$
 begin
-  if lower(new.mailbox_provider) = 'gmail' then
+  if lower(new.mailbox_provider) = 'gmail'
+     or (tg_op = 'UPDATE' and lower(old.mailbox_provider) = 'gmail') then
     new.provider_account_id := null;
   end if;
   return new;
