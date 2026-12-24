@@ -259,7 +259,7 @@ serve(async (req) => {
         };
         const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
           .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
-          .eq("gmail_mailbox_id", googleMailboxId)
+          .eq("source_reference", mailboxEmail)
           .eq("gmail_google_account_email", googleAccountEmail)
           .eq("gmail_owner_user_id", gmailOwnerUserId)
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -267,12 +267,18 @@ serve(async (req) => {
           errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
         } else if (existingDelivery) {
           const { error: deliveryUpdateError } = await svc.from("email_delivery_events")
-            .update({ metadata: { ...(existingDelivery.metadata || {}), ...messageMetadata }, updated_at: new Date().toISOString() })
+            .update({
+              metadata: { ...(existingDelivery.metadata || {}), ...messageMetadata },
+              gmail_mailbox_id: googleMailboxId,
+              gmail_owner_user_id: gmailOwnerUserId,
+              gmail_google_account_email: googleAccountEmail,
+              updated_at: new Date().toISOString(),
+            })
             .eq("id", existingDelivery.id);
           if (deliveryUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${deliveryUpdateError.message}`);
         } else {
           const { error: deliveryInsertError } = await svc.from("email_delivery_events").insert({
-            event_key: "gmail_sync:" + googleMailboxId + ":" + googleAccountEmail + ":" + parsed.id,
+            event_key: "gmail_sync:" + gmailOwnerUserId + ":" + mailboxEmail + ":" + googleAccountEmail + ":" + parsed.id,
             gmail_owner_user_id: gmailOwnerUserId,
             gmail_mailbox_id: googleMailboxId,
             gmail_google_account_email: googleAccountEmail,
