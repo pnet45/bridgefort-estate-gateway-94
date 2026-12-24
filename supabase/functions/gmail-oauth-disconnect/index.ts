@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     // Disconnect only connections stored against this user's own active
     // assignment(s), never another administrator's OAuth token.
     const { data: assignments, error: assignmentError } = await svc.from("admin_mailboxes")
-      .select("id, provider_account_id")
+      .select("id")
       .eq("user_id", userData.user.id)
       .eq("mailbox_email", mailbox)
       .eq("mailbox_provider", "gmail")
