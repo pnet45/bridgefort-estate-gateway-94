@@ -91,7 +91,7 @@ serve(async (req: Request) => {
       to_email: toRecipients.join(", "),
       subject: subject.trim(), body: plainText, html, folder: "sent", source: "resend", is_read: true,
       account_email: targetMailbox, external_ref: providerMessageId,
-    }, { onConflict: "source,external_ref" });
+    }, { onConflict: "source,external_ref,gmail_scope" });
     if (sentInsertError) {
       console.error("Email was accepted by Resend but mailbox history could not be saved:", sentInsertError);
       return new Response(JSON.stringify({ success: true, saved: false, warning: "Email was accepted by the provider, but the Sent folder record could not be saved. Check the delivery monitor.", data: emailResponse }), {
