@@ -113,6 +113,10 @@ Deno.serve(async (req) => {
         mayRead = !!share;
       }
       if (!mayRead) throw Object.assign(new Error("You do not have permission to access this Gmail attachment"), { status: 403 });
+      if (mirroredEmail.gmail_owner_user_id !== ud.user.id) {
+        const { data: isActiveAdmin, error: roleError } = await svc.rpc("has_role", { _user_id: ud.user.id, _role: "admin" });
+        if (roleError || !isActiveAdmin) throw Object.assign(new Error("Only an active administrator can access a shared Gmail attachment"), { status: 403 });
+      }
       const attachment = await gmailFetch(
         svc, mailboxEmail,
         `/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
