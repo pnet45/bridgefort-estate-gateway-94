@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv } from "../_shared/gmail.ts";
 
-const accounts = (v: string | null | undefined) => [...new Set((v || "").split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
 const redirect = (app: string, params: Record<string, string>) => {
   const url = new URL(`${app}/admin-console`);
   url.searchParams.set("tab", "emails");
