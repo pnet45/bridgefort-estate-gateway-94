@@ -130,13 +130,13 @@ grant select,insert,update,delete on public.gmail_oauth_tokens to authenticated;
 
 create or replace function public.user_mailbox_access(_user_id uuid,_mailbox_email text,_provider text default 'gmail')
 returns boolean language sql stable security definer set search_path=public
-as $$
+as $mailbox$
  select public.is_global_admin(auth.uid()) or exists(
    select 1 from public.admin_mailboxes m
    where m.user_id=_user_id and lower(m.mailbox_email)=lower(_mailbox_email)
      and lower(m.mailbox_provider)=lower(coalesce(_provider,'gmail')) and m.status='active'
  )
-$;
+$mailbox$;
 
 create or replace function public.can_manage_mailboxes(_user_id uuid)
 returns boolean language sql stable security definer set search_path=public
