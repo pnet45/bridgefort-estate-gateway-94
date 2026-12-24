@@ -139,7 +139,7 @@ Deno.serve(async (req) => {
     if (ae || !access) throw Object.assign(new Error("Forbidden: mailbox access denied"), { status: 403 });
 
     const { data: mb, error: me } = await svc.from("admin_mailboxes")
-      .select("id, provider_account_id")
+      .select("id")
       .eq("user_id", ud.user.id)
       .eq("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
