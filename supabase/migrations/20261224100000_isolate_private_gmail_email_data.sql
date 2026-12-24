@@ -1,0 +1,392 @@
+-- Isolate administrator-owned Gmail imports from shared departmental mail.
+-- Gmail content must not inherit the Global Admin mailbox visibility bypass.
+-- Legacy Gmail rows are backfilled only when the company mailbox has one
+-- unambiguous administrator owner. Ambiguous legacy rows remain quarantined
+-- (owner NULL) until that administrator re-syncs the relevant Google account.
+
+alter table public.admin_emails
+  add column if not exists gmail_owner_user_id uuid references auth.users(id) on delete set null,
+  add column if not exists gmail_mailbox_id uuid references public.admin_mailboxes(id) on delete set null,
+  add column if not exists gmail_google_account_email text;
+
+alter table public.email_delivery_events
+  add column if not exists gmail_owner_user_id uuid references auth.users(id) on delete set null,
+  add column if not exists gmail_mailbox_id uuid references public.admin_mailboxes(id) on delete set null,
+  add column if not exists gmail_google_account_email text;
+
+-- Preserve the old source/external_ref uniqueness for non-Gmail messages while
+-- allowing the same Gmail provider message ID to exist under distinct private
+-- mailbox assignments / Google identities.
+alter table public.admin_emails
+  add column if not exists gmail_scope text generated always as (
+    case
+      when source = 'gmail' then
+        coalesce(gmail_mailbox_id::text, 'legacy') || ':' ||
+        coalesce(lower(gmail_google_account_email), '')
+      else ''
+    end
+  ) stored;
+
+drop index if exists public.admin_emails_source_external_ref_key;
+create unique index if not exists admin_emails_source_external_ref_scope_key
+  on public.admin_emails (source, external_ref, gmail_scope);
+
+create index if not exists idx_admin_emails_gmail_owner_created
+  on public.admin_emails (gmail_owner_user_id, created_at desc)
+  where source = 'gmail';
+
+create index if not exists idx_admin_emails_gmail_assignment
+  on public.admin_emails (gmail_mailbox_id, gmail_google_account_email)
+  where source = 'gmail';
+
+create index if not exists idx_email_delivery_events_gmail_owner
+  on public.email_delivery_events (gmail_owner_user_id, created_at desc)
+  where provider = 'gmail';
+
+create index if not exists idx_email_delivery_events_gmail_assignment
+  on public.email_delivery_events (gmail_mailbox_id, gmail_google_account_email, provider_message_id)
+  where provider = 'gmail';
+
+-- Safely retain old Gmail history where there is exactly one administrator
+-- associated with that company mailbox. Do not guess ownership where the
+-- mailbox has been assigned to multiple administrators.
+with unique_mailbox_owners as (
+  select lower(mailbox_email) as mailbox_email,
+         (array_agg(distinct user_id))[1] as owner_user_id
+  from public.admin_mailboxes
+  where lower(mailbox_provider) = 'gmail'
+  group by lower(mailbox_email)
+  having count(distinct user_id) = 1
+)
+update public.admin_emails e
+set gmail_owner_user_id = o.owner_user_id
+from unique_mailbox_owners o
+where e.source = 'gmail'
+  and lower(e.account_email) = o.mailbox_email
+  and e.gmail_owner_user_id is null;
+
+with unique_mailbox_owners as (
+  select lower(mailbox_email) as mailbox_email,
+         (array_agg(distinct user_id))[1] as owner_user_id
+  from public.admin_mailboxes
+  where lower(mailbox_provider) = 'gmail'
+  group by lower(mailbox_email)
+  having count(distinct user_id) = 1
+)
+update public.email_delivery_events d
+set gmail_owner_user_id = o.owner_user_id
+from unique_mailbox_owners o
+where d.provider = 'gmail'
+  and lower(coalesce(d.source_reference, d.sender_email, d.recipient_email)) = o.mailbox_email
+  and d.gmail_owner_user_id is null;
+
+-- Associate legacy rows with a precise Google identity only where there is
+-- exactly one active assignment/token pair. Multiple-account history remains
+-- private to its unique owner, but is not falsely attributed to an identity.
+with unique_active_identity as (
+  select lower(m.mailbox_email) as mailbox_email,
+         m.user_id as owner_user_id,
+         (array_agg(t.mailbox_id))[1] as mailbox_id,
+         (array_agg(lower(t.google_account_email)))[1] as google_account_email
+  from public.admin_mailboxes m
+  join public.gmail_oauth_tokens t
+    on t.mailbox_id = m.id
+   and t.is_active = true
+   and lower(t.email) = lower(m.mailbox_email)
+  where lower(m.mailbox_provider) = 'gmail'
+    and m.status = 'active'
+  group by lower(m.mailbox_email), m.user_id
+  having count(distinct (t.mailbox_id, lower(t.google_account_email))) = 1
+)
+update public.admin_emails e
+set gmail_mailbox_id = i.mailbox_id,
+    gmail_google_account_email = i.google_account_email
+from unique_active_identity i
+where e.source = 'gmail'
+  and e.gmail_owner_user_id = i.owner_user_id
+  and lower(e.account_email) = i.mailbox_email
+  and e.gmail_mailbox_id is null;
+
+with unique_active_identity as (
+  select lower(m.mailbox_email) as mailbox_email,
+         m.user_id as owner_user_id,
+         (array_agg(t.mailbox_id))[1] as mailbox_id,
+         (array_agg(lower(t.google_account_email)))[1] as google_account_email
+  from public.admin_mailboxes m
+  join public.gmail_oauth_tokens t
+    on t.mailbox_id = m.id
+   and t.is_active = true
+   and lower(t.email) = lower(m.mailbox_email)
+  where lower(m.mailbox_provider) = 'gmail'
+    and m.status = 'active'
+  group by lower(m.mailbox_email), m.user_id
+  having count(distinct (t.mailbox_id, lower(t.google_account_email))) = 1
+)
+update public.email_delivery_events d
+set gmail_mailbox_id = i.mailbox_id,
+    gmail_google_account_email = i.google_account_email
+from unique_active_identity i
+where d.provider = 'gmail'
+  and d.gmail_owner_user_id = i.owner_user_id
+  and lower(coalesce(d.source_reference, d.sender_email, d.recipient_email)) = i.mailbox_email
+  and d.gmail_mailbox_id is null;
+
+-- Explicit, owner-controlled sharing. A recipient gets read access only;
+-- ownership and all share changes remain with the original administrator.
+create table if not exists public.admin_email_shares (
+  id uuid primary key default gen_random_uuid(),
+  email_id uuid not null references public.admin_emails(id) on delete cascade,
+  owner_user_id uuid not null references auth.users(id) on delete cascade,
+  shared_with_user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint admin_email_shares_distinct_users check (owner_user_id <> shared_with_user_id),
+  constraint admin_email_shares_unique unique (email_id, shared_with_user_id)
+);
+
+alter table public.admin_email_shares enable row level security;
+revoke all on public.admin_email_shares from anon;
+grant select, insert, delete on public.admin_email_shares to authenticated, service_role;
+
+drop policy if exists admin_email_shares_select_owner_or_recipient on public.admin_email_shares;
+create policy admin_email_shares_select_owner_or_recipient
+on public.admin_email_shares for select to authenticated
+using (owner_user_id = auth.uid() or shared_with_user_id = auth.uid());
+
+drop policy if exists admin_email_shares_insert_owner_only on public.admin_email_shares;
+create policy admin_email_shares_insert_owner_only
+on public.admin_email_shares for insert to authenticated
+with check (
+  owner_user_id = auth.uid()
+  and exists (
+    select 1
+    from public.admin_emails e
+    where e.id = email_id
+      and e.source = 'gmail'
+      and e.gmail_owner_user_id = auth.uid()
+  )
+  and public.has_role(shared_with_user_id, 'admin')
+);
+
+drop policy if exists admin_email_shares_delete_owner_only on public.admin_email_shares;
+create policy admin_email_shares_delete_owner_only
+on public.admin_email_shares for delete to authenticated
+using (owner_user_id = auth.uid());
+
+-- Replace permissive legacy policies. Every Gmail operation is owner-scoped;
+-- Global Admin / manager status does not override Gmail privacy.
+drop policy if exists global_admin_all_select on public.admin_emails;
+drop policy if exists global_admin_all_insert on public.admin_emails;
+drop policy if exists global_admin_all_update on public.admin_emails;
+drop policy if exists global_admin_all_delete on public.admin_emails;
+
+create policy admin_emails_private_gmail_select
+on public.admin_emails for select to authenticated
+using (
+  (
+    source = 'gmail'
+    and (
+      gmail_owner_user_id = auth.uid()
+      or exists (
+        select 1 from public.admin_email_shares s
+        where s.email_id = admin_emails.id
+          and s.shared_with_user_id = auth.uid()
+      )
+    )
+  )
+  or (
+    source is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        source = 'resend' and folder = 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail'))
+      )
+      or (
+        source = 'resend' and folder is distinct from 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'resend')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+      or (
+        source is distinct from 'resend'
+        and (user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+    )
+  )
+);
+
+create policy admin_emails_private_gmail_insert
+on public.admin_emails for insert to authenticated
+with check (
+  (
+    source = 'gmail'
+    and gmail_owner_user_id = auth.uid()
+    and exists (
+      select 1 from public.admin_mailboxes m
+      where m.id = gmail_mailbox_id
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and lower(m.mailbox_provider) = 'gmail'
+    )
+  )
+  or (
+    source is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        source = 'resend' and folder = 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail'))
+      )
+      or (
+        source = 'resend' and folder is distinct from 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'resend')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+      or (
+        source is distinct from 'resend'
+        and (user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+    )
+  )
+);
+
+create policy admin_emails_private_gmail_update
+on public.admin_emails for update to authenticated
+using (
+  (source = 'gmail' and gmail_owner_user_id = auth.uid())
+  or (
+    source is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        source = 'resend' and folder = 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail'))
+      )
+      or (
+        source = 'resend' and folder is distinct from 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'resend')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+      or (
+        source is distinct from 'resend'
+        and (user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+    )
+  )
+)
+with check (
+  (source = 'gmail' and gmail_owner_user_id = auth.uid())
+  or (
+    source is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        source = 'resend' and folder = 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail'))
+      )
+      or (
+        source = 'resend' and folder is distinct from 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'resend')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+      or (
+        source is distinct from 'resend'
+        and (user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+    )
+  )
+);
+
+create policy admin_emails_private_gmail_delete
+on public.admin_emails for delete to authenticated
+using (
+  (source = 'gmail' and gmail_owner_user_id = auth.uid())
+  or (
+    source is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        source = 'resend' and folder = 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail'))
+      )
+      or (
+        source = 'resend' and folder is distinct from 'inbox'
+        and (user_mailbox_access(auth.uid(), to_email, 'resend')
+          or user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'resend')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+      or (
+        source is distinct from 'resend'
+        and (user_mailbox_access(auth.uid(), to_email, 'gmail')
+          or user_mailbox_access(auth.uid(), from_email, 'gmail'))
+      )
+    )
+  )
+);
+
+-- Delivery monitoring follows the same owner/share boundary for Gmail, while
+-- non-Gmail delivery monitoring retains its existing permission/mailbox scope.
+drop policy if exists email_delivery_events_mailbox_read_authorized on public.email_delivery_events;
+create policy email_delivery_events_mailbox_read_authorized
+on public.email_delivery_events for select to authenticated
+using (
+  (
+    provider = 'gmail'
+    and (
+      gmail_owner_user_id = auth.uid()
+      or exists (
+        select 1
+        from public.admin_emails e
+        join public.admin_email_shares s on s.email_id = e.id
+        where e.source = 'gmail'
+          and e.external_ref = email_delivery_events.provider_message_id
+          and e.gmail_mailbox_id = email_delivery_events.gmail_mailbox_id
+          and s.shared_with_user_id = auth.uid()
+      )
+    )
+  )
+  or (
+    provider is distinct from 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or (
+        admin_has_permission('admin:view_email_center')
+        and (
+          user_mailbox_access(auth.uid(), sender_email, provider)
+          or user_mailbox_access(auth.uid(), recipient_email, provider)
+        )
+      )
+    )
+  )
+);
+
+comment on column public.admin_emails.gmail_owner_user_id is
+  'Owner of a private Gmail import. NULL legacy rows with ambiguous ownership are intentionally hidden pending safe re-sync.';
+comment on column public.admin_emails.gmail_mailbox_id is
+  'Exact admin_mailboxes assignment that owns this Gmail message.';
+comment on column public.admin_emails.gmail_google_account_email is
+  'Exact connected Google identity that supplied this Gmail message.';
+comment on table public.admin_email_shares is
+  'Explicit owner-controlled, read-only sharing of private Gmail messages with another administrator.';
+
+-- Gmail attachments are fetched through the authenticated gmail-sync Edge
+-- Function using the owner assignment's OAuth token. The email-attachments
+-- Storage bucket remains for shared Resend inbound attachments and is not
+-- used as a public or shared store for private Gmail content.
