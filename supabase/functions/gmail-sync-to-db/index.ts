@@ -96,8 +96,7 @@ serve(async (req) => {
         .eq("status", "active");
       if (assignmentError) throw assignmentError;
       const assignmentIds = (assignments || []).map((row: any) => row.id);
-      const allowedAccounts = [...new Set((assignments || []).flatMap((row: any) => String(row.provider_account_id || "").split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean)))];
-      if (!assignmentIds.length || !allowedAccounts.length) return new Response(JSON.stringify({ error: "No active individual mailbox assignment or Google identity is configured" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!assignmentIds.length) return new Response(JSON.stringify({ error: "No active individual mailbox assignment is configured" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
         .select("mailbox_id,google_account_email")
@@ -107,10 +106,9 @@ serve(async (req) => {
         .order("updated_at", { ascending: false });
       if (tokenError) throw tokenError;
       const requestedGoogleAccount = String(body?.googleAccountEmail || "").trim().toLowerCase();
-      const selectedToken = (activeTokens || []).find((row: any) => {
-        const identity = String(row.google_account_email || "").trim().toLowerCase();
-        return allowedAccounts.includes(identity) && (!requestedGoogleAccount || identity === requestedGoogleAccount);
-      });
+      const selectedToken = (activeTokens || []).find((row: any) =>
+        !requestedGoogleAccount || String(row.google_account_email || "").trim().toLowerCase() === requestedGoogleAccount
+      );
       googleAccountEmail = selectedToken?.google_account_email;
       googleMailboxId = selectedToken?.mailbox_id;
       if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -127,17 +125,15 @@ serve(async (req) => {
       }
 
       const { data: assignment, error: assignmentError } = await svc.from("admin_mailboxes")
-        .select("id,user_id,provider_account_id")
+        .select("id,user_id")
         .eq("id", requestedMailboxId)
         .eq("mailbox_email", mailboxEmail)
         .eq("mailbox_provider", "gmail")
         .eq("status", "active")
         .maybeSingle();
       if (assignmentError) throw assignmentError;
-      const allowedAccounts = [...new Set(String(assignment?.provider_account_id || "")
-        .split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean))];
-      if (!assignment || !allowedAccounts.includes(requestedGoogleAccount)) {
-        return new Response(JSON.stringify({ error: "Scheduled Gmail sync identity is not approved for this active mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!assignment) {
+        return new Response(JSON.stringify({ error: "Scheduled Gmail sync assignment is not active" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       const { data: activeTokens, error: tokenError } = await svc.from("gmail_oauth_tokens")
