@@ -367,6 +367,7 @@ using (
         where e.source = 'gmail'
           and e.external_ref = email_delivery_events.provider_message_id
           and e.gmail_mailbox_id = email_delivery_events.gmail_mailbox_id
+          and lower(e.gmail_google_account_email) = lower(email_delivery_events.gmail_google_account_email)
           and s.shared_with_user_id = auth.uid()
       )
     )
