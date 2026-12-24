@@ -97,7 +97,12 @@ export default function AdminEmailCenter() {
       const { data, error } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
       if (error) throw error;
       if (data) {
-        const baseMailboxes = data as AvailableMailbox[];
+        const baseMailboxes = [...new Map(
+          (data as AvailableMailbox[]).map(mailbox => [
+            mailbox.mailbox_provider + ':' + mailbox.mailbox_email.toLowerCase(),
+            mailbox,
+          ])
+        ).values()];
         const mailboxes = await Promise.all(baseMailboxes.map(async mailbox => {
           if (mailbox.mailbox_provider !== 'gmail') return mailbox;
           try {
