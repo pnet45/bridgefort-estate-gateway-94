@@ -11,7 +11,9 @@ end $$;
 
 create schema if not exists vault;
 create table vault.test_secrets(name text primary key, decrypted_secret text not null);
-insert into vault.test_secrets(name,decrypted_secret) values ('gmail_sync_service_role_key','test-service-role-key');
+insert into vault.test_secrets(name,decrypted_secret) values
+ ('gmail_sync_service_role_key','test-service-role-key'),
+ ('gmail_sync_gateway_api_key','test-gateway-api-key');
 create or replace view vault.decrypted_secrets as select name,decrypted_secret from vault.test_secrets;
 
 create schema if not exists net;
