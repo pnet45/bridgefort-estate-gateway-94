@@ -154,7 +154,7 @@ create policy admin_email_shares_select_owner_or_recipient
 on public.admin_email_shares for select to authenticated
 using (
   owner_user_id = auth.uid()
-  or (shared_with_user_id = auth.uid() and public.has_role(auth.uid(), 'admin'))
+  or (shared_with_user_id = auth.uid() and (public.has_role(auth.uid(), 'admin') or public.is_global_admin(auth.uid())))
 );
 
 drop policy if exists admin_email_shares_insert_owner_only on public.admin_email_shares;
@@ -169,7 +169,7 @@ with check (
       and e.source = 'gmail'
       and e.gmail_owner_user_id = auth.uid()
   )
-  and public.has_role(shared_with_user_id, 'admin')
+  and (public.has_role(shared_with_user_id, 'admin') or public.is_global_admin(shared_with_user_id))
 );
 
 drop policy if exists admin_email_shares_delete_owner_only on public.admin_email_shares;
@@ -425,7 +425,7 @@ as $function$
   where e.id = _email_id
     and e.source = 'gmail'
     and e.gmail_owner_user_id = auth.uid()
-    and public.has_role(p.id, 'admin')
+    and (public.has_role(p.id, 'admin') or public.is_global_admin(p.id))
   order by lower(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), lower(u.email);
 $function$;
 
