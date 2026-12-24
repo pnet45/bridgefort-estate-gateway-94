@@ -390,3 +390,13 @@ comment on table public.admin_email_shares is
 -- Function using the owner assignment's OAuth token. The email-attachments
 -- Storage bucket remains for shared Resend inbound attachments and is not
 -- used as a public or shared store for private Gmail content.
+
+-- OAuth token rows contain refresh credentials. No authenticated administrator,
+-- including a Global Admin or Super Admin, may read or mutate another user's
+-- token row directly. OAuth and sync Edge Functions use service_role only after
+-- validating the exact active assignment and authenticated owner.
+drop policy if exists super_admin_all_select on public.gmail_oauth_tokens;
+drop policy if exists super_admin_all_insert on public.gmail_oauth_tokens;
+drop policy if exists super_admin_all_update on public.gmail_oauth_tokens;
+drop policy if exists super_admin_all_delete on public.gmail_oauth_tokens;
+revoke all on public.gmail_oauth_tokens from anon, authenticated;
