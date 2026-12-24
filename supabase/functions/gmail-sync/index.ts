@@ -147,7 +147,6 @@ Deno.serve(async (req) => {
     if (me) throw me;
     if (!mb?.length) throw Object.assign(new Error("No active individual mailbox assignment found"), { status: 403 });
 
-    const allowedGoogle = [...new Set((mb || []).flatMap((x: any) => assigned(x.provider_account_id)))];
     const requested = String(body?.googleAccountEmail || "").trim().toLowerCase();
     const { data: tokens, error: te } = await svc.from("gmail_oauth_tokens")
       .select("mailbox_id,google_account_email,is_active,updated_at")
@@ -158,12 +157,12 @@ Deno.serve(async (req) => {
     if (te) throw te;
 
     const assignmentIds = new Set((mb || []).map((x: any) => x.id));
-    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
+    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && Boolean(t.google_account_email));
     const selectedToken = usable.find((t: any) => !requested || String(t.google_account_email || "").toLowerCase() === requested);
-    const googleAccountEmail = requested || String(selectedToken?.google_account_email || "").toLowerCase();
+    const googleAccountEmail = String(selectedToken?.google_account_email || "").toLowerCase();
     const googleMailboxId = selectedToken?.mailbox_id;
-    if (!googleAccountEmail || !googleMailboxId || !allowedGoogle.includes(googleAccountEmail)) {
-      throw Object.assign(new Error("No active authorized Google account is connected to this mailbox"), { status: 403 });
+    if (!googleAccountEmail || !googleMailboxId) {
+      throw Object.assign(new Error("No active Google account is connected to your mailbox assignment"), { status: 403 });
     }
 
     let data: any;
