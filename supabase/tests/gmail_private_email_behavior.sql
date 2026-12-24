@@ -119,7 +119,36 @@ begin
   if n <> 0 then raise exception 'Global Admin can read private Gmail delivery metadata'; end if;
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000003';
   if n <> 1 then raise exception 'Global Admin lost existing Resend visibility'; end if;
-end $$;
+end $;
+
+select set_config('request.jwt.claim.role','authenticated',false);
+do $privacy$
+declare v_assignment_id uuid;
+begin
+  select id into v_assignment_id
+  from public.admin_mailboxes
+  where user_id='10000000-0000-0000-0000-000000000001'
+    and mailbox_email='account@bridgeforthomes.com'
+    and mailbox_provider='gmail'
+  order by id
+  limit 1;
+
+  begin
+    update public.admin_mailboxes
+    set user_id='10000000-0000-0000-0000-000000000005'
+    where id=v_assignment_id;
+    raise exception 'Global Admin unexpectedly transferred an active private Gmail assignment';
+  exception when others then
+    if position('disconnect their Google accounts' in sqlerrm) = 0 then raise; end if;
+  end;
+
+  begin
+    delete from public.admin_mailboxes where id=v_assignment_id;
+    raise exception 'Global Admin unexpectedly deleted an active private Gmail assignment';
+  exception when others then
+    if position('disconnect their Google accounts' in sqlerrm) = 0 then raise; end if;
+  end;
+end $privacy$;
 
 -- Global Admin mailbox-management lookups must not reveal another user's Gmail connections.
 do $privacy$
