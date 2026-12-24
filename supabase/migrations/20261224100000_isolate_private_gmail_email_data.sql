@@ -400,3 +400,29 @@ drop policy if exists super_admin_all_insert on public.gmail_oauth_tokens;
 drop policy if exists super_admin_all_update on public.gmail_oauth_tokens;
 drop policy if exists super_admin_all_delete on public.gmail_oauth_tokens;
 revoke all on public.gmail_oauth_tokens from anon, authenticated;
+
+-- The owner can discover only administrator share targets while owning the
+-- specific Gmail message. The function never exposes this directory globally.
+create or replace function public.get_admin_email_share_targets(_email_id uuid)
+returns table (user_id uuid, display_name text, email text)
+language sql
+stable
+security definer
+set search_path = public, auth
+as $function$
+  select
+    p.id as user_id,
+    nullif(btrim(concat_ws(' ', p.first_name, p.last_name)), '') as display_name,
+    u.email::text as email
+  from public.admin_emails e
+  join public.profiles p on p.id <> auth.uid()
+  join auth.users u on u.id = p.id
+  where e.id = _email_id
+    and e.source = 'gmail'
+    and e.gmail_owner_user_id = auth.uid()
+    and public.has_role(p.id, 'admin')
+  order by lower(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')), lower(u.email);
+$function$;
+
+revoke all on function public.get_admin_email_share_targets(uuid) from public, anon;
+grant execute on function public.get_admin_email_share_targets(uuid) to authenticated;
