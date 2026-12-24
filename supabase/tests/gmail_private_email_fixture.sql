@@ -9,6 +9,30 @@ begin
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if;
 end $$;
 
+create schema if not exists vault;
+create table vault.test_secrets(name text primary key, decrypted_secret text not null);
+insert into vault.test_secrets(name,decrypted_secret) values ('gmail_sync_service_role_key','test-service-role-key');
+create or replace view vault.decrypted_secrets as select name,decrypted_secret from vault.test_secrets;
+
+create schema if not exists net;
+create table net.test_http_requests(
+  id bigserial primary key,
+  request_url text not null,
+  request_headers jsonb not null,
+  request_body jsonb not null
+);
+create or replace function net.http_post(url text, headers jsonb, body jsonb)
+returns bigint
+language plpgsql
+as $http$
+declare v_id bigint;
+begin
+  insert into net.test_http_requests(request_url,request_headers,request_body)
+  values(url,headers,body) returning id into v_id;
+  return v_id;
+end;
+$http$;
+
 create schema if not exists auth;
 create table auth.users (id uuid primary key, email text unique not null);
 insert into auth.users(id,email) values
@@ -74,7 +98,8 @@ insert into public.admin_mailboxes(user_id,mailbox_email,mailbox_provider,provid
  ('10000000-0000-0000-0000-000000000002','sales@bridgeforthomes.com','gmail','sales.project@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000001','shared@bridgeforthomes.com','gmail','owner.shared@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000003','shared@bridgeforthomes.com','gmail','other.shared@gmail.com','active'),
- ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','resend',null,'active');
+ ('10000000-0000-0000-0000-000000000003','inactive@bridgeforthomes.com','gmail','inactive.identity@gmail.com','inactive'),
+ ('10000000-0000-0000-000000000001','account@bridgeforthomes.com','resend',null,'active');
 
 create table public.gmail_oauth_tokens(
  id uuid primary key default gen_random_uuid(),
