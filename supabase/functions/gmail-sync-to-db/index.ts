@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { gmailFetch, getValidAccessToken, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
+import { gmailFetch, getValidAccessToken, GmailReauthorizationRequired, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -291,6 +291,17 @@ serve(async (req) => {
       mailboxEmail, synced, scopeRestricted, errorCount: errors.length, errors: errors.slice(0, 10),
     }), { status: errors.length > 0 ? (synced > 0 ? 207 : 502) : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error: any) {
+    if (error instanceof GmailReauthorizationRequired) {
+      // This is an expected account-maintenance state, not an importer crash.
+      // The exact token row has already been marked inactive so cron will skip
+      // it until an authorized mailbox owner reconnects Google.
+      console.warn("Gmail mailbox requires OAuth reconnection");
+      return new Response(JSON.stringify({
+        success: false,
+        needsReauthorization: true,
+        error: "Google authorization expired or was revoked. Reconnect this mailbox to resume syncing.",
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     console.error("gmail-sync-to-db error:", error);
     return new Response(JSON.stringify({ error: error.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
