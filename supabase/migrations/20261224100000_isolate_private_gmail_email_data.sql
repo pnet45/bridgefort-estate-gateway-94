@@ -15,8 +15,9 @@ alter table public.email_delivery_events
   add column if not exists gmail_google_account_email text;
 
 -- Preserve the old source/external_ref uniqueness for non-Gmail messages while
--- allowing the same Gmail provider message ID to exist under distinct private
--- mailbox assignments / Google identities.
+-- allowing the same Gmail provider message ID to exist under distinct
+-- owner / company-mailbox / Google-identity scopes. Duplicate assignment rows
+-- for the same owner and identity intentionally collapse to one local message.
 alter table public.admin_emails
   add column if not exists gmail_scope text generated always as (
     case
