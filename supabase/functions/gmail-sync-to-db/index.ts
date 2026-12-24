@@ -69,10 +69,12 @@ serve(async (req) => {
 
     let googleAccountEmail: string | undefined;
     let googleMailboxId: string | undefined;
+    let gmailOwnerUserId: string | undefined;
     if (!isTrustedMachineCaller) {
       const authed = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
       const { data: userData, error: userError } = await authed.auth.getUser(token);
       if (userError || !userData?.user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      gmailOwnerUserId = userData.user.id;
 
       const { data: isAdmin } = await svc.rpc("has_role", { _user_id: userData.user.id, _role: "admin" });
       if (!isAdmin) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -121,7 +123,7 @@ serve(async (req) => {
       }
 
       const { data: assignment, error: assignmentError } = await svc.from("admin_mailboxes")
-        .select("id,provider_account_id")
+        .select("id,user_id,provider_account_id")
         .eq("id", requestedMailboxId)
         .eq("mailbox_email", mailboxEmail)
         .eq("mailbox_provider", "gmail")
@@ -148,6 +150,11 @@ serve(async (req) => {
       }
       googleAccountEmail = selectedToken.google_account_email;
       googleMailboxId = selectedToken.mailbox_id;
+      gmailOwnerUserId = assignment.user_id;
+    }
+
+    if (!gmailOwnerUserId || !googleMailboxId || !googleAccountEmail) {
+      return new Response(JSON.stringify({ error: "Gmail sync could not establish the exact private mailbox owner and Google identity" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     if (!mailboxEmail) return new Response(JSON.stringify({ error: "mailboxEmail is required" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -221,6 +228,9 @@ serve(async (req) => {
             folder,
             source: "gmail",
             account_email: mailboxEmail,
+            gmail_owner_user_id: gmailOwnerUserId,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             is_read: !labels.includes("UNREAD"),
             is_starred: labels.includes("STARRED"),
             attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [],
@@ -228,7 +238,7 @@ serve(async (req) => {
             created_at: createdAt,
             updated_at: new Date().toISOString(),
           },
-          { onConflict: "source,external_ref" },
+          { onConflict: "source,external_ref,gmail_scope" },
         );
 
         if (upsertError) {
@@ -239,10 +249,15 @@ serve(async (req) => {
         const messageMetadata = {
           cc: parsed.cc || "", bcc: parsed.bcc || "", thread_id: parsed.threadId || null,
           direction: isSent ? "outbound" : "inbound", account_email: mailboxEmail,
+          gmail_owner_user_id: gmailOwnerUserId,
+          gmail_mailbox_id: googleMailboxId,
+          gmail_google_account_email: googleAccountEmail,
         };
         const { data: existingDelivery, error: deliveryLookupError } = await svc.from("email_delivery_events")
           .select("id,metadata").eq("provider", "gmail").eq("provider_message_id", parsed.id)
-          .eq("source_reference", mailboxEmail)
+          .eq("gmail_mailbox_id", googleMailboxId)
+          .eq("gmail_google_account_email", googleAccountEmail)
+          .eq("gmail_owner_user_id", gmailOwnerUserId)
           .order("created_at", { ascending: false }).limit(1).maybeSingle();
         if (deliveryLookupError) {
           errors.push(`${id}: mailbox recipient metadata lookup failed: ${deliveryLookupError.message}`);
@@ -253,7 +268,10 @@ serve(async (req) => {
           if (deliveryUpdateError) errors.push(`${id}: mailbox recipient metadata update failed: ${deliveryUpdateError.message}`);
         } else {
           const { error: deliveryInsertError } = await svc.from("email_delivery_events").insert({
-            event_key: "gmail_sync:" + mailboxEmail + ":" + parsed.id,
+            event_key: "gmail_sync:" + googleMailboxId + ":" + googleAccountEmail + ":" + parsed.id,
+            gmail_owner_user_id: gmailOwnerUserId,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             recipient_email: isSent ? (recipient || mailboxEmail) : mailboxEmail,
             recipient_user_id: null,
             recipient_name: null,
