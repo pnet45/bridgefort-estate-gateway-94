@@ -134,7 +134,55 @@ as $$
    where m.user_id=_user_id and lower(m.mailbox_email)=lower(_mailbox_email)
      and lower(m.mailbox_provider)=lower(coalesce(_provider,'gmail')) and m.status='active'
  )
-$$;
+$;
+
+create or replace function public.can_manage_mailboxes(_user_id uuid)
+returns boolean language sql stable security definer set search_path=public
+as $ select public.is_global_admin(_user_id) or public.user_has_permission(_user_id,'admin:assign_email') $;
+
+create table public.email_message_assignments(
+ id uuid primary key default gen_random_uuid(),
+ mailbox_email text not null,
+ message_source text not null,
+ message_id text not null,
+ assigned_to uuid,
+ assigned_by uuid,
+ status text not null default 'Open',
+ assigned_at timestamptz not null default now(),
+ updated_at timestamptz not null default now()
+);
+create table public.email_message_assignment_history(
+ id uuid primary key default gen_random_uuid(),
+ assignment_id uuid not null,
+ mailbox_email text not null,
+ message_source text not null,
+ message_id text not null,
+ action text not null,
+ previous_assignee uuid,
+ new_assignee uuid,
+ previous_status text,
+ new_status text,
+ changed_by uuid,
+ changed_at timestamptz not null default now()
+);
+alter table public.email_message_assignments enable row level security;
+alter table public.email_message_assignment_history enable row level security;
+grant select on public.email_message_assignments, public.email_message_assignment_history to authenticated;
+create policy email_assignments_read_authorized on public.email_message_assignments
+for select to authenticated using (
+ (public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid())
+  or public.user_has_permission(auth.uid(),'admin:assign_email') or assigned_to=auth.uid())
+ and (public.user_mailbox_access(auth.uid(),mailbox_email,'resend')
+  or public.user_mailbox_access(auth.uid(),mailbox_email,'gmail'))
+);
+create policy email_assignment_history_read_authorized on public.email_message_assignment_history
+for select to authenticated using (
+ (public.is_global_admin(auth.uid()) or public.can_manage_mailboxes(auth.uid())
+  or public.user_has_permission(auth.uid(),'admin:assign_email') or changed_by=auth.uid()
+  or exists(select 1 from public.email_message_assignments a where a.id=assignment_id and a.assigned_to=auth.uid()))
+ and (public.user_mailbox_access(auth.uid(),mailbox_email,'resend')
+  or public.user_mailbox_access(auth.uid(),mailbox_email,'gmail'))
+);
 
 create table public.admin_emails(
  id uuid primary key default gen_random_uuid(),
@@ -180,6 +228,15 @@ insert into public.admin_emails(id,source,from_email,to_email,subject,body,accou
  ('20000000-0000-0000-0000-000000000001','gmail','client@example.com','account@bridgeforthomes.com','Owner legacy Gmail','Private owner message','account@bridgeforthomes.com','legacy-owner-message'),
  ('20000000-0000-0000-0000-000000000002','gmail','client@example.com','shared@bridgeforthomes.com','Ambiguous legacy Gmail','Do not guess owner','shared@bridgeforthomes.com','legacy-ambiguous-message'),
  ('20000000-0000-0000-0000-000000000003','resend','client@example.com','account@bridgeforthomes.com','Shared company mail','Resend inbox message','account@bridgeforthomes.com','resend-company-message');
+
+insert into public.email_message_assignments(id,mailbox_email,message_source,message_id,assigned_to,assigned_by,status)
+values
+ ('30000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000005','Open'),
+ ('30000000-0000-0000-0000-000000000002','account@bridgeforthomes.com','resend','20000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000005','Open');
+insert into public.email_message_assignment_history(id,assignment_id,mailbox_email,message_source,message_id,action,changed_by)
+values
+ ('40000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','20000000-0000-0000-0000-000000000001','assigned','10000000-0000-0000-0000-000000000005'),
+ ('40000000-0000-0000-0000-000000000002','30000000-0000-0000-0000-000000000002','account@bridgeforthomes.com','resend','20000000-0000-0000-0000-000000000003','assigned','10000000-0000-0000-0000-000000000005');
 
 create table public.email_delivery_events(
  id uuid primary key default gen_random_uuid(),
