@@ -42,6 +42,7 @@ interface EmailReadingPaneProps {
   isFullView?: boolean;
   onToggleFullView?: () => void;
   currentUserId?: string;
+  readOnly?: boolean;
 }
 
 type ReplyMode = null | 'reply' | 'reply-all' | 'forward';
@@ -59,7 +60,7 @@ const sourceLabel = (source: string) => SOURCE_LABELS[source] || source.replace(
 
 const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   email, threadEmails, onBack, onReply, onForward, onStar, onArchive, onDelete, onMarkRead, sending,
-  isFullView, onToggleFullView, currentUserId
+  isFullView, onToggleFullView, currentUserId, readOnly = false
 }) => {
   const [mode, setMode] = useState<ReplyMode>(null);
   const [replyBody, setReplyBody] = useState('');
@@ -315,15 +316,17 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
         <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onBack} title="Back">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onArchive(email)} title="Archive">
-          <Archive className="h-4 w-4" />
-        </Button>
-        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 text-destructive hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onDelete(email)} title="Delete">
-          <Trash2 className="h-4 w-4" />
-        </Button>
-        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onMarkRead(email)} title="Mark as read/unread">
-          <MailOpen className="h-4 w-4" />
-        </Button>
+        {!readOnly && <>
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onArchive(email)} title="Archive">
+            <Archive className="h-4 w-4" />
+          </Button>
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 text-destructive hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onDelete(email)} title="Delete">
+            <Trash2 className="h-4 w-4" />
+          </Button>
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onMarkRead(email)} title="Mark as read/unread">
+            <MailOpen className="h-4 w-4" />
+          </Button>
+        </>}
         <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={handlePrint} title="Print">
           <Printer className="h-4 w-4" />
         </Button>
@@ -333,9 +336,9 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
             <Share2 className="h-4 w-4" />
           </Button>
         )}
-        <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onStar(email)} title="Star">
+        {!readOnly && <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onStar(email)} title="Star">
           <Star className={`h-4 w-4 ${email.is_starred ? 'fill-yellow-400 text-yellow-400' : ''}`} />
-        </Button>
+        </Button>}
         {onToggleFullView && (
           <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={onToggleFullView} title={isFullView ? 'Exit full view' : 'Full view'}>
             {isFullView ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -428,7 +431,9 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
         )}
 
         {/* Reply / Forward area */}
-        {mode === null ? (
+        {readOnly ? (
+          <div className="px-4 py-4 text-xs text-muted-foreground sm:px-6">This Gmail message was shared with you as read-only.</div>
+        ) : mode === null ? (
           <div className="min-w-0 px-4 py-4 flex gap-2 flex-wrap sm:px-6">
             <Button variant="default" size="sm" onClick={handleReply} className="gap-1 bg-slate-900 hover:bg-slate-800 text-white">
               <Reply className="h-4 w-4" /> Reply
