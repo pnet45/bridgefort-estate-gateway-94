@@ -127,6 +127,12 @@ begin
   if n <> 0 then raise exception 'Gmail assignment RPC exposed private message metadata'; end if;
   select count(*) into n from public.get_email_message_assignments('account@bridgeforthomes.com') where message_source='resend';
   if n <> 1 then raise exception 'Resend assignment RPC visibility was broken'; end if;
+  begin
+    perform 1 from public.get_email_message_assignment_history('30000000-0000-0000-0000-000000000001');
+    raise exception 'Gmail assignment history RPC exposed a private record';
+  exception when others then
+    if position('Not authorised to view this assignment history' in sqlerrm) = 0 then raise; end if;
+  end;
 end $privacy$;
 
 select set_config('request.jwt.claim.role','authenticated',false);
@@ -213,6 +219,20 @@ begin
 end $privacy$;
 
 reset role;
+
+-- The shared assignment workflow must reject private Gmail messages even when
+-- called directly or through a SECURITY DEFINER assignment RPC.
+do $privacy$
+begin
+  begin
+    insert into public.email_message_assignments(mailbox_email,message_source,message_id,assigned_to,assigned_by,status)
+    values ('account@bridgeforthomes.com','gmail','20000000-0000-0000-0000-000000000001',
+      '10000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000005','Open');
+    raise exception 'Gmail message was unexpectedly assigned through the shared workflow';
+  exception when others then
+    if position('Private Gmail messages can only be shared' in sqlerrm) = 0 then raise; end if;
+  end;
+end $privacy$;
 
 -- Shared assignment rows must not retain or accept private Google identities.
 update public.admin_mailboxes
