@@ -245,6 +245,9 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           folder?: string
           from_email: string
           from_name?: string | null
@@ -267,6 +270,9 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           folder?: string
           from_email?: string
           from_name?: string | null
