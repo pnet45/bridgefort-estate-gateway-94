@@ -74,7 +74,7 @@ begin
 end $$;
 
 -- OAuth callback state must carry an exact owner assignment.
-do $
+do $privacy$
 begin
   if not exists (
     select 1 from information_schema.columns
@@ -82,10 +82,10 @@ begin
   ) then
     raise exception 'Gmail OAuth state is not bound to an exact assignment';
   end if;
-end $;
+end $privacy$;
 
 -- Even the owner cannot forge the assignment / Google identity on a mirrored row.
-do $
+do $privacy$
 begin
   begin
     update public.admin_emails
@@ -96,7 +96,7 @@ begin
     if sqlerrm = 'Owner unexpectedly changed the Gmail identity binding' then raise; end if;
     if position('immutable' in sqlerrm) = 0 then raise; end if;
   end;
-end $;
+end $privacy$;
 
 -- A different administrator and a Global Admin cannot read private Gmail data.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
@@ -157,7 +157,7 @@ where user_id='10000000-0000-0000-0000-000000000001'
 
 select bridgefort_private.schedule_active_gmail_mailbox_syncs();
 
-do $
+do $privacy$
 declare n integer;
 begin
   select count(*) into n from net.test_http_requests;
@@ -185,4 +185,4 @@ begin
   ) then
     raise exception 'Scheduled Gmail sync request did not include the expected private credentials / exact identity';
   end if;
-end $;
+end $privacy$;
