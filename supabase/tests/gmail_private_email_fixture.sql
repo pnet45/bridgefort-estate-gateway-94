@@ -104,7 +104,7 @@ insert into public.admin_mailboxes(user_id,mailbox_email,mailbox_provider,provid
  ('10000000-0000-0000-0000-000000000001','shared@bridgeforthomes.com','gmail','owner.shared@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000003','shared@bridgeforthomes.com','gmail','other.shared@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000003','inactive@bridgeforthomes.com','gmail','inactive.identity@gmail.com','inactive'),
- ('10000000-0000-0000-000000000001','account@bridgeforthomes.com','resend',null,'active');
+ ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','resend',null,'active');
 
 create table public.gmail_oauth_tokens(
  id uuid primary key default gen_random_uuid(),
