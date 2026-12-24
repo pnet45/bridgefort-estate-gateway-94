@@ -87,23 +87,52 @@ export default function AdminEmailCenter() {
   }, [activeMailbox]);
   useEffect(() => { fetchEmailAssignments(); }, [fetchEmailAssignments]);
   const fetchAvailableMailboxes = useCallback(async () => {
-    if (!user) return; setMailboxesLoading(true);
-    const { data } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
-    if (data) {
-      const mailboxes = data as AvailableMailbox[]; setAvailableMailboxes(mailboxes);
-      const saved = localStorage.getItem(ACTIVE_MAILBOX_KEY);
-      if (saved && mailboxes.some(m => m.mailbox_email === saved)) { setActiveMailbox(saved); setShowEmailLogin(false); }
-      else { setActiveMailbox(null); setShowEmailLogin(true); if (saved) localStorage.removeItem(ACTIVE_MAILBOX_KEY); }
+    if (!user) return;
+    setMailboxesLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
+      if (error) throw error;
+      if (data) {
+        const baseMailboxes = data as AvailableMailbox[];
+        const mailboxes = await Promise.all(baseMailboxes.map(async mailbox => {
+          if (mailbox.mailbox_provider !== 'gmail') return mailbox;
+          try {
+            const { data: connectionData, error: connectionError } = await supabase.functions.invoke('gmail-list-connections', { body: { mailboxEmail: mailbox.mailbox_email } });
+            if (connectionError || connectionData?.success !== true) return mailbox;
+            const connectedAccounts = [...new Set((connectionData.connections || []).map((item: any) => String(item.google_account_email || '').trim().toLowerCase()).filter(Boolean))];
+            return { ...mailbox, connected_accounts: connectedAccounts, is_connected: connectedAccounts.length > 0 };
+          } catch {
+            return mailbox;
+          }
+        }));
+        setAvailableMailboxes(mailboxes);
+        const saved = localStorage.getItem(ACTIVE_MAILBOX_KEY);
+        if (saved && mailboxes.some(m => m.mailbox_email === saved)) { setActiveMailbox(saved); setShowEmailLogin(false); }
+        else { setActiveMailbox(null); setShowEmailLogin(true); if (saved) localStorage.removeItem(ACTIVE_MAILBOX_KEY); }
+      }
+    } catch (error) {
+      console.error('Available mailboxes could not be loaded:', error);
+    } finally {
+      setMailboxesLoading(false);
     }
-    setMailboxesLoading(false);
   }, [user]);
   const selectMailbox = useCallback((mailboxEmail: string) => { setActiveMailbox(mailboxEmail); localStorage.setItem(ACTIVE_MAILBOX_KEY, mailboxEmail); setShowEmailLogin(false); setSelectedEmailId(null); setCheckedIds(new Set()); setSearchTerm(''); setMobileToolbarExpanded(false); }, []);
   const connectGmail = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
     setConnectingEmail(mailboxEmail); try { const { data, error } = await supabase.functions.invoke('gmail-oauth-start', { body: { mailboxEmail } }); if (error || !data?.url) throw new Error(error?.message || 'Could not start Gmail connection'); window.location.href = data.url; } catch (e: any) { toast.error(e.message || 'Could not start Gmail connection'); setConnectingEmail(null); }
   };
-  const disconnectGmail = async (mailboxEmail: string) => {
-    setDisconnectingEmail(mailboxEmail); try { const { error } = await supabase.functions.invoke('gmail-oauth-disconnect', { body: { mailboxEmail } }); if (error) throw error; toast.success(`Signed out of ${mailboxEmail}`); if (activeMailbox === mailboxEmail) { setActiveMailbox(null); localStorage.removeItem(ACTIVE_MAILBOX_KEY); setShowEmailLogin(true); } fetchAvailableMailboxes(); } catch (e: any) { toast.error(e.message || 'Could not disconnect this account'); } finally { setDisconnectingEmail(null); }
+  const disconnectGmail = async (mailboxEmail: string, googleAccountEmail?: string) => {
+    setDisconnectingEmail(mailboxEmail);
+    try {
+      const { data, error } = await supabase.functions.invoke('gmail-oauth-disconnect', { body: { mailboxEmail, ...(googleAccountEmail ? { googleAccountEmail } : {}) } });
+      if (error || data?.success !== true) throw new Error(error?.message || data?.error || 'Could not disconnect this Google account');
+      toast.success(googleAccountEmail ? `Disconnected ${googleAccountEmail}` : `Disconnected Gmail for ${mailboxEmail}`);
+      await fetchAvailableMailboxes();
+    } catch (e: any) {
+      toast.error(e.message || 'Could not disconnect this account');
+    } finally {
+      setDisconnectingEmail(null);
+    }
   };
   const syncGmailNow = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
