@@ -60,6 +60,14 @@ create table public.admin_mailboxes(
  provider_account_id text,
  status text not null default 'active'
 );
+create table public.gmail_oauth_state(
+ state text primary key,
+ requested_by uuid,
+ mailbox_email text,
+ created_at timestamptz not null default now(),
+ used boolean not null default false
+);
+
 insert into public.admin_mailboxes(user_id,mailbox_email,mailbox_provider,provider_account_id,status) values
  ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
