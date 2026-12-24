@@ -89,7 +89,7 @@ serve(async (req) => {
       if (mailboxError || !isAuthorizedMailbox) return new Response(JSON.stringify({ error: "Forbidden: mailbox access denied" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       const { data: assignments, error: assignmentError } = await svc.from("admin_mailboxes")
-        .select("id,provider_account_id")
+        .select("id")
         .eq("user_id", userData.user.id)
         .eq("mailbox_email", mailboxEmail.trim().toLowerCase())
         .eq("mailbox_provider", "gmail")
