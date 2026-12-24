@@ -21,7 +21,8 @@ alter table public.admin_emails
   add column if not exists gmail_scope text generated always as (
     case
       when source = 'gmail' then
-        coalesce(gmail_mailbox_id::text, 'legacy') || ':' ||
+        coalesce(gmail_owner_user_id::text, 'legacy') || ':' ||
+        coalesce(lower(account_email), '') || ':' ||
         coalesce(lower(gmail_google_account_email), '')
       else ''
     end
@@ -88,8 +89,8 @@ where d.provider = 'gmail'
 with unique_active_identity as (
   select lower(m.mailbox_email) as mailbox_email,
          m.user_id as owner_user_id,
-         (array_agg(t.mailbox_id))[1] as mailbox_id,
-         (array_agg(lower(t.google_account_email)))[1] as google_account_email
+         (array_agg(t.mailbox_id order by t.updated_at desc))[1] as mailbox_id,
+         (array_agg(lower(t.google_account_email) order by t.updated_at desc))[1] as google_account_email
   from public.admin_mailboxes m
   join public.gmail_oauth_tokens t
     on t.mailbox_id = m.id
@@ -98,7 +99,7 @@ with unique_active_identity as (
   where lower(m.mailbox_provider) = 'gmail'
     and m.status = 'active'
   group by lower(m.mailbox_email), m.user_id
-  having count(distinct (t.mailbox_id, lower(t.google_account_email))) = 1
+  having count(distinct lower(t.google_account_email)) = 1
 )
 update public.admin_emails e
 set gmail_mailbox_id = i.mailbox_id,
@@ -112,8 +113,8 @@ where e.source = 'gmail'
 with unique_active_identity as (
   select lower(m.mailbox_email) as mailbox_email,
          m.user_id as owner_user_id,
-         (array_agg(t.mailbox_id))[1] as mailbox_id,
-         (array_agg(lower(t.google_account_email)))[1] as google_account_email
+         (array_agg(t.mailbox_id order by t.updated_at desc))[1] as mailbox_id,
+         (array_agg(lower(t.google_account_email) order by t.updated_at desc))[1] as google_account_email
   from public.admin_mailboxes m
   join public.gmail_oauth_tokens t
     on t.mailbox_id = m.id
@@ -122,7 +123,7 @@ with unique_active_identity as (
   where lower(m.mailbox_provider) = 'gmail'
     and m.status = 'active'
   group by lower(m.mailbox_email), m.user_id
-  having count(distinct (t.mailbox_id, lower(t.google_account_email))) = 1
+  having count(distinct lower(t.google_account_email)) = 1
 )
 update public.email_delivery_events d
 set gmail_mailbox_id = i.mailbox_id,
