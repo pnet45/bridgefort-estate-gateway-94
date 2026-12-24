@@ -17,7 +17,7 @@ begin
   if has_table_privilege('authenticated','public.gmail_oauth_tokens','select') then
     raise exception 'Authenticated administrators must not have direct OAuth token table access';
   end if;
-end $;
+end $$;
 
 -- The new uniqueness scope permits the same Gmail message ID under a
 -- different Google identity while retaining one row per assignment/identity.
@@ -33,11 +33,29 @@ select
 from public.admin_mailboxes m
 where m.user_id='10000000-0000-0000-0000-000000000001'
   and m.mailbox_email='account@bridgeforthomes.com'
-  and m.mailbox_provider='gmail';
+  and m.mailbox_provider='gmail'
+limit 1;
+insert into public.admin_emails(
+  id,source,from_email,to_email,subject,body,account_email,external_ref,
+  gmail_owner_user_id,gmail_mailbox_id,gmail_google_account_email
+)
+select
+  '20000000-0000-0000-0000-000000000006','gmail','client@example.com',
+  'account@bridgeforthomes.com','Duplicate same identity assignment',
+  'Should conflict by owner/mailbox/identity','account@bridgeforthomes.com','legacy-owner-message',
+  '10000000-0000-0000-0000-000000000001',m.id,'account.personal@gmail.com'
+from public.admin_mailboxes m
+where m.user_id='10000000-0000-0000-0000-000000000001'
+  and m.mailbox_email='account@bridgeforthomes.com'
+  and m.mailbox_provider='gmail'
+  and m.id <> (select gmail_mailbox_id from public.admin_emails where id='20000000-0000-0000-0000-000000000001')
+limit 1
+on conflict do nothing;
+
 do $
 begin
   if (select count(*) from public.admin_emails where source='gmail' and external_ref='legacy-owner-message') <> 2 then
-    raise exception 'Gmail message uniqueness must be scoped by Google identity';
+    raise exception 'Gmail message uniqueness must be scoped by owner, company mailbox and Google identity';
   end if;
 end $;
 
