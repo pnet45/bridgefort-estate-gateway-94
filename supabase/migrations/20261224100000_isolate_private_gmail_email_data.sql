@@ -486,3 +486,76 @@ $function$;
 
 revoke all on function public.set_admin_email_shares(uuid, uuid[]) from public, anon;
 grant execute on function public.set_admin_email_shares(uuid, uuid[]) to authenticated;
+
+-- OAuth state is bound to one exact owner assignment so the callback cannot
+-- infer ownership from a shared mailbox address or select another admin's row.
+alter table public.gmail_oauth_state
+  add column if not exists mailbox_id uuid references public.admin_mailboxes(id) on delete set null;
+
+-- A newly connected Google identity is owned by the exact assignment and is
+-- eligible for scheduled sync without editing the assignment allow-list.
+-- Keep the existing Vault service-key contract used by the active cron job.
+create schema if not exists bridgefort_private authorization postgres;
+revoke all on schema bridgefort_private from public, anon, authenticated, service_role;
+
+create or replace function bridgefort_private.schedule_active_gmail_mailbox_syncs()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_service_key text;
+  v_mailbox record;
+  v_queued integer := 0;
+begin
+  select ds.decrypted_secret
+    into v_service_key
+    from vault.decrypted_secrets ds
+   where ds.name = 'gmail_sync_service_role_key'
+   limit 1;
+
+  if coalesce(v_service_key, '') = '' then
+    raise exception 'gmail_sync_service_role_key is missing from Supabase Vault';
+  end if;
+
+  for v_mailbox in
+    select
+      m.id as mailbox_id,
+      lower(btrim(m.mailbox_email)) as mailbox_email,
+      lower(btrim(t.google_account_email)) as google_account_email
+    from public.admin_mailboxes m
+    join public.gmail_oauth_tokens t
+      on t.mailbox_id = m.id
+     and lower(t.email) = lower(m.mailbox_email)
+     and t.is_active is true
+    where m.mailbox_provider = 'gmail'
+      and m.status = 'active'
+      and nullif(btrim(t.google_account_email), '') is not null
+    order by lower(m.mailbox_email), lower(t.google_account_email)
+  loop
+    perform net.http_post(
+      url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-sync-to-db',
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'Authorization', 'Bearer ' || v_service_key
+      ),
+      body := jsonb_build_object(
+        'maxPerLabel', 25,
+        'mailboxEmail', v_mailbox.mailbox_email,
+        'mailboxId', v_mailbox.mailbox_id,
+        'googleAccountEmail', v_mailbox.google_account_email
+      )
+    );
+    v_queued := v_queued + 1;
+  end loop;
+
+  return v_queued;
+end;
+$function$;
+
+revoke all on function bridgefort_private.schedule_active_gmail_mailbox_syncs()
+  from public, anon, authenticated, service_role;
+
+comment on function bridgefort_private.schedule_active_gmail_mailbox_syncs() is
+  'Internal cron entry point. Queues Gmail sync for each active owner-assignment / connected Google identity pair; no pre-filled identity allow-list is required.';
