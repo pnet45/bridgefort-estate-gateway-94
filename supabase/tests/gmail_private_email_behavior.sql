@@ -145,3 +145,44 @@ begin
 end $$;
 
 reset role;
+
+-- Scheduled sync includes every active owner-owned token, even when the
+-- assignment's legacy provider_account_id allow-list is empty. Duplicate rows
+-- for one owner/mailbox/Google identity produce one scheduled request.
+update public.admin_mailboxes
+set provider_account_id = null
+where user_id='10000000-0000-0000-0000-000000000001'
+  and mailbox_email='account@bridgeforthomes.com'
+  and mailbox_provider='gmail';
+
+select bridgefort_private.schedule_active_gmail_mailbox_syncs();
+
+do $
+declare n integer;
+begin
+  select count(*) into n from net.test_http_requests;
+  if n <> 4 then
+    raise exception 'Expected four unique active owner/mailbox/Google identity sync requests, got %', n;
+  end if;
+  if exists (
+    select 1 from net.test_http_requests
+    where request_body->>'mailboxEmail'='inactive@bridgeforthomes.com'
+  ) then
+    raise exception 'Inactive Gmail assignment was scheduled';
+  end if;
+  if not exists (
+    select 1 from net.test_http_requests
+    where request_body->>'mailboxEmail'='account@bridgeforthomes.com'
+      and request_body->>'googleAccountEmail'='account.personal@gmail.com'
+  ) then
+    raise exception 'Newly self-connected Google identity was excluded by the old allow-list';
+  end if;
+  if exists (
+    select 1 from net.test_http_requests
+    where request_headers->>'Authorization' <> 'Bearer test-service-role-key'
+       or coalesce(request_body->>'mailboxId','') = ''
+       or coalesce(request_body->>'googleAccountEmail','') = ''
+  ) then
+    raise exception 'Scheduled Gmail sync request did not include the expected private credentials / exact identity';
+  end if;
+end $;
