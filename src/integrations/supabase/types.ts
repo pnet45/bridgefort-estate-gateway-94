@@ -3309,6 +3309,7 @@ export type Database = {
         Row: {
           created_at: string
           mailbox_email: string | null
+          mailbox_id: string | null
           requested_by: string | null
           state: string
           used: boolean
@@ -3317,6 +3318,7 @@ export type Database = {
         Insert: {
           created_at?: string
           mailbox_email?: string | null
+          mailbox_id?: string | null
           requested_by?: string | null
           state: string
           used?: boolean
@@ -3324,6 +3326,7 @@ export type Database = {
         Update: {
           created_at?: string
           mailbox_email?: string | null
+          mailbox_id?: string | null
           requested_by?: string | null
           state?: string
           used?: boolean
@@ -3334,6 +3337,13 @@ export type Database = {
             columns: ["requested_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gmail_oauth_state_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailboxes"
             referencedColumns: ["id"]
           },
         ]
