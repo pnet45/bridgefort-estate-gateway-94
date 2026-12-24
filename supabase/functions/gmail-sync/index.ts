@@ -172,7 +172,6 @@ Deno.serve(async (req) => {
         ...patch, updated_at: new Date().toISOString(),
       }).eq("source", "gmail").eq("external_ref", messageId)
         .eq("account_email", mailboxEmail)
-        .eq("gmail_mailbox_id", googleMailboxId)
         .eq("gmail_google_account_email", googleAccountEmail)
         .eq("gmail_owner_user_id", ud.user.id)
         .select("id").maybeSingle();
