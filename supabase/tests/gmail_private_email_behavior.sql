@@ -177,6 +177,23 @@ end $$;
 
 reset role;
 
+-- Shared assignment rows must not retain or accept private Google identities.
+update public.admin_mailboxes
+set provider_account_id='leak@example.com'
+where user_id='10000000-0000-0000-0000-000000000001'
+  and mailbox_email='account@bridgeforthomes.com'
+  and mailbox_provider='gmail';
+
+do $privacy$
+begin
+  if exists (
+    select 1 from public.admin_mailboxes
+    where lower(mailbox_provider)='gmail' and provider_account_id is not null
+  ) then
+    raise exception 'Google identities remain exposed in shared mailbox assignments';
+  end if;
+end $privacy$;
+
 -- Scheduled sync includes every active owner-owned token, even when the
 -- assignment's legacy provider_account_id allow-list is empty. Duplicate rows
 -- for one owner/mailbox/Google identity produce one scheduled request.
