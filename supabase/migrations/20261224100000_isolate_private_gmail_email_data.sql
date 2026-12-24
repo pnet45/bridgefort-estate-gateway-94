@@ -682,3 +682,40 @@ for each row execute function public.clear_shared_gmail_provider_account_id();
 
 comment on column public.admin_mailboxes.provider_account_id is
   'Legacy non-Gmail provider reference only. Gmail Google identities are stored in owner-scoped gmail_oauth_tokens and must never be stored or exposed on shared assignment rows.';
+
+-- A mailbox manager may administer the company assignment, but must not
+-- transfer, deactivate or delete an active Gmail identity out from under its
+-- owner. The owner disconnects all Google identities first; then the
+-- assignment may be changed or removed through the normal manager workflow.
+create or replace function public.protect_active_gmail_assignment_owner()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if old.mailbox_provider = 'gmail'
+     and current_user not in ('service_role', 'postgres', 'supabase_admin')
+     and exists (
+       select 1 from public.gmail_oauth_tokens t
+       where t.mailbox_id = old.id and t.is_active = true
+     ) then
+    if tg_op = 'DELETE'
+       or new.user_id is distinct from old.user_id
+       or new.mailbox_email is distinct from old.mailbox_email
+       or new.mailbox_provider is distinct from old.mailbox_provider
+       or new.status is distinct from old.status then
+      raise exception 'The assigned administrator must disconnect their Google accounts from Email Center before this Gmail assignment can be transferred, deactivated or removed';
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_protect_active_gmail_assignment_owner on public.admin_mailboxes;
+create trigger trg_protect_active_gmail_assignment_owner
+before update or delete on public.admin_mailboxes
+for each row execute function public.protect_active_gmail_assignment_owner();
