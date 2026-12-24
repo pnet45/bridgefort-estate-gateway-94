@@ -20,6 +20,7 @@ function mockSupabase() {
       return {
         select() { return this; },
         eq() { return this; },
+        ilike() { return this; },
         order() { return this; },
         async limit() { return { data: [tokenRow], error: null }; },
         update(values: Record<string, unknown>) {
