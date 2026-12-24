@@ -77,8 +77,9 @@ end $privacy$;
 do $privacy$
 begin
   if not exists (
-    select 1 from information_schema.columns
-    where table_schema='public' and table_name='gmail_oauth_state' and column_name='mailbox_id'
+    select 1 from pg_catalog.pg_attribute
+    where attrelid='public.gmail_oauth_state'::regclass
+      and attname='mailbox_id' and not attisdropped
   ) then
     raise exception 'Gmail OAuth state is not bound to an exact assignment';
   end if;
