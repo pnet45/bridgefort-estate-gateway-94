@@ -415,7 +415,7 @@ returns table (user_id uuid, display_name text, email text)
 language sql
 stable
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, public, auth
 as $function$
   select
     p.id as user_id,
@@ -440,7 +440,7 @@ create or replace function public.set_admin_email_shares(_email_id uuid, _shared
 returns integer
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, public, auth
 as $function$
 declare
   v_owner uuid := auth.uid();
