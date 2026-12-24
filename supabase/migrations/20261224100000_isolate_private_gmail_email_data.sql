@@ -560,3 +560,32 @@ revoke all on function bridgefort_private.schedule_active_gmail_mailbox_syncs()
 
 comment on function bridgefort_private.schedule_active_gmail_mailbox_syncs() is
   'Internal cron entry point. Queues Gmail sync for each active owner-assignment / connected Google identity pair; no pre-filled identity allow-list is required.';
+
+-- Do not let an authenticated owner rewrite the identity binding on a Gmail
+-- row. Otherwise a forged mailbox_id / Google identity could turn an owned
+-- message row into a confused-deputy request for another assignment's token.
+create or replace function public.prevent_gmail_owner_binding_changes()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if (old.source = 'gmail' or new.source = 'gmail')
+     and current_user not in ('service_role', 'postgres', 'supabase_admin') then
+    if new.source is distinct from old.source
+       or new.gmail_owner_user_id is distinct from old.gmail_owner_user_id
+       or new.gmail_mailbox_id is distinct from old.gmail_mailbox_id
+       or new.gmail_google_account_email is distinct from old.gmail_google_account_email
+       or new.external_ref is distinct from old.external_ref
+       or new.account_email is distinct from old.account_email then
+      raise exception 'Gmail message ownership and provider identity fields are immutable';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_prevent_gmail_owner_binding_changes on public.admin_emails;
+create trigger trg_prevent_gmail_owner_binding_changes
+before update on public.admin_emails
+for each row execute function public.prevent_gmail_owner_binding_changes();
