@@ -106,7 +106,11 @@ serve(async (req) => {
         .in("mailbox_id", assignmentIds)
         .order("updated_at", { ascending: false });
       if (tokenError) throw tokenError;
-      const selectedToken = (activeTokens || []).find((row: any) => allowedAccounts.includes(String(row.google_account_email || "").toLowerCase()));
+      const requestedGoogleAccount = String(body?.googleAccountEmail || "").trim().toLowerCase();
+      const selectedToken = (activeTokens || []).find((row: any) => {
+        const identity = String(row.google_account_email || "").trim().toLowerCase();
+        return allowedAccounts.includes(identity) && (!requestedGoogleAccount || identity === requestedGoogleAccount);
+      });
       googleAccountEmail = selectedToken?.google_account_email;
       googleMailboxId = selectedToken?.mailbox_id;
       if (!googleAccountEmail || !googleMailboxId) return new Response(JSON.stringify({ error: "No active authorized Google account is connected to this mailbox" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
