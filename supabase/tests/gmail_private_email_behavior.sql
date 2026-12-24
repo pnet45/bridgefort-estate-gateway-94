@@ -2,7 +2,7 @@
 \set ON_ERROR_STOP on
 
 -- Backfill is conservative: one owner is assigned; a mailbox with two owners is quarantined.
-do $$
+do $privacy$
 begin
   if (select gmail_owner_user_id from public.admin_emails where id='20000000-0000-0000-0000-000000000001')
      <> '10000000-0000-0000-0000-000000000001'::uuid then
@@ -17,7 +17,7 @@ begin
   if has_table_privilege('authenticated','public.gmail_oauth_tokens','select') then
     raise exception 'Authenticated administrators must not have direct OAuth token table access';
   end if;
-end $$;
+end $privacy$;
 
 -- The new uniqueness scope permits the same Gmail message ID under a
 -- different Google identity while retaining one row per assignment/identity.
@@ -52,17 +52,17 @@ where m.user_id='10000000-0000-0000-0000-000000000001'
 limit 1
 on conflict do nothing;
 
-do $$
+do $privacy$
 begin
   if (select count(*) from public.admin_emails where source='gmail' and external_ref='legacy-owner-message') <> 2 then
     raise exception 'Gmail message uniqueness must be scoped by owner, company mailbox and Google identity';
   end if;
-end $$;
+end $privacy$;
 
 -- The owner can read their own Gmail content and its delivery metadata.
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
-do $$
+do $privacy$
 declare n integer;
 begin
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000001';
@@ -71,7 +71,7 @@ begin
   if n <> 1 then raise exception 'Gmail owner cannot read their own delivery metadata'; end if;
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000003';
   if n <> 1 then raise exception 'Existing shared Resend mailbox access was broken'; end if;
-end $$;
+end $privacy$;
 
 -- OAuth callback state must carry an exact owner assignment.
 do $privacy$
@@ -100,17 +100,17 @@ end $privacy$;
 
 -- A different administrator and a Global Admin cannot read private Gmail data.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
-do $$
+do $privacy$
 declare n integer;
 begin
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000001';
   if n <> 0 then raise exception 'Another administrator can read private Gmail content'; end if;
   select count(*) into n from public.email_delivery_events where event_key='gmail-owner-event';
   if n <> 0 then raise exception 'Another administrator can read private Gmail delivery metadata'; end if;
-end $$;
+end $privacy$;
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000005',false);
-do $$
+do $privacy$
 declare n integer;
 begin
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000001';
@@ -119,7 +119,7 @@ begin
   if n <> 0 then raise exception 'Global Admin can read private Gmail delivery metadata'; end if;
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000003';
   if n <> 1 then raise exception 'Global Admin lost existing Resend visibility'; end if;
-end $;
+end $privacy$;
 
 select set_config('request.jwt.claim.role','authenticated',false);
 do $privacy$
@@ -189,7 +189,7 @@ select public.set_admin_email_shares(
 );
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
-do $$
+do $privacy$
 declare n integer; affected integer;
 begin
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000001';
@@ -202,7 +202,7 @@ begin
   delete from public.admin_emails where id='20000000-0000-0000-0000-000000000001';
   get diagnostics affected = row_count;
   if affected <> 0 then raise exception 'Shared recipient must not be able to delete the Gmail message'; end if;
-end $$;
+end $privacy$;
 
 reset role;
 
