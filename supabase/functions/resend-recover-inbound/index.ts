@@ -168,7 +168,7 @@ serve(async (req) => {
       is_starred: false,
       created_at: createdAt,
       updated_at: now,
-    }, { onConflict: "source,external_ref" });
+    }, { onConflict: "source,external_ref,gmail_scope" });
     if (insertError) throw insertError;
 
     const { error: auditError } = await supabase.from("email_delivery_webhook_events").upsert({
