@@ -90,7 +90,7 @@ where d.provider = 'gmail'
 with unique_active_identity as (
   select lower(m.mailbox_email) as mailbox_email,
          m.user_id as owner_user_id,
-         (array_agg(t.mailbox_id order by t.updated_at desc))[1] as mailbox_id,
+         (array_agg(t.mailbox_id order by t.mailbox_id))[1] as mailbox_id,
          (array_agg(lower(t.google_account_email) order by t.updated_at desc))[1] as google_account_email
   from public.admin_mailboxes m
   join public.gmail_oauth_tokens t
@@ -114,7 +114,7 @@ where e.source = 'gmail'
 with unique_active_identity as (
   select lower(m.mailbox_email) as mailbox_email,
          m.user_id as owner_user_id,
-         (array_agg(t.mailbox_id order by t.updated_at desc))[1] as mailbox_id,
+         (array_agg(t.mailbox_id order by t.mailbox_id))[1] as mailbox_id,
          (array_agg(lower(t.google_account_email) order by t.updated_at desc))[1] as google_account_email
   from public.admin_mailboxes m
   join public.gmail_oauth_tokens t
