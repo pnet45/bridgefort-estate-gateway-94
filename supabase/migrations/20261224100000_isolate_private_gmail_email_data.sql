@@ -640,16 +640,20 @@ as $function$
       when lower(m.mailbox_provider) <> 'gmail' then true
       else exists (
         select 1
-        from public.gmail_oauth_tokens t
-        where t.mailbox_id = m.mailbox_id
-          and lower(t.email) = lower(m.mailbox_email)
-          and t.is_active = true
-          and nullif(btrim(t.google_account_email), '') is not null
+        from public.admin_mailboxes owner_assignment
+        join public.gmail_oauth_tokens t
+          on t.mailbox_id = owner_assignment.id
+         and lower(t.email) = lower(owner_assignment.mailbox_email)
+         and t.is_active = true
+         and nullif(btrim(t.google_account_email), '') is not null
+        where owner_assignment.user_id = m.user_id
+          and lower(owner_assignment.mailbox_email) = lower(m.mailbox_email)
+          and lower(owner_assignment.mailbox_provider) = 'gmail'
+          and owner_assignment.status = 'active'
       )
     end as is_connected
   from (
     select distinct
-      am.id as mailbox_id,
       am.user_id,
       am.mailbox_email,
       am.mailbox_provider
@@ -658,7 +662,6 @@ as $function$
       and am.status = 'active'
     union
     select distinct
-      am.id as mailbox_id,
       am.user_id,
       am.mailbox_email,
       am.mailbox_provider
