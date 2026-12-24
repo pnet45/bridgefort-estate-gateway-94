@@ -494,9 +494,34 @@ grant execute on function public.set_admin_email_shares(uuid, uuid[]) to authent
 alter table public.gmail_oauth_state
   add column if not exists mailbox_id uuid references public.admin_mailboxes(id) on delete set null;
 
+-- Verify the private cron token server-side. The token remains in Vault and
+-- is never sent as a Bearer JWT to the Supabase Edge gateway.
+create or replace function public.is_valid_gmail_sync_cron_token(p_token text)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from vault.decrypted_secrets ds
+    where ds.name = 'gmail_sync_service_role_key'
+      and ds.decrypted_secret = p_token
+  );
+$function$;
+
+revoke all on function public.is_valid_gmail_sync_cron_token(text)
+  from public, anon, authenticated;
+grant execute on function public.is_valid_gmail_sync_cron_token(text)
+  to service_role;
+
+comment on function public.is_valid_gmail_sync_cron_token(text) is
+  'Internal verifier for the Gmail sync cron token stored in Supabase Vault; returns only a boolean.';
+
 -- A newly connected Google identity is owned by the exact assignment and is
 -- eligible for scheduled sync without editing the assignment allow-list.
--- Keep the existing Vault service-key contract used by the active cron job.
+-- The gateway API key routes the request; the separate Vault cron token is
+-- verified by the service-role-only RPC in gmail-sync-to-db.
 create schema if not exists bridgefort_private authorization postgres;
 revoke all on schema bridgefort_private from public, anon, authenticated, service_role;
 
@@ -507,18 +532,23 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_service_key text;
+  v_cron_token text;
+  v_gateway_key text;
   v_mailbox record;
   v_queued integer := 0;
 begin
-  select ds.decrypted_secret
-    into v_service_key
+  select
+    max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_service_role_key'),
+    max(ds.decrypted_secret) filter (where ds.name = 'gmail_sync_gateway_api_key')
+    into v_cron_token, v_gateway_key
     from vault.decrypted_secrets ds
-   where ds.name = 'gmail_sync_service_role_key'
-   limit 1;
+   where ds.name in ('gmail_sync_service_role_key', 'gmail_sync_gateway_api_key');
 
-  if coalesce(v_service_key, '') = '' then
+  if coalesce(v_cron_token, '') = '' then
     raise exception 'gmail_sync_service_role_key is missing from Supabase Vault';
+  end if;
+  if coalesce(v_gateway_key, '') = '' then
+    raise exception 'gmail_sync_gateway_api_key is missing from Supabase Vault';
   end if;
 
   for v_mailbox in
@@ -540,7 +570,9 @@ begin
       url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-sync-to-db',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
-        'Authorization', 'Bearer ' || v_service_key
+        'apikey', v_gateway_key,
+        'Authorization', 'Bearer ' || v_gateway_key,
+        'x-bridgefort-cron-key', v_cron_token
       ),
       body := jsonb_build_object(
         'maxPerLabel', 25,
@@ -560,7 +592,7 @@ revoke all on function bridgefort_private.schedule_active_gmail_mailbox_syncs()
   from public, anon, authenticated, service_role;
 
 comment on function bridgefort_private.schedule_active_gmail_mailbox_syncs() is
-  'Internal cron entry point. Queues Gmail sync for each active owner-assignment / connected Google identity pair; no pre-filled identity allow-list is required.';
+  'Internal cron entry point. Queues Gmail sync for each active owner-assignment / connected Google identity pair; no pre-filled identity allow-list is required. The gateway key and private cron token are loaded from Vault.';
 
 -- Do not let an authenticated owner rewrite the identity binding on a Gmail
 -- row. Otherwise a forged mailbox_id / Google identity could turn an owned
