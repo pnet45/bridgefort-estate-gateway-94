@@ -46,10 +46,10 @@ on conflict do nothing;
 
 create or replace function auth.uid()
 returns uuid language sql stable
-as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+as $auth$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $auth$;
 create or replace function auth.role()
 returns text language sql stable
-as $ select nullif(current_setting('request.jwt.claim.role', true), '') $;
+as $auth$ select nullif(current_setting('request.jwt.claim.role', true), '') $auth$;
 
 create table public.global_admin_test_users(user_id uuid primary key);
 insert into public.global_admin_test_users values ('10000000-0000-0000-0000-000000000005');
@@ -138,7 +138,7 @@ $;
 
 create or replace function public.can_manage_mailboxes(_user_id uuid)
 returns boolean language sql stable security definer set search_path=public
-as $ select public.is_global_admin(_user_id) or public.user_has_permission(_user_id,'admin:assign_email') $;
+as $perm$ select public.is_global_admin(_user_id) or public.user_has_permission(_user_id,'admin:assign_email') $perm$;
 
 create table public.email_message_assignments(
  id uuid primary key default gen_random_uuid(),
