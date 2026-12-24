@@ -162,6 +162,28 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
     const mimeType = attachment.content_type || 'application/octet-stream';
 
     try {
+      // Gmail attachments are fetched through the owner's exact connected
+      // Google identity, with server-side message ownership / share checks.
+      if (email.source === 'gmail') {
+        const original = email._original;
+        const emailId = original?.id;
+        const messageId = original?.external_ref;
+        const mailboxEmail = email.account_email || original?.account_email;
+        if (!emailId || !messageId || !mailboxEmail) {
+          throw new Error('This Gmail attachment is missing its private message reference. Re-sync the message and try again.');
+        }
+        toast({ title: 'Downloading Gmail attachment...' } as any);
+        const { data: response, error } = await supabase.functions.invoke('gmail-sync', {
+          body: { action: 'get-attachment', emailId, messageId, attachmentId: attachment.id, mailboxEmail },
+        });
+        if (error || !response?.success) throw new Error(error?.message || response?.error || 'Gmail attachment access was denied');
+        const encoded = String(response.data?.data || response.data?.content || '').replace(/-/g, '+').replace(/_/g, '/');
+        if (!encoded) throw new Error('Google returned an empty attachment');
+        const padded = encoded + '='.repeat((4 - encoded.length % 4) % 4);
+        downloadBlob(padded, mimeType, filename);
+        return;
+      }
+
       // Preferred path: attachments mirrored into the private
       // `email-attachments` bucket. They are admin-only, so we mint a
       // short-lived signed URL instead of relying on a public URL.
