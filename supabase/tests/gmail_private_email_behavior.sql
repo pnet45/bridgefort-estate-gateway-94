@@ -268,4 +268,11 @@ begin
      or public.is_valid_gmail_sync_cron_token('wrong-token') then
     raise exception 'Private Gmail cron token verifier did not validate Vault credentials correctly';
   end if;
+  if has_function_privilege('authenticated','public.is_valid_gmail_sync_cron_token(text)','execute')
+     or has_function_privilege('anon','public.is_valid_gmail_sync_cron_token(text)','execute') then
+    raise exception 'Gmail cron token verifier must not be callable by public users';
+  end if;
+  if not has_function_privilege('service_role','public.is_valid_gmail_sync_cron_token(text)','execute') then
+    raise exception 'Service role must be able to validate the private Gmail cron token';
+  end if;
 end $privacy$;
