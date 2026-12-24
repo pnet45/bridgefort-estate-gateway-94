@@ -87,6 +87,43 @@ Deno.serve(async (req) => {
     const mailboxEmail = String(body?.mailboxEmail || "").trim().toLowerCase();
     if (!mailboxEmail) throw Object.assign(new Error("No Gmail mailbox selected"), { status: 400 });
 
+    // Gmail attachments are served only after checking the exact mirrored
+    // message row. The owner may fetch them, or a recipient with an explicit
+    // owner-created share may fetch that same message's attachment.
+    if (action === "get-attachment") {
+      const emailId = String(body?.emailId || "").trim();
+      const messageId = String(body?.messageId || "").trim();
+      const attachmentId = String(body?.attachmentId || "").trim();
+      if (!emailId || !messageId || !attachmentId) {
+        throw Object.assign(new Error("emailId, messageId and attachmentId are required for private Gmail attachments"), { status: 400 });
+      }
+      const { data: mirroredEmail, error: mirrorError } = await svc.from("admin_emails")
+        .select("id,account_email,external_ref,gmail_owner_user_id,gmail_mailbox_id,gmail_google_account_email")
+        .eq("id", emailId).eq("source", "gmail").eq("external_ref", messageId)
+        .eq("account_email", mailboxEmail).maybeSingle();
+      if (mirrorError) throw mirrorError;
+      if (!mirroredEmail || !mirroredEmail.gmail_mailbox_id || !mirroredEmail.gmail_google_account_email) {
+        throw Object.assign(new Error("This Gmail message has no verified private account mapping. Re-sync the message before downloading attachments."), { status: 403 });
+      }
+      let mayRead = mirroredEmail.gmail_owner_user_id === ud.user.id;
+      if (!mayRead) {
+        const { data: share, error: shareError } = await svc.from("admin_email_shares")
+          .select("id").eq("email_id", mirroredEmail.id).eq("shared_with_user_id", ud.user.id).maybeSingle();
+        if (shareError) throw shareError;
+        mayRead = !!share;
+      }
+      if (!mayRead) throw Object.assign(new Error("You do not have permission to access this Gmail attachment"), { status: 403 });
+      const attachment = await gmailFetch(
+        svc, mailboxEmail,
+        `/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
+        {}, mirroredEmail.gmail_google_account_email, mirroredEmail.gmail_mailbox_id,
+      );
+      return new Response(JSON.stringify({
+        success: true, data: attachment, mailboxEmail,
+        googleAccountEmail: mirroredEmail.gmail_google_account_email,
+      }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+
     const { data: access, error: ae } = await svc.rpc("user_mailbox_access", {
       _user_id: ud.user.id, _mailbox_email: mailboxEmail, _provider: "gmail"
     });
@@ -126,6 +163,9 @@ Deno.serve(async (req) => {
         ...patch, updated_at: new Date().toISOString(),
       }).eq("source", "gmail").eq("external_ref", messageId)
         .eq("account_email", mailboxEmail)
+        .eq("gmail_mailbox_id", googleMailboxId)
+        .eq("gmail_google_account_email", googleAccountEmail)
+        .eq("gmail_owner_user_id", ud.user.id)
         .select("id").maybeSingle();
       if (mirrorError) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but its local mailbox record could not be updated: " + mirrorError.message].filter(Boolean).join(" ");
       else if (!updated) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but no matching local mailbox record was found. Run mailbox sync to repair the mirror."].filter(Boolean).join(" ");
@@ -233,6 +273,9 @@ Deno.serve(async (req) => {
             status: "queued",
             attempt_count: 1,
             retryable: false,
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             metadata: {
               sender_id: ud.user.id,
               mailbox: mailboxEmail,
@@ -260,6 +303,9 @@ Deno.serve(async (req) => {
             sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_provider_event_type: "gmail.sent",
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             metadata: {
               sender_id: ud.user.id, mailbox: mailboxEmail, google_account_email: googleAccountEmail,
               to: body.to, cc: body.cc || null, bcc: body.bcc || null, thread_id: data.threadId || null,
@@ -288,9 +334,12 @@ Deno.serve(async (req) => {
             folder: "sent",
             source: "gmail",
             account_email: mailboxEmail,
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             is_read: true,
             external_ref: data.id,
-          }, { onConflict: "source,external_ref" });
+          }, { onConflict: "source,external_ref,gmail_scope" });
           if (mailboxRecordError) persistenceWarning = [persistenceWarning, `Gmail sent the message, but the Sent folder record could not be saved: ${mailboxRecordError.message}`].filter(Boolean).join(" ");
         }
         break;
