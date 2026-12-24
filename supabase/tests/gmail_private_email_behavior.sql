@@ -176,8 +176,8 @@ begin
   select count(*) into n
   from public.get_available_mailboxes('10000000-0000-0000-0000-000000000001'::uuid)
   where lower(mailbox_provider)='gmail' and is_connected;
-  if n <> 3 then
-    raise exception 'Owner mailbox picker did not report each active Gmail assignment as connected';
+  if n <> 2 then
+    raise exception 'Owner mailbox picker did not report each unique active Gmail mailbox as connected';
   end if;
 end $privacy$;
 
