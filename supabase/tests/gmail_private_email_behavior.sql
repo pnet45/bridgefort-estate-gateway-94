@@ -119,6 +119,14 @@ begin
   if n <> 0 then raise exception 'Global Admin can read private Gmail delivery metadata'; end if;
   select count(*) into n from public.admin_emails where id='20000000-0000-0000-0000-000000000003';
   if n <> 1 then raise exception 'Global Admin lost existing Resend visibility'; end if;
+  select count(*) into n from public.email_message_assignments where message_source='gmail';
+  if n <> 0 then raise exception 'Global Admin can read private Gmail assignment metadata'; end if;
+  select count(*) into n from public.email_message_assignment_history where message_source='gmail';
+  if n <> 0 then raise exception 'Global Admin can read private Gmail assignment history'; end if;
+  select count(*) into n from public.get_email_message_assignments('account@bridgeforthomes.com') where message_source='gmail';
+  if n <> 0 then raise exception 'Gmail assignment RPC exposed private message metadata'; end if;
+  select count(*) into n from public.get_email_message_assignments('account@bridgeforthomes.com') where message_source='resend';
+  if n <> 1 then raise exception 'Resend assignment RPC visibility was broken'; end if;
 end $privacy$;
 
 select set_config('request.jwt.claim.role','authenticated',false);
