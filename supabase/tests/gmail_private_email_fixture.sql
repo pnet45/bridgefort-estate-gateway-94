@@ -44,7 +44,10 @@ on conflict do nothing;
 
 create or replace function auth.uid()
 returns uuid language sql stable
-as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+as $ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $;
+create or replace function auth.role()
+returns text language sql stable
+as $ select nullif(current_setting('request.jwt.claim.role', true), '') $;
 
 create table public.global_admin_test_users(user_id uuid primary key);
 insert into public.global_admin_test_users values ('10000000-0000-0000-0000-000000000005');
