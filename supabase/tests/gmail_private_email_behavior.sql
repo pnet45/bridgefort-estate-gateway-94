@@ -121,6 +121,32 @@ begin
   if n <> 1 then raise exception 'Global Admin lost existing Resend visibility'; end if;
 end $$;
 
+-- Global Admin mailbox-management lookups must not reveal another user's Gmail connections.
+do $privacy$
+declare n integer;
+begin
+  select count(*) into n
+  from public.get_available_mailboxes('10000000-0000-0000-0000-000000000001'::uuid)
+  where lower(mailbox_provider)='gmail';
+  if n <> 0 then
+    raise exception 'Global Admin can enumerate another administrator Gmail assignments';
+  end if;
+end $privacy$;
+
+-- The owner sees their own Gmail assignments as connected even without a
+-- provider_account_id allow-list entry.
+select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
+do $privacy$
+declare n integer;
+begin
+  select count(*) into n
+  from public.get_available_mailboxes('10000000-0000-0000-0000-000000000001'::uuid)
+  where lower(mailbox_provider)='gmail' and is_connected;
+  if n <> 4 then
+    raise exception 'Owner mailbox picker did not report each active Gmail assignment as connected';
+  end if;
+end $privacy$;
+
 -- The owner explicitly shares one Gmail message with another administrator.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
 select public.set_admin_email_shares(
