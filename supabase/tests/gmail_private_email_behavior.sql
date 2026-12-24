@@ -58,8 +58,10 @@ end $$;
 
 -- The owner explicitly shares one Gmail message with another administrator.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000001',false);
-insert into public.admin_email_shares(email_id,owner_user_id,shared_with_user_id)
-values ('20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002');
+select public.set_admin_email_shares(
+  '20000000-0000-0000-0000-000000000001',
+  array['10000000-0000-0000-0000-000000000002'::uuid]
+);
 
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
 do $$
