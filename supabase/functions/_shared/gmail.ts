@@ -1,5 +1,14 @@
 export const GMAIL_API_URL = 'https://gmail.googleapis.com/gmail/v1';
 
+export class GmailReauthorizationRequired extends Error {
+  readonly code = "GMAIL_REAUTHORIZATION_REQUIRED";
+
+  constructor(mailboxEmail: string, googleAccountEmail?: string) {
+    super(`Google authorization for ${mailboxEmail}${googleAccountEmail ? ` (${googleAccountEmail})` : ""} has expired or been revoked. Reconnect this mailbox.`);
+    this.name = "GmailReauthorizationRequired";
+  }
+}
+
 export function requireEnv(name: string) {
   const v = Deno.env.get(name);
   if (!v) throw new Error(`${name} is not configured`);
@@ -31,8 +40,28 @@ export async function getValidAccessToken(
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: tokenRow.refresh_token as string, grant_type: 'refresh_token' }),
   });
   const refreshed = await res.json();
-  if (!res.ok) throw new Error(`Failed to refresh Gmail token: ${refreshed.error_description || refreshed.error || res.status}`);
-  await svc.from('gmail_oauth_tokens').update({ access_token: refreshed.access_token, expires_at: new Date(Date.now() + refreshed.expires_in * 1000).toISOString() }).eq('id', tokenRow.id as string);
+  if (!res.ok) {
+    const errorCode = String(refreshed?.error || "").toLowerCase();
+    if (errorCode === "invalid_grant") {
+      // A revoked/expired refresh token cannot recover by retrying. Mark only
+      // this exact mailbox + Google identity inactive so the scheduled importer
+      // stops retrying it and the mailbox picker offers an explicit reconnect.
+      const { error: deactivateError } = await svc
+        .from("gmail_oauth_tokens")
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq("id", tokenRow.id as string)
+        .eq("is_active", true);
+      if (deactivateError) {
+        throw new Error(`Google authorization expired, but the connection could not be marked inactive: ${deactivateError.message}`);
+      }
+      throw new GmailReauthorizationRequired(mailboxEmail, googleAccountEmail);
+    }
+    throw new Error(`Failed to refresh Gmail token [${res.status}]: ${refreshed?.error_description || refreshed?.error || "Google token endpoint rejected the request"}`);
+  }
+  const { error: saveError } = await svc.from('gmail_oauth_tokens')
+    .update({ access_token: refreshed.access_token, expires_at: new Date(Date.now() + refreshed.expires_in * 1000).toISOString() })
+    .eq('id', tokenRow.id as string);
+  if (saveError) throw new Error(`Failed to save refreshed Gmail access token: ${saveError.message}`);
   return refreshed.access_token as string;
 }
 
