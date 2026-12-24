@@ -64,7 +64,7 @@ export default function AdminEmailCenter() {
     // Query every delivery row visible under the signed-in user's mailbox RLS.
     // This keeps CC/BCC and thread metadata aligned with the unified multi-mailbox list.
     const deliveryQuery = supabase.from('email_delivery_events')
-      .select('provider,provider_message_id,metadata').not('provider_message_id', 'is', null);
+      .select('provider,provider_message_id,gmail_google_account_email,metadata').not('provider_message_id', 'is', null);
     const [mailResult, deliveryResult] = await Promise.all([
       supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
       deliveryQuery.limit(1000),
@@ -74,9 +74,13 @@ export default function AdminEmailCenter() {
     const formatRecipients = (value: unknown) => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean).join(', ') : typeof value === 'string' ? value : '';
     (deliveryResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider + ':' + row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
+      const identityScope = row.provider === 'gmail' ? ':' + String(row.gmail_google_account_email || '').toLowerCase() : '';
+      details.set(row.provider + ':' + row.provider_message_id + identityScope, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
     });
-    setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.source + ':' + email.external_ref) || {}) })));
+    setAdminEmails(mailResult.data.map((email: any) => {
+      const identityScope = email.source === 'gmail' ? ':' + String(email.gmail_google_account_email || '').toLowerCase() : '';
+      return { ...email, ...(details.get(email.source + ':' + email.external_ref + identityScope) || {}) };
+    }));
   }, []);
   const fetchEmailAssignments = useCallback(async (mailboxEmail?: string) => {
     const mailbox = mailboxEmail || activeMailbox;
