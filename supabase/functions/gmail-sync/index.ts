@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
           svc.rpc("has_role", { _user_id: ud.user.id, _role: "admin" }),
           svc.rpc("is_global_admin", { _user_id: ud.user.id }),
         ]);
-        if (roleError || globalRoleError || (!isActiveAdmin && !isGlobalAdmin)) {
+        if (roleError || (!isActiveAdmin && (globalRoleError || !isGlobalAdmin))) {
           throw Object.assign(new Error("Only an active administrator can access a shared Gmail attachment"), { status: 403 });
         }
       }
