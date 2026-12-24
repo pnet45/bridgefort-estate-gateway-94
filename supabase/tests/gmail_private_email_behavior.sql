@@ -73,6 +73,31 @@ begin
   if n <> 1 then raise exception 'Existing shared Resend mailbox access was broken'; end if;
 end $$;
 
+-- OAuth callback state must carry an exact owner assignment.
+do $
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='gmail_oauth_state' and column_name='mailbox_id'
+  ) then
+    raise exception 'Gmail OAuth state is not bound to an exact assignment';
+  end if;
+end $;
+
+-- Even the owner cannot forge the assignment / Google identity on a mirrored row.
+do $
+begin
+  begin
+    update public.admin_emails
+      set gmail_google_account_email='other-admin@gmail.com'
+      where id='20000000-0000-0000-0000-000000000001';
+    raise exception 'Owner unexpectedly changed the Gmail identity binding';
+  exception when others then
+    if sqlerrm = 'Owner unexpectedly changed the Gmail identity binding' then raise; end if;
+    if position('immutable' in sqlerrm) = 0 then raise; end if;
+  end;
+end $;
+
 -- A different administrator and a Global Admin cannot read private Gmail data.
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',false);
 do $$
