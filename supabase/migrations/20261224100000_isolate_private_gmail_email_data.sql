@@ -731,7 +731,7 @@ as $function$
 declare
   v_role text := coalesce(auth.role(), current_user);
 begin
-  if old.mailbox_provider = 'gmail'
+  if lower(old.mailbox_provider) = 'gmail'
      and v_role not in ('service_role', 'postgres', 'supabase_admin')
      and exists (
        select 1 from public.gmail_oauth_tokens t
