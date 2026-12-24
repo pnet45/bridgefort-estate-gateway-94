@@ -18,6 +18,7 @@ export interface UnifiedEmail {
   folder: string;
   source: string;
   account_email?: string | null;
+  gmail_google_account_email?: string | null;
   cc_email?: string;
   bcc_email?: string;
   has_attachments?: boolean;
