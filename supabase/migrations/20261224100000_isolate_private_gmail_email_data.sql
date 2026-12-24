@@ -675,7 +675,7 @@ $function$;
 
 drop trigger if exists trg_clear_shared_gmail_provider_account_id on public.admin_mailboxes;
 create trigger trg_clear_shared_gmail_provider_account_id
-before insert or update of mailbox_provider, provider_account_id
+before insert or update
 on public.admin_mailboxes
 for each row execute function public.clear_shared_gmail_provider_account_id();
 
