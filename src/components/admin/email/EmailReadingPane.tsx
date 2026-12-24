@@ -345,6 +345,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
           <Badge variant="secondary" className="text-xs">{email.folder}</Badge>
           {email.source !== 'manual' && <Badge variant="outline" className="max-w-full truncate text-[10px]">{sourceLabel(email.source)}</Badge>}
           {email.account_email && <Badge variant="secondary" className="max-w-full truncate text-[10px]">{email.account_email}</Badge>}
+          {email.source === 'gmail' && email.gmail_google_account_email && <Badge variant="outline" className="max-w-full truncate border-sky-200 text-[10px] text-sky-700 dark:border-sky-800 dark:text-sky-300">Google: {email.gmail_google_account_email}</Badge>}
           {allEmails.length > 1 && <Badge variant="outline" className="text-xs">{allEmails.length} messages</Badge>}
         </div>
       </div>
