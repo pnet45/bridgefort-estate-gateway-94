@@ -17,13 +17,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import {
   Reply, ReplyAll, Forward, Star, Archive, Trash2, ArrowLeft,
   Clock, Paperclip, User, Send, RefreshCw, MailOpen, Download,
-  Maximize2, Minimize2, Printer, MoreVertical, Eye
+  Maximize2, Minimize2, Printer, MoreVertical, Eye, Share2
 } from 'lucide-react';
 import { UnifiedEmail } from './EmailListItem';
 
@@ -40,6 +41,7 @@ interface EmailReadingPaneProps {
   sending: boolean;
   isFullView?: boolean;
   onToggleFullView?: () => void;
+  currentUserId?: string;
 }
 
 type ReplyMode = null | 'reply' | 'reply-all' | 'forward';
@@ -57,7 +59,7 @@ const sourceLabel = (source: string) => SOURCE_LABELS[source] || source.replace(
 
 const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   email, threadEmails, onBack, onReply, onForward, onStar, onArchive, onDelete, onMarkRead, sending,
-  isFullView, onToggleFullView
+  isFullView, onToggleFullView, currentUserId
 }) => {
   const [mode, setMode] = useState<ReplyMode>(null);
   const [replyBody, setReplyBody] = useState('');
@@ -65,6 +67,12 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
   const [forwardTo, setForwardTo] = useState('');
   const [replySubject, setReplySubject] = useState('');
   const [previewAttachment, setPreviewAttachment] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareTargets, setShareTargets] = useState<Array<{ user_id: string; display_name: string; email: string }>>([]);
+  const [sharedWith, setSharedWith] = useState<string[]>([]);
+  const [originalSharedWith, setOriginalSharedWith] = useState<string[]>([]);
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareSaving, setShareSaving] = useState(false);
 
   if (!email) {
     return (
@@ -74,6 +82,62 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
       </div>
     );
   }
+
+  const openShareDialog = async () => {
+    const emailId = email._original?.id;
+    if (!emailId || email._original?.gmail_owner_user_id !== currentUserId) {
+      toast({ title: 'Only the Gmail message owner can manage sharing', variant: 'destructive' } as any);
+      return;
+    }
+    setShareLoading(true);
+    setShareOpen(true);
+    try {
+      const [{ data: targets, error: targetError }, { data: shares, error: shareError }] = await Promise.all([
+        (supabase.rpc as any)('get_admin_email_share_targets', { _email_id: emailId }),
+        (supabase.from as any)('admin_email_shares').select('shared_with_user_id').eq('email_id', emailId),
+      ]);
+      if (targetError) throw targetError;
+      if (shareError) throw shareError;
+      const ids = (shares || []).map((row: any) => String(row.shared_with_user_id));
+      setShareTargets((targets || []) as Array<{ user_id: string; display_name: string; email: string }>);
+      setSharedWith(ids);
+      setOriginalSharedWith(ids);
+    } catch (error: any) {
+      toast({ title: error.message || 'Could not load sharing permissions', variant: 'destructive' } as any);
+      setShareOpen(false);
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const saveShareChanges = async () => {
+    const emailId = email._original?.id;
+    const ownerUserId = email._original?.gmail_owner_user_id;
+    if (!emailId || !ownerUserId || ownerUserId !== currentUserId) return;
+    setShareSaving(true);
+    try {
+      const additions = sharedWith.filter(id => !originalSharedWith.includes(id));
+      const removals = originalSharedWith.filter(id => !sharedWith.includes(id));
+      if (additions.length) {
+        const { error } = await (supabase.from as any)('admin_email_shares').insert(
+          additions.map(shared_with_user_id => ({ email_id: emailId, owner_user_id: ownerUserId, shared_with_user_id }))
+        );
+        if (error) throw error;
+      }
+      if (removals.length) {
+        const { error } = await (supabase.from as any)('admin_email_shares').delete()
+          .eq('email_id', emailId).in('shared_with_user_id', removals);
+        if (error) throw error;
+      }
+      setOriginalSharedWith(sharedWith);
+      toast({ title: 'Gmail sharing permissions updated' } as any);
+      setShareOpen(false);
+    } catch (error: any) {
+      toast({ title: error.message || 'Could not update sharing permissions', variant: 'destructive' } as any);
+    } finally {
+      setShareSaving(false);
+    }
+  };
 
   const handleReply = () => {
     setMode('reply');
@@ -264,6 +328,11 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
           <Printer className="h-4 w-4" />
         </Button>
         <div className="flex-1" />
+        {email.source === 'gmail' && email._original?.gmail_owner_user_id === currentUserId && (
+          <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={openShareDialog} title="Share privately">
+            <Share2 className="h-4 w-4" />
+          </Button>
+        )}
         <Button variant="secondary" size="icon" className="h-8 w-8 shrink-0 rounded-lg bg-slate-200 p-0 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700" onClick={() => onStar(email)} title="Star">
           <Star className={`h-4 w-4 ${email.is_starred ? 'fill-yellow-400 text-yellow-400' : ''}`} />
         </Button>
@@ -417,6 +486,45 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
           </div>
         )}
       </ScrollArea>
+
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Share private Gmail message</DialogTitle>
+            <DialogDescription>
+              Only the administrators selected here can read this message and download its attachments. Global Admins and managers do not receive automatic access.
+            </DialogDescription>
+          </DialogHeader>
+          {shareLoading ? (
+            <div className="py-6 text-sm text-muted-foreground">Loading administrators…</div>
+          ) : shareTargets.length === 0 ? (
+            <div className="py-6 text-sm text-muted-foreground">No other administrator accounts are available to share with.</div>
+          ) : (
+            <div className="max-h-64 space-y-2 overflow-y-auto">
+              {shareTargets.map(target => (
+                <label key={target.user_id} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3">
+                  <Checkbox
+                    checked={sharedWith.includes(target.user_id)}
+                    onCheckedChange={checked => setSharedWith(current => checked
+                      ? [...current, target.user_id]
+                      : current.filter(id => id !== target.user_id))}
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{target.display_name || target.email}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{target.email}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setShareOpen(false)} disabled={shareSaving}>Cancel</Button>
+            <Button onClick={saveShareChanges} disabled={shareLoading || shareSaving} className="bg-slate-900 text-white hover:bg-slate-800">
+              {shareSaving ? 'Saving…' : 'Save sharing'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Attachment preview dialog */}
       <Dialog open={!!previewAttachment} onOpenChange={() => setPreviewAttachment(null)}>
