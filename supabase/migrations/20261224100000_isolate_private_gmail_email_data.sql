@@ -702,8 +702,9 @@ begin
        select 1 from public.gmail_oauth_tokens t
        where t.mailbox_id = old.id and t.is_active = true
      ) then
-    if tg_op = 'DELETE'
-       or new.user_id is distinct from old.user_id
+    if tg_op = 'DELETE' then
+      raise exception 'The assigned administrator must disconnect their Google accounts from Email Center before this Gmail assignment can be transferred, deactivated or removed';
+    elsif new.user_id is distinct from old.user_id
        or new.mailbox_email is distinct from old.mailbox_email
        or new.mailbox_provider is distinct from old.mailbox_provider
        or new.status is distinct from old.status then
