@@ -117,19 +117,11 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
     if (!emailId || !ownerUserId || ownerUserId !== currentUserId) return;
     setShareSaving(true);
     try {
-      const additions = sharedWith.filter(id => !originalSharedWith.includes(id));
-      const removals = originalSharedWith.filter(id => !sharedWith.includes(id));
-      if (additions.length) {
-        const { error } = await (supabase.from as any)('admin_email_shares').insert(
-          additions.map(shared_with_user_id => ({ email_id: emailId, owner_user_id: ownerUserId, shared_with_user_id }))
-        );
-        if (error) throw error;
-      }
-      if (removals.length) {
-        const { error } = await (supabase.from as any)('admin_email_shares').delete()
-          .eq('email_id', emailId).in('shared_with_user_id', removals);
-        if (error) throw error;
-      }
+      const { error } = await (supabase.rpc as any)('set_admin_email_shares', {
+        _email_id: emailId,
+        _shared_user_ids: sharedWith,
+      });
+      if (error) throw error;
       setOriginalSharedWith(sharedWith);
       toast({ title: 'Gmail sharing permissions updated' } as any);
       setShareOpen(false);
