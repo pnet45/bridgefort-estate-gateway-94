@@ -51,7 +51,7 @@ serve(async (req) => {
     // configured on another person's assignment are not transferable.
     const { data: assignments, error: mailboxError } = await svc
       .from("admin_mailboxes")
-      .select("id, user_id, mailbox_email, mailbox_provider, provider_account_id, status")
+      .select("id, user_id, mailbox_email, mailbox_provider, status")
       .eq("user_id", userData.user.id)
       .ilike("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
@@ -59,19 +59,16 @@ serve(async (req) => {
     if (mailboxError) throw new Error(`Failed to read mailbox assignments: ${mailboxError.message}`);
     if (!assignments?.length) return json({ error: "Gmail mailbox assignment not found" }, 404);
 
-    const assignedAccounts = [...new Set(
-      assignments
-        .flatMap((row: any) => String(row.provider_account_id || "").split(/[,;\n]+/))
-        .map((value: string) => value.trim().toLowerCase())
-        .filter(Boolean)
-    )];
-    if (!assignedAccounts.length) return json({ error: "No Google account has been assigned to this mailbox" }, 400);
+    // Bind the OAuth flow to one exact active assignment owned by this user.
+    const mailboxId = [...assignments].map((row: any) => String(row.id)).sort()[0];
+    if (!mailboxId) return json({ error: "Active Gmail assignment not found" }, 403);
 
     const state = crypto.randomUUID();
     const { error: stateError } = await svc.from("gmail_oauth_state").insert({
       state,
       requested_by: userData.user.id,
       mailbox_email: mailboxEmail,
+      mailbox_id: mailboxId,
       used: false,
     });
     if (stateError) throw new Error(`Failed to create OAuth state: ${stateError.message}`);
@@ -88,7 +85,7 @@ serve(async (req) => {
       state,
     });
 
-    return json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`, mailboxEmail, assignedAccounts });
+    return json({ url: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`, mailboxEmail, mailboxId });
   } catch (error: any) {
     console.error("gmail-oauth-start error:", error);
     return json({ error: error?.message || "Unable to start Gmail connection" }, 500);
