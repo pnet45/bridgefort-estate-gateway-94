@@ -758,3 +758,180 @@ drop trigger if exists trg_protect_active_gmail_assignment_owner on public.admin
 create trigger trg_protect_active_gmail_assignment_owner
 before update or delete on public.admin_mailboxes
 for each row execute function public.protect_active_gmail_assignment_owner();
+
+-- Gmail messages use owner-controlled sharing, never the shared staff-assignment
+-- workflow. Block new/updated Gmail assignments even through SECURITY DEFINER RPCs.
+create or replace function public.prevent_private_gmail_message_assignment()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if lower(coalesce(new.message_source, '')) = 'gmail' then
+    raise exception 'Private Gmail messages can only be shared by their owner from Email Center';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_prevent_private_gmail_message_assignment on public.email_message_assignments;
+create trigger trg_prevent_private_gmail_message_assignment
+before insert or update on public.email_message_assignments
+for each row execute function public.prevent_private_gmail_message_assignment();
+
+-- Remove Gmail assignment metadata from direct table reads by mailbox managers,
+-- including Global Admins. Shared Resend assignment visibility is unchanged.
+drop policy if exists email_assignments_read_authorized on public.email_message_assignments;
+create policy email_assignments_read_authorized
+on public.email_message_assignments for select to authenticated
+using (
+  message_source <> 'gmail'
+  and (
+    is_global_admin(auth.uid())
+    or can_manage_mailboxes(auth.uid())
+    or user_has_permission(auth.uid(), 'admin:assign_email')
+    or assigned_to = auth.uid()
+  )
+  and (
+    user_mailbox_access(auth.uid(), mailbox_email, 'resend')
+    or user_mailbox_access(auth.uid(), mailbox_email, 'gmail')
+  )
+);
+
+drop policy if exists email_assignment_history_read_authorized on public.email_message_assignment_history;
+create policy email_assignment_history_read_authorized
+on public.email_message_assignment_history for select to authenticated
+using (
+  message_source <> 'gmail'
+  and (
+    is_global_admin(auth.uid())
+    or can_manage_mailboxes(auth.uid())
+    or user_has_permission(auth.uid(), 'admin:assign_email')
+    or changed_by = auth.uid()
+    or exists (
+      select 1 from public.email_message_assignments a
+      where a.id = email_message_assignment_history.assignment_id
+        and a.assigned_to = auth.uid()
+        and a.message_source <> 'gmail'
+    )
+  )
+  and (
+    user_mailbox_access(auth.uid(), mailbox_email, 'resend')
+    or user_mailbox_access(auth.uid(), mailbox_email, 'gmail')
+  )
+);
+
+create or replace function public.get_email_message_assignments(_mailbox_email text)
+returns table (
+  id uuid,
+  mailbox_email text,
+  message_source text,
+  message_id text,
+  assigned_to uuid,
+  assigned_by uuid,
+  status text,
+  assigned_at timestamptz,
+  updated_at timestamptz,
+  assigned_to_name text,
+  assigned_by_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if not (
+    user_mailbox_access(auth.uid(), lower(trim(_mailbox_email)), 'gmail')
+    or user_mailbox_access(auth.uid(), lower(trim(_mailbox_email)), 'resend')
+  ) then
+    raise exception 'Mailbox access required' using errcode='42501';
+  end if;
+  return query
+  select
+    a.id, a.mailbox_email, a.message_source, a.message_id, a.assigned_to,
+    a.assigned_by, a.status, a.assigned_at, a.updated_at,
+    nullif(trim(concat_ws(' ', assigned_profile.first_name, assigned_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', assigner_profile.first_name, assigner_profile.last_name)), '')
+  from public.email_message_assignments a
+  left join public.profiles assigned_profile on assigned_profile.id = a.assigned_to
+  left join public.profiles assigner_profile on assigner_profile.id = a.assigned_by
+  where a.mailbox_email = lower(trim(_mailbox_email))
+    and a.message_source <> 'gmail'
+    and (
+      is_global_admin(auth.uid())
+      or can_manage_mailboxes(auth.uid())
+      or user_has_permission(auth.uid(), 'admin:assign_email')
+      or a.assigned_to = auth.uid()
+    )
+  order by a.updated_at desc;
+end;
+$function$;
+
+create or replace function public.get_email_message_assignment_history(_assignment_id uuid)
+returns table (
+  id uuid,
+  assignment_id uuid,
+  mailbox_email text,
+  message_source text,
+  message_id text,
+  action text,
+  previous_assignee uuid,
+  new_assignee uuid,
+  previous_status text,
+  new_status text,
+  changed_by uuid,
+  changed_at timestamptz,
+  previous_assignee_name text,
+  new_assignee_name text,
+  changed_by_name text
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode='42501';
+  end if;
+  if not exists (
+    select 1
+    from public.email_message_assignments a
+    where a.id = _assignment_id
+      and a.message_source <> 'gmail'
+      and (
+        is_global_admin(auth.uid())
+        or can_manage_mailboxes(auth.uid())
+        or user_has_permission(auth.uid(), 'admin:assign_email')
+        or a.assigned_to = auth.uid()
+      )
+      and (
+        user_mailbox_access(auth.uid(), a.mailbox_email, 'gmail')
+        or user_mailbox_access(auth.uid(), a.mailbox_email, 'resend')
+      )
+  ) then
+    raise exception 'Not authorised to view this assignment history' using errcode='42501';
+  end if;
+  return query
+  select
+    h.id, h.assignment_id, h.mailbox_email, h.message_source, h.message_id,
+    h.action, h.previous_assignee, h.new_assignee, h.previous_status,
+    h.new_status, h.changed_by, h.changed_at,
+    nullif(trim(concat_ws(' ', previous_profile.first_name, previous_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', next_profile.first_name, next_profile.last_name)), ''),
+    nullif(trim(concat_ws(' ', actor_profile.first_name, actor_profile.last_name)), '')
+  from public.email_message_assignment_history h
+  join public.email_message_assignments a on a.id = h.assignment_id
+  left join public.profiles previous_profile on previous_profile.id = h.previous_assignee
+  left join public.profiles next_profile on next_profile.id = h.new_assignee
+  left join public.profiles actor_profile on actor_profile.id = h.changed_by
+  where h.assignment_id = _assignment_id
+    and a.message_source <> 'gmail'
+  order by h.changed_at desc;
+end;
+$function$;
+
