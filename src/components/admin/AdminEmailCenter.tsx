@@ -136,7 +136,34 @@ export default function AdminEmailCenter() {
   };
   const syncGmailNow = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
-    setSyncingGmail(true); try { const { data, error } = await supabase.functions.invoke('gmail-sync-to-db', { body: { maxPerLabel: 25, mailboxEmail } }); if (error) throw error; if (data?.success !== true) { const message = data?.error || 'Gmail sync did not confirm that all mailbox records were saved.'; if (data?.partial) toast.warning(`Synced ${data?.synced ?? 0} messages with ${data?.errorCount ?? 0} issue(s). ${message}`); else toast.error(message); } else if (data?.scopeRestricted) toast.warning('Gmail synced with limited access. Reconnect for full message metadata.'); else toast.success(`Synced ${data?.synced ?? 0} Gmail messages`); fetchAllAdminEmails(); } catch (e: any) { toast.error(e.message || 'Gmail sync failed'); } finally { setSyncingGmail(false); }
+    setSyncingGmail(true);
+    try {
+      const mailbox = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === mailboxEmail.toLowerCase());
+      const identities = mailbox?.connected_accounts?.filter(Boolean) || [];
+      const targets = identities.length ? identities : [undefined];
+      let synced = 0;
+      const failures: string[] = [];
+      for (const googleAccountEmail of targets) {
+        const { data, error } = await supabase.functions.invoke('gmail-sync-to-db', {
+          body: { maxPerLabel: 25, mailboxEmail, ...(googleAccountEmail ? { googleAccountEmail } : {}) },
+        });
+        if (error || data?.success !== true) {
+          failures.push(data?.error || error?.message || `Sync failed for ${googleAccountEmail || mailboxEmail}`);
+        } else {
+          synced += Number(data?.synced || 0);
+        }
+      }
+      await fetchAllAdminEmails();
+      if (failures.length) {
+        toast.warning(`Synced ${synced} messages. ${failures.length} Google account sync(s) need attention: ${failures.join('; ')}`);
+      } else {
+        toast.success(`Synced ${synced} Gmail messages across ${targets.length} connected account(s)`);
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'Gmail sync failed');
+    } finally {
+      setSyncingGmail(false);
+    }
   };
   useEffect(() => {
     fetchAvailableMailboxes(); const connected = searchParams.get('gmail_connected'); const connectedEmail = searchParams.get('gmail_email'); const gmailError = searchParams.get('gmail_error');
