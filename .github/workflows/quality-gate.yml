@@ -62,6 +62,9 @@ jobs:
       - name: Test webhook security helpers
         run: deno test supabase/functions/_shared/webhookSecurity_test.ts
 
+      - name: Test Gmail OAuth token refresh recovery
+        run: deno test --allow-env supabase/functions/_shared/gmail-token-refresh_test.ts
+
       - name: Test Resend recipient mailbox matching
         run: deno test supabase/functions/_shared/resend-recipient_test.ts
 
