@@ -179,7 +179,7 @@ begin
   end if;
   if exists (
     select 1 from net.test_http_requests
-    where request_headers->>'Authorization' <> 'Bearer test-service-role-key'
+    where coalesce(request_headers->>'Authorization','') <> 'Bearer test-service-role-key'
        or coalesce(request_body->>'mailboxId','') = ''
        or coalesce(request_body->>'googleAccountEmail','') = ''
   ) then
