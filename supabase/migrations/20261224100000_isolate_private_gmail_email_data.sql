@@ -431,3 +431,54 @@ $function$;
 
 revoke all on function public.get_admin_email_share_targets(uuid) from public, anon;
 grant execute on function public.get_admin_email_share_targets(uuid) to authenticated;
+
+-- Apply the complete share list atomically so a partial insert/delete cannot
+-- leave permissions in an unexpected intermediate state.
+create or replace function public.set_admin_email_shares(_email_id uuid, _shared_user_ids uuid[])
+returns integer
+language plpgsql
+security definer
+set search_path = public, auth
+as $function$
+declare
+  v_owner uuid := auth.uid();
+  v_count integer;
+begin
+  if v_owner is null or not exists (
+    select 1 from public.admin_emails e
+    where e.id = _email_id and e.source = 'gmail'
+      and e.gmail_owner_user_id = v_owner
+  ) then
+    raise exception 'Only the Gmail message owner can change sharing permissions'
+      using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1
+    from unnest(coalesce(_shared_user_ids, '{}'::uuid[])) target(user_id)
+    where target.user_id = v_owner
+       or not (public.has_role(target.user_id, 'admin') or public.is_global_admin(target.user_id))
+  ) then
+    raise exception 'Every shared recipient must be an active administrator'
+      using errcode = '42501';
+  end if;
+
+  delete from public.admin_email_shares s
+  where s.email_id = _email_id
+    and s.owner_user_id = v_owner
+    and not (s.shared_with_user_id = any(coalesce(_shared_user_ids, '{}'::uuid[])));
+
+  insert into public.admin_email_shares(email_id, owner_user_id, shared_with_user_id)
+  select _email_id, v_owner, target.user_id
+  from (
+    select distinct unnest(coalesce(_shared_user_ids, '{}'::uuid[])) as user_id
+  ) target
+  on conflict (email_id, shared_with_user_id) do nothing;
+
+  get diagnostics v_count = row_count;
+  return v_count;
+end;
+$function$;
+
+revoke all on function public.set_admin_email_shares(uuid, uuid[]) from public, anon;
+grant execute on function public.set_admin_email_shares(uuid, uuid[]) to authenticated;
