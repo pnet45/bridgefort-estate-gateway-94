@@ -97,6 +97,8 @@ create table public.gmail_oauth_state(
  used boolean not null default false
 );
 
+grant select, insert, update, delete on public.admin_mailboxes to authenticated;
+
 insert into public.admin_mailboxes(user_id,mailbox_email,mailbox_provider,provider_account_id,status) values
  ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
  ('10000000-0000-0000-0000-000000000001','account@bridgeforthomes.com','gmail','account.personal@gmail.com','active'),
