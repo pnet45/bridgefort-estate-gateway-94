@@ -521,7 +521,7 @@ begin
   end if;
 
   for v_mailbox in
-    select
+    select distinct on (m.user_id, lower(m.mailbox_email), lower(t.google_account_email))
       m.id as mailbox_id,
       lower(btrim(m.mailbox_email)) as mailbox_email,
       lower(btrim(t.google_account_email)) as google_account_email
@@ -533,7 +533,7 @@ begin
     where m.mailbox_provider = 'gmail'
       and m.status = 'active'
       and nullif(btrim(t.google_account_email), '') is not null
-    order by lower(m.mailbox_email), lower(t.google_account_email)
+    order by m.user_id, lower(m.mailbox_email), lower(t.google_account_email), m.id
   loop
     perform net.http_post(
       url := 'https://xyvspvtdaacqfmfocvhw.supabase.co/functions/v1/gmail-sync-to-db',
