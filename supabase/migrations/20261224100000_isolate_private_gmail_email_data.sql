@@ -690,11 +690,14 @@ comment on column public.admin_mailboxes.provider_account_id is
 create or replace function public.protect_active_gmail_assignment_owner()
 returns trigger
 language plpgsql
-set search_path = public
+security definer
+set search_path = public, auth
 as $function$
+declare
+  v_role text := coalesce(auth.role(), current_user);
 begin
   if old.mailbox_provider = 'gmail'
-     and current_user not in ('service_role', 'postgres', 'supabase_admin')
+     and v_role not in ('service_role', 'postgres', 'supabase_admin')
      and exists (
        select 1 from public.gmail_oauth_tokens t
        where t.mailbox_id = old.id and t.is_active = true
