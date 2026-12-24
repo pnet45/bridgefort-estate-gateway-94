@@ -147,7 +147,9 @@ create table if not exists public.admin_email_shares (
 
 alter table public.admin_email_shares enable row level security;
 revoke all on public.admin_email_shares from anon;
-grant select, insert, delete on public.admin_email_shares to authenticated, service_role;
+revoke insert, update, delete on public.admin_email_shares from authenticated;
+grant select on public.admin_email_shares to authenticated;
+grant all on public.admin_email_shares to service_role;
 
 drop policy if exists admin_email_shares_select_owner_or_recipient on public.admin_email_shares;
 create policy admin_email_shares_select_owner_or_recipient
