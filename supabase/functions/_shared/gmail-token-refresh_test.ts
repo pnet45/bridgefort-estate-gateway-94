@@ -25,9 +25,14 @@ function mockSupabase() {
         async limit() { return { data: [tokenRow], error: null }; },
         update(values: Record<string, unknown>) {
           updates.push(values);
-          return {
-            async eq() { return { error: null }; },
+          const query = {
+            calls: 0,
+            eq() {
+              this.calls += 1;
+              return this.calls >= 2 ? Promise.resolve({ error: null }) : this;
+            },
           };
+          return query;
         },
       };
     },
@@ -53,7 +58,8 @@ Deno.test("revoked Gmail refresh token is deactivated and requires reconnection"
       GmailReauthorizationRequired,
     );
     assertInstanceOf(error, GmailReauthorizationRequired);
-    assertEquals(updates, [{ is_active: false, updated_at: updates[0]?.updated_at }]);
+    assertEquals(updates.length, 1);
+    assertEquals(updates[0]?.is_active, false);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousClientId === undefined) Deno.env.delete("GOOGLE_CLIENT_ID");
