@@ -651,3 +651,33 @@ $function$;
 revoke all on function public.get_available_mailboxes(uuid) from public, anon;
 grant execute on function public.get_available_mailboxes(uuid) to authenticated;
 
+
+-- provider_account_id previously held a shared allow-list of Google addresses.
+-- Google identities now live only in owner-scoped OAuth token rows, so remove
+-- legacy addresses from the shared assignment table and prevent them returning.
+update public.admin_mailboxes
+set provider_account_id = null
+where lower(mailbox_provider) = 'gmail'
+  and provider_account_id is not null;
+
+create or replace function public.clear_shared_gmail_provider_account_id()
+returns trigger
+language plpgsql
+set search_path = public
+as $function$
+begin
+  if lower(new.mailbox_provider) = 'gmail' then
+    new.provider_account_id := null;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_clear_shared_gmail_provider_account_id on public.admin_mailboxes;
+create trigger trg_clear_shared_gmail_provider_account_id
+before insert or update of mailbox_provider, provider_account_id
+on public.admin_mailboxes
+for each row execute function public.clear_shared_gmail_provider_account_id();
+
+comment on column public.admin_mailboxes.provider_account_id is
+  'Legacy non-Gmail provider reference only. Gmail Google identities are stored in owner-scoped gmail_oauth_tokens and must never be stored or exposed on shared assignment rows.';
