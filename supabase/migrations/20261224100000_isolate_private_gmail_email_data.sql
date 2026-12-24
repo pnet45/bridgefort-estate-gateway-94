@@ -590,3 +590,64 @@ drop trigger if exists trg_prevent_gmail_owner_binding_changes on public.admin_e
 create trigger trg_prevent_gmail_owner_binding_changes
 before update on public.admin_emails
 for each row execute function public.prevent_gmail_owner_binding_changes();
+
+-- The mailbox picker must not reveal another administrator's Gmail identity
+-- connection state. Global mailbox-management permissions continue to expose
+-- shared non-Gmail/Resend mailboxes, but Gmail assignments remain owner-only.
+create or replace function public.get_available_mailboxes(_user_id uuid)
+returns table (mailbox_email text, mailbox_provider text, is_connected boolean)
+language sql
+stable
+security definer
+set search_path = public
+as $function$
+  select
+    m.mailbox_email,
+    m.mailbox_provider,
+    case
+      when lower(m.mailbox_provider) <> 'gmail' then true
+      else exists (
+        select 1
+        from public.gmail_oauth_tokens t
+        where t.mailbox_id = m.mailbox_id
+          and lower(t.email) = lower(m.mailbox_email)
+          and t.is_active = true
+          and nullif(btrim(t.google_account_email), '') is not null
+      )
+    end as is_connected
+  from (
+    select distinct
+      am.id as mailbox_id,
+      am.user_id,
+      am.mailbox_email,
+      am.mailbox_provider
+    from public.admin_mailboxes am
+    where am.user_id = _user_id
+      and am.status = 'active'
+    union
+    select distinct
+      am.id as mailbox_id,
+      am.user_id,
+      am.mailbox_email,
+      am.mailbox_provider
+    from public.admin_mailboxes am
+    where am.status = 'active'
+      and lower(am.mailbox_provider) <> 'gmail'
+      and public.user_has_permission(_user_id, 'admin:all')
+  ) m
+  where (
+    (lower(m.mailbox_provider) = 'gmail' and m.user_id = auth.uid())
+    or (
+      lower(m.mailbox_provider) <> 'gmail'
+      and (
+        _user_id = auth.uid()
+        or public.user_has_permission(auth.uid(), 'admin:manage_permissions')
+      )
+    )
+  )
+  order by m.mailbox_email;
+$function$;
+
+revoke all on function public.get_available_mailboxes(uuid) from public, anon;
+grant execute on function public.get_available_mailboxes(uuid) to authenticated;
+
