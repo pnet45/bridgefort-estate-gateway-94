@@ -256,10 +256,16 @@ begin
   end if;
   if exists (
     select 1 from net.test_http_requests
-    where coalesce(request_headers->>'Authorization','') <> 'Bearer test-service-role-key'
+    where coalesce(request_headers->>'apikey','') <> 'test-gateway-api-key'
+       or coalesce(request_headers->>'Authorization','') <> 'Bearer test-gateway-api-key'
+       or coalesce(request_headers->>'x-bridgefort-cron-key','') <> 'test-service-role-key'
        or coalesce(request_body->>'mailboxId','') = ''
        or coalesce(request_body->>'googleAccountEmail','') = ''
   ) then
-    raise exception 'Scheduled Gmail sync request did not include the expected private credentials / exact identity';
+    raise exception 'Scheduled Gmail sync request did not include the gateway key, private cron token and exact identity';
+  end if;
+  if not public.is_valid_gmail_sync_cron_token('test-service-role-key')
+     or public.is_valid_gmail_sync_cron_token('wrong-token') then
+    raise exception 'Private Gmail cron token verifier did not validate Vault credentials correctly';
   end if;
 end $privacy$;
