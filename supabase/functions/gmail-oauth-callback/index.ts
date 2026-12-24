@@ -44,6 +44,13 @@ Deno.serve(async (req) => {
       _provider: "gmail",
     });
     if (accessError || !access) return redirect(appUrl, { gmail_error: "mailbox_not_authorized" });
+    const [{ data: isAdmin, error: roleError }, { data: canWrite, error: permissionError }] = await Promise.all([
+      svc.rpc("has_role", { _user_id: oauthState.requested_by, _role: "admin" }),
+      svc.rpc("user_has_permission", { _user_id: oauthState.requested_by, _permission_key: "mailbox:write" }),
+    ]);
+    if (roleError || permissionError || !isAdmin || !canWrite) {
+      return redirect(appUrl, { gmail_error: "mailbox_permission_revoked" });
+    }
 
     // The one-time OAuth state pins this callback to the exact assignment
     // selected at connection start. The Google identity is owned by the
