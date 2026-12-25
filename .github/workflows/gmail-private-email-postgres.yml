@@ -45,6 +45,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261224100000_isolate_private_gmail_email_data.sql
+      - name: Apply Gmail quota cooldown and legacy cron migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261225110000_gmail_sync_quota_backoff.sql
       - name: Verify owner, cross-admin, Global Admin and explicit-share boundaries
         env:
           PGPASSWORD: postgres
