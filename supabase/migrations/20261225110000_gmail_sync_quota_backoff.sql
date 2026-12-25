@@ -233,3 +233,65 @@ begin
   end if;
 end;
 $retire_legacy_gmail_cron$;
+
+
+-- Attachment authorization is a separate release boundary: row-level access
+-- to the mirrored email must never be treated as permission to fetch provider
+-- bytes. Resolve the exact active assignment and Google identity here.
+create or replace function public.authorize_private_gmail_attachment(
+  p_email_id uuid,
+  p_message_id text,
+  p_mailbox_email text,
+  p_user_id uuid
+)
+returns table (mailbox_id uuid, google_account_email text)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    e.gmail_mailbox_id,
+    lower(e.gmail_google_account_email)
+  from public.admin_emails e
+  join public.admin_mailboxes m
+    on m.id = e.gmail_mailbox_id
+   and m.user_id = e.gmail_owner_user_id
+   and lower(m.mailbox_email) = lower(e.account_email)
+   and lower(m.mailbox_provider) = 'gmail'
+   and m.status = 'active'
+  join public.gmail_oauth_tokens t
+    on t.mailbox_id = m.id
+   and lower(t.email) = lower(m.mailbox_email)
+   and lower(t.google_account_email) = lower(e.gmail_google_account_email)
+   and t.is_active = true
+  where e.id = p_email_id
+    and e.source = 'gmail'
+    and e.external_ref = p_message_id
+    and lower(e.account_email) = lower(p_mailbox_email)
+    and e.gmail_owner_user_id is not null
+    and e.gmail_mailbox_id is not null
+    and nullif(btrim(e.gmail_google_account_email), '') is not null
+    and (
+      e.gmail_owner_user_id = p_user_id
+      or (
+        (public.has_role(p_user_id, 'admin') or public.is_global_admin(p_user_id))
+        and exists (
+          select 1
+          from public.admin_email_shares s
+          where s.email_id = e.id
+            and s.owner_user_id = e.gmail_owner_user_id
+            and s.shared_with_user_id = p_user_id
+        )
+      )
+    )
+  limit 1;
+$function$;
+
+revoke all on function public.authorize_private_gmail_attachment(uuid, text, text, uuid)
+  from public, anon, authenticated;
+grant execute on function public.authorize_private_gmail_attachment(uuid, text, text, uuid)
+  to service_role;
+
+comment on function public.authorize_private_gmail_attachment(uuid, text, text, uuid) is
+  'Service-role-only authorization for Gmail attachment bytes. Requires the exact mirrored message, active owner assignment, active matching Google token and either owner access or an explicit non-revoked read share.';
