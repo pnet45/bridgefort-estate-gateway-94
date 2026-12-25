@@ -61,6 +61,24 @@ function buildMimeMessage({
   return lines.join("\r\n");
 }
 
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 async function activeGmailCooldown(svc: any, ownerUserId: string, googleAccountEmail: string) {
   const { data, error } = await svc.rpc("get_gmail_sync_cooldown", {
     p_owner_user_id: ownerUserId,
@@ -226,7 +244,7 @@ Deno.serve(async (req) => {
         if (body.q) p.set("q", String(body.q));
         if (body.pageToken) p.set("pageToken", String(body.pageToken));
         const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail, googleMailboxId);
-        const messages = await Promise.all((list.messages || []).map(async (m: any) => {
+        const messages = await mapWithConcurrency((list.messages || []) as any[], 6, async (m: any) => {
           const meta = await gmailFetch(svc, mailboxEmail,
             `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date`,
             {}, googleAccountEmail, googleMailboxId);
@@ -240,7 +258,7 @@ Deno.serve(async (req) => {
             is_unread: (meta.labelIds || []).includes("UNREAD"),
             has_attachments: false,
           };
-        }));
+        });
         data = { messages, nextPageToken: list.nextPageToken || null, resultSizeEstimate: list.resultSizeEstimate || messages.length };
         break;
       }
