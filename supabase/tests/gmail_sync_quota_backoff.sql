@@ -49,6 +49,10 @@ begin
   if not public.acquire_gmail_sync_lock(v_mailbox_id,v_google_email,v_owner) then
     raise exception 'First sync should acquire the identity lock';
   end if;
+  v_retry_at := public.get_gmail_sync_cooldown(v_owner,v_google_email);
+  if v_retry_at is null or v_retry_at <= now() then
+    raise exception 'Active Gmail sync lock must be visible to Email Center actions';
+  end if;
   if public.acquire_gmail_sync_lock(v_mailbox_id,v_google_email,v_owner) then
     raise exception 'A second overlapping sync must not acquire the same identity lock';
   end if;
