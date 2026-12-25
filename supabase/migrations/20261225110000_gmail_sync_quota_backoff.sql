@@ -61,10 +61,19 @@ begin
   )
   on conflict (mailbox_id, google_account_email) do update
     set owner_user_id = excluded.owner_user_id,
+        cooldown_until = case
+          when bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
+            then null
+          else bridgefort_private.gmail_sync_throttle.cooldown_until
+        end,
+        rate_limit_count = case
+          when bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
+            then 0
+          else bridgefort_private.gmail_sync_throttle.rate_limit_count
+        end,
         lock_until = now() + interval '10 minutes',
         updated_at = now()
-    where bridgefort_private.gmail_sync_throttle.owner_user_id = excluded.owner_user_id
-      and coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
+    where coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
       and coalesce(bridgefort_private.gmail_sync_throttle.lock_until, '-infinity'::timestamptz) <= now()
   returning true into v_acquired;
 
@@ -190,6 +199,7 @@ begin
         select 1
         from bridgefort_private.gmail_sync_throttle throttle
         where throttle.mailbox_id = m.id
+          and throttle.owner_user_id = m.user_id
           and lower(throttle.google_account_email) = lower(t.google_account_email)
           and (throttle.cooldown_until > now() or throttle.lock_until > now())
       )
