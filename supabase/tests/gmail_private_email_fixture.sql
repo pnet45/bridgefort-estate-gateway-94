@@ -280,3 +280,27 @@ values
 
 grant usage on schema public to authenticated;
 grant usage on schema auth to authenticated;
+
+
+-- Minimal pg_cron stand-in for isolated migration tests. The migration must
+-- retire only the obsolete unscoped Gmail job and preserve unrelated jobs.
+create schema if not exists cron;
+create table if not exists cron.job (
+  jobid bigint primary key,
+  jobname text not null
+);
+insert into cron.job(jobid,jobname) values
+  (2,'gmail-sync-every-120-seconds'),
+  (99,'bridgefort-gmail-sync-active-mailboxes-v2')
+on conflict (jobid) do update set jobname=excluded.jobname;
+create or replace function cron.unschedule(p_jobid bigint)
+returns boolean
+language plpgsql
+as $cron$
+declare v_deleted integer;
+begin
+  delete from cron.job where jobid=p_jobid;
+  get diagnostics v_deleted = row_count;
+  return v_deleted > 0;
+end;
+$cron$;
