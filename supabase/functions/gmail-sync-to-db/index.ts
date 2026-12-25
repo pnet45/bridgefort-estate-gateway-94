@@ -248,7 +248,7 @@ serve(async (req) => {
     }
 
     const queuedMessages = [...messageSources.entries()].map(([id, source]) => ({ id, source }));
-    await mapWithConcurrency(queuedMessages, 8, async ({ id, source }) => {
+    await mapWithConcurrency(queuedMessages, 5, async ({ id, source }) => {
       if (rateLimitError) return;
       try {
         const full = await gmailFetch(
