@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { gmailFetch, b64UrlEncode, parseMessage, stripHtml } from "../_shared/gmail.ts";
+import { gmailFetch, b64UrlEncode, GmailApiRateLimitError, parseMessage, stripHtml } from "../_shared/gmail.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -61,9 +61,21 @@ function buildMimeMessage({
   return lines.join("\r\n");
 }
 
+async function activeGmailCooldown(svc: any, ownerUserId: string, googleAccountEmail: string) {
+  const { data, error } = await svc.rpc("get_gmail_sync_cooldown", {
+    p_owner_user_id: ownerUserId,
+    p_google_account_email: googleAccountEmail,
+  });
+  if (error) throw error;
+  if (!data) return null;
+  const retryAt = new Date(data).toISOString();
+  return Date.parse(retryAt) > Date.now() ? retryAt : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   let svc: any = null;
+  let gmailIdentityScope: { mailboxId: string; googleAccountEmail: string; ownerUserId: string } | null = null;
   let gmailDeliveryEventId: string | null = null;
   let persistenceWarning: string | null = null;
   try {
@@ -121,6 +133,20 @@ Deno.serve(async (req) => {
       if (!authorizedIdentity?.mailbox_id || !authorizedIdentity?.google_account_email) {
         throw Object.assign(new Error("You do not have permission to access this Gmail attachment, or its Google connection is no longer active"), { status: 403 });
       }
+      gmailIdentityScope = {
+        mailboxId: authorizedIdentity.mailbox_id,
+        googleAccountEmail: authorizedIdentity.google_account_email,
+        ownerUserId: mirroredEmail.gmail_owner_user_id,
+      };
+      const attachmentCooldown = await activeGmailCooldown(
+        svc, gmailIdentityScope.ownerUserId, gmailIdentityScope.googleAccountEmail,
+      );
+      if (attachmentCooldown) {
+        return new Response(JSON.stringify({
+          success: false, rateLimited: true, retryAt: attachmentCooldown,
+          error: "Google is rate-limiting this account. Try again after the indicated time.",
+        }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      }
       const attachment = await gmailFetch(
         svc, mailboxEmail,
         `/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
@@ -162,6 +188,18 @@ Deno.serve(async (req) => {
     const googleMailboxId = selectedToken?.mailbox_id;
     if (!googleAccountEmail || !googleMailboxId) {
       throw Object.assign(new Error("No active Google account is connected to your mailbox assignment"), { status: 403 });
+    }
+    gmailIdentityScope = {
+      mailboxId: googleMailboxId,
+      googleAccountEmail,
+      ownerUserId: ud.user.id,
+    };
+    const accountCooldown = await activeGmailCooldown(svc, ud.user.id, googleAccountEmail);
+    if (accountCooldown) {
+      return new Response(JSON.stringify({
+        success: false, rateLimited: true, retryAt: accountCooldown,
+        error: "Google is rate-limiting this account. Try again after the indicated time.",
+      }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
     let data: any;
@@ -363,6 +401,19 @@ Deno.serve(async (req) => {
         error_message: String(msg).slice(0, 2000),
         updated_at: new Date().toISOString(),
       }).eq("id", gmailDeliveryEventId);
+    }
+    if (e instanceof GmailApiRateLimitError && svc && gmailIdentityScope) {
+      const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
+        p_mailbox_id: gmailIdentityScope.mailboxId,
+        p_google_account_email: gmailIdentityScope.googleAccountEmail,
+        p_owner_user_id: gmailIdentityScope.ownerUserId,
+        p_retry_after: e.retryAt,
+      });
+      if (cooldownError) console.error("Failed to persist Gmail API cooldown");
+      return new Response(JSON.stringify({
+        success: false, rateLimited: true, retryAt: retryAt || e.retryAt,
+        error: "Google is rate-limiting this account. Sync and mailbox actions are paused until the retry time.",
+      }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     }
     const msg = e?.message || String(e);
     return new Response(JSON.stringify({ success: false, error: msg }), {
