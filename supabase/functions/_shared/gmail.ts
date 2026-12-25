@@ -21,14 +21,14 @@ function gmailRetryAt(response: Response, body: string) {
     if (Number.isFinite(timestamp)) return new Date(timestamp).toISOString();
   }
 
-  const retryDelay = body.match(/"retryDelay"\s*:\s*"([0-9]+(?:\\.[0-9]+)?)(s|ms)"/i);
+  const retryDelay = body.match(/"retryDelay"\s*:\s*"([0-9]+(?:\.[0-9]+)?)(s|ms)"/i);
   if (retryDelay) {
     const amount = Number(retryDelay[1]);
     const multiplier = retryDelay[2].toLowerCase() === "ms" ? 1 : 1000;
     return new Date(Date.now() + amount * multiplier).toISOString();
   }
 
-  const retryDate = body.match(/retry\s+after\s+["']?((?:20\d{2}-\d{2}-\d{2}T)?[0-2]?\d:[0-5]\d:[0-5]\d(?:\\.\d+)?Z?)["']?/i);
+  const retryDate = body.match(/retry\s+after\s+["']?((?:20\d{2}-\d{2}-\d{2}T)?[0-2]?\d:[0-5]\d:[0-5]\d(?:\.\d+)?Z?)["']?/i);
   if (retryDate) {
     const parsed = Date.parse(retryDate[1]);
     if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
