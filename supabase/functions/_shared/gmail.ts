@@ -61,7 +61,7 @@ export async function getValidAccessToken(
   mailboxId?: string,
 ) {
   let q = svc.from('gmail_oauth_tokens').select('*').eq('email', mailboxEmail).eq('is_active', true);
-  if (googleAccountEmail) q = q.ilike('google_account_email', googleAccountEmail);
+  if (googleAccountEmail) q = q.eq('google_account_email', googleAccountEmail.trim().toLowerCase());
   if (mailboxId) q = q.eq('mailbox_id', mailboxId);
   const { data: rows, error } = await q.order('updated_at', { ascending: false }).limit(1);
   if (error) throw new Error(`Failed to read Gmail token: ${error.message}`);
