@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261224100000_isolate_private_gmail_email_data.sql'
+      - 'supabase/migrations/20261225110000_gmail_sync_quota_backoff.sql'
       - 'supabase/tests/gmail_private_email_*.sql'
+      - 'supabase/tests/gmail_sync_quota_backoff.sql'
       - '.github/workflows/gmail-private-email-postgres.yml'
   workflow_dispatch:
 
@@ -46,3 +48,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_private_email_behavior.sql
+      - name: Verify Gmail quota cooldown, sync locking and legacy cron retirement
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_sync_quota_backoff.sql
