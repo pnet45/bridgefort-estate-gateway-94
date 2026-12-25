@@ -73,8 +73,11 @@ begin
         end,
         lock_until = now() + interval '10 minutes',
         updated_at = now()
-    where coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
-      and coalesce(bridgefort_private.gmail_sync_throttle.lock_until, '-infinity'::timestamptz) <= now()
+    where bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
+       or (
+         coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
+         and coalesce(bridgefort_private.gmail_sync_throttle.lock_until, '-infinity'::timestamptz) <= now()
+       )
   returning true into v_acquired;
 
   return coalesce(v_acquired, false);
