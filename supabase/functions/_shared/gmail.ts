@@ -28,7 +28,7 @@ function gmailRetryAt(response: Response, body: string) {
     return new Date(Date.now() + amount * multiplier).toISOString();
   }
 
-  const retryDate = body.match(/retry\s+after\s+["']?((?:20\d{2}-\d{2}-\d{2}T)?[0-2]?\d:[0-5]\d:[0-5]\d(?:\.\d+)?Z?)["']?/i);
+  const retryDate = body.match(/retry\s+after\s*[:=]?\s*["']?((?:20\d{2}-\d{2}-\d{2}[T ]?)?[0-2]?\d:[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z| UTC)?)["']?/i);
   if (retryDate) {
     const parsed = Date.parse(retryDate[1]);
     if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
