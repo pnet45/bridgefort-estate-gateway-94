@@ -373,7 +373,7 @@ serve(async (req) => {
         p_mailbox_id: syncLockScope!.mailboxId,
         p_google_account_email: syncLockScope!.googleAccountEmail,
         p_owner_user_id: syncLockScope!.ownerUserId,
-        p_retry_after: rateLimitError.retryAt,
+        p_retry_after: messageRateLimitError.retryAt,
       });
       if (cooldownError) throw cooldownError;
       await svc.rpc("release_gmail_sync_lock", {
