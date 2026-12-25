@@ -235,7 +235,7 @@ serve(async (req) => {
       syncLockAcquired = false;
       return new Response(JSON.stringify({
         success: false, partial: true, rateLimited: true,
-        retryAt: retryAt || rateLimitError.retryAt,
+        retryAt: retryAt || sourceRateLimitError.retryAt,
         mailboxEmail, googleAccountEmail, synced: 0,
         error: "Google is rate-limiting this account. Sync is paused until the retry time.",
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -360,7 +360,7 @@ serve(async (req) => {
         const message = String(msgErr?.message || msgErr);
         if (msgErr instanceof GmailApiRateLimitError) rateLimitState.error = msgErr;
         else if (message.includes("Gmail API [429]")) {
-          rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
+          rateLimitState.error = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
         }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
         else if (!rateLimitState.error) errors.push(`${id}: ${message}`);
@@ -384,7 +384,7 @@ serve(async (req) => {
       syncLockAcquired = false;
       return new Response(JSON.stringify({
         success: false, partial: true, rateLimited: true,
-        retryAt: retryAt || rateLimitError.retryAt,
+        retryAt: retryAt || messageRateLimitError.retryAt,
         mailboxEmail, googleAccountEmail, synced,
         error: "Google is rate-limiting this account. Sync is paused until the retry time.",
       }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
