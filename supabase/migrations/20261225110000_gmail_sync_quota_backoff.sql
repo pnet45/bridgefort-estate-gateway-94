@@ -144,7 +144,13 @@ stable
 security definer
 set search_path = ''
 as $function$
-  select throttle.cooldown_until
+  select nullif(
+    greatest(
+      coalesce(throttle.cooldown_until, '-infinity'::timestamptz),
+      coalesce(throttle.lock_until, '-infinity'::timestamptz)
+    ),
+    '-infinity'::timestamptz
+  )
   from bridgefort_private.gmail_sync_throttle throttle
   where throttle.owner_user_id = p_owner_user_id
     and lower(throttle.google_account_email) = lower(btrim(p_google_account_email))
