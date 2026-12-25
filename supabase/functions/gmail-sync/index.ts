@@ -105,37 +105,26 @@ Deno.serve(async (req) => {
       if (!mirroredEmail || !mirroredEmail.gmail_mailbox_id || !mirroredEmail.gmail_google_account_email) {
         throw Object.assign(new Error("This Gmail message has no verified private account mapping. Re-sync the message before downloading attachments."), { status: 403 });
       }
-      const { data: ownerAssignment, error: ownerAssignmentError } = await svc.from("admin_mailboxes")
-        .select("id,user_id")
-        .eq("id", mirroredEmail.gmail_mailbox_id)
-        .eq("mailbox_email", mailboxEmail)
-        .eq("mailbox_provider", "gmail")
-        .eq("status", "active")
-        .maybeSingle();
-      if (ownerAssignmentError || !ownerAssignment || ownerAssignment.user_id !== mirroredEmail.gmail_owner_user_id) {
-        throw Object.assign(new Error("The private Gmail mailbox assignment is no longer active or does not match this message owner"), { status: 403 });
-      }
-      let mayRead = mirroredEmail.gmail_owner_user_id === ud.user.id;
-      if (!mayRead) {
-        const { data: share, error: shareError } = await svc.from("admin_email_shares")
-          .select("id").eq("email_id", mirroredEmail.id).eq("shared_with_user_id", ud.user.id).maybeSingle();
-        if (shareError) throw shareError;
-        mayRead = !!share;
-      }
-      if (!mayRead) throw Object.assign(new Error("You do not have permission to access this Gmail attachment"), { status: 403 });
-      if (mirroredEmail.gmail_owner_user_id !== ud.user.id) {
-        const [{ data: isActiveAdmin, error: roleError }, { data: isGlobalAdmin, error: globalRoleError }] = await Promise.all([
-          svc.rpc("has_role", { _user_id: ud.user.id, _role: "admin" }),
-          svc.rpc("is_global_admin", { _user_id: ud.user.id }),
-        ]);
-        if (roleError || (!isActiveAdmin && (globalRoleError || !isGlobalAdmin))) {
-          throw Object.assign(new Error("Only an active administrator can access a shared Gmail attachment"), { status: 403 });
-        }
+      const { data: attachmentAuthorization, error: attachmentAuthorizationError } = await svc.rpc(
+        "authorize_private_gmail_attachment",
+        {
+          p_email_id: mirroredEmail.id,
+          p_message_id: messageId,
+          p_mailbox_email: mailboxEmail,
+          p_user_id: ud.user.id,
+        },
+      );
+      if (attachmentAuthorizationError) throw attachmentAuthorizationError;
+      const authorizedIdentity = Array.isArray(attachmentAuthorization)
+        ? attachmentAuthorization[0]
+        : attachmentAuthorization;
+      if (!authorizedIdentity?.mailbox_id || !authorizedIdentity?.google_account_email) {
+        throw Object.assign(new Error("You do not have permission to access this Gmail attachment, or its Google connection is no longer active"), { status: 403 });
       }
       const attachment = await gmailFetch(
         svc, mailboxEmail,
         `/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
-        {}, mirroredEmail.gmail_google_account_email, mirroredEmail.gmail_mailbox_id,
+        {}, authorizedIdentity.google_account_email, authorizedIdentity.mailbox_id,
       );
       return new Response(JSON.stringify({
         success: true, data: attachment, mailboxEmail,
