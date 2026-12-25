@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       if (attachmentCooldown) {
         return new Response(JSON.stringify({
           success: false, rateLimited: true, retryAt: attachmentCooldown,
-          error: "Google is rate-limiting this account. Try again after the indicated time.",
+          error: "This Google account is syncing or cooling down. Try again after the indicated time.",
         }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       }
       const attachment = await gmailFetch(
@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
     if (accountCooldown) {
       return new Response(JSON.stringify({
         success: false, rateLimited: true, retryAt: accountCooldown,
-        error: "Google is rate-limiting this account. Try again after the indicated time.",
+        error: "This Google account is syncing or cooling down. Try again after the indicated time.",
       }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
