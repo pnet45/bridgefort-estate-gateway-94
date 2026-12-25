@@ -1,5 +1,5 @@
 -- Persist Gmail API quota cooldowns and prevent overlapping syncs per
--- owner / assignment / Google identity. This migration also retires the
+-- owner / Google identity. This migration also retires the
 -- obsolete unscoped two-minute cron job; the active mailbox-aware scheduler
 -- remains the only scheduled sync entry point.
 
@@ -143,7 +143,7 @@ grant execute on function public.release_gmail_sync_lock(uuid, text, uuid) to se
 grant execute on function public.record_gmail_sync_rate_limit(uuid, text, uuid, timestamptz) to service_role;
 
 comment on table bridgefort_private.gmail_sync_throttle is
-  'Service-role-only Gmail sync cooldown and lock state, scoped to an owner assignment and exact Google identity.';
+  'Service-role-only Gmail sync cooldown and lock state, scoped to an owner and exact Google identity.';
 
 -- Replace the scheduler so identities in cooldown or already being synced are
 -- not queued on every two-minute tick.
