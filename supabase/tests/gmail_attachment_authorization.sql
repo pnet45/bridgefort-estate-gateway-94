@@ -13,6 +13,11 @@ declare
   v_google_email text;
   v_result record;
 begin
+  -- The preceding privacy behavior suite may have left a share for this
+  -- fixture message. Start this endpoint-specific test from a clean state.
+  delete from public.admin_email_shares
+  where email_id=v_email_id and shared_with_user_id=v_recipient;
+
   select gmail_mailbox_id, gmail_google_account_email
     into v_mailbox_id, v_google_email
   from public.admin_emails
