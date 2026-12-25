@@ -209,7 +209,7 @@ serve(async (req) => {
       } catch (sourceErr: any) {
         const message = String(sourceErr?.message || sourceErr);
         if (sourceErr instanceof GmailApiRateLimitError) rateLimitError = sourceErr;
-        else if (/Gmail API \\[429\\]/i.test(message)) {
+        else if (message.includes("Gmail API [429]")) {
           rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
         }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
@@ -249,6 +249,7 @@ serve(async (req) => {
 
     const queuedMessages = [...messageSources.entries()].map(([id, source]) => ({ id, source }));
     await mapWithConcurrency(queuedMessages, 8, async ({ id, source }) => {
+      if (rateLimitError) return;
       try {
         const full = await gmailFetch(
           svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId, accessToken,
@@ -357,7 +358,7 @@ serve(async (req) => {
       } catch (msgErr: any) {
         const message = String(msgErr?.message || msgErr);
         if (msgErr instanceof GmailApiRateLimitError) rateLimitError = msgErr;
-        else if (/Gmail API \\[429\\]/i.test(message)) {
+        else if (message.includes("Gmail API [429]")) {
           rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
         }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
