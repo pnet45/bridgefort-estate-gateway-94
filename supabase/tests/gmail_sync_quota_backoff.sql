@@ -6,6 +6,7 @@ do $quota$
 declare
   v_owner uuid := '10000000-0000-0000-0000-000000000001';
   v_mailbox_id uuid;
+  v_second_mailbox_id uuid;
   v_google_email text;
   v_retry_at timestamptz;
   v_before integer;
@@ -31,6 +32,16 @@ begin
   where t.mailbox_id=v_mailbox_id and t.is_active=true
   limit 1;
 
+  select m.id into v_second_mailbox_id
+  from public.admin_mailboxes m
+  where m.user_id=v_owner
+    and lower(m.mailbox_email)='account@bridgeforthomes.com'
+    and lower(m.mailbox_provider)='gmail'
+    and m.status='active'
+    and m.id <> v_mailbox_id
+  order by m.id
+  limit 1;
+
   if v_mailbox_id is null or v_google_email is null then
     raise exception 'Expected active owner assignment and Google identity fixture';
   end if;
@@ -40,6 +51,10 @@ begin
   end if;
   if public.acquire_gmail_sync_lock(v_mailbox_id,v_google_email,v_owner) then
     raise exception 'A second overlapping sync must not acquire the same identity lock';
+  end if;
+  if v_second_mailbox_id is not null
+     and public.acquire_gmail_sync_lock(v_second_mailbox_id,v_google_email,v_owner) then
+    raise exception 'The same owner Google identity must share one lock across mailbox assignments';
   end if;
 
   perform public.release_gmail_sync_lock(v_mailbox_id,v_google_email,v_owner);
@@ -57,8 +72,7 @@ begin
   perform bridgefort_private.schedule_active_gmail_mailbox_syncs();
   if exists (
     select 1 from net.test_http_requests
-    where request_body->>'mailboxId'=v_mailbox_id::text
-      and lower(request_body->>'googleAccountEmail')=v_google_email
+    where lower(request_body->>'googleAccountEmail')=v_google_email
   ) then
     raise exception 'The scheduler queued an identity still inside its Gmail quota cooldown';
   end if;
