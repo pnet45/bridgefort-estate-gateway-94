@@ -72,7 +72,9 @@ begin
     raise exception 'A quota-limited Google identity must not start another sync during cooldown';
   end if;
 
-  select count(*) into v_before from net.test_http_requests;
+  -- Ignore scheduler requests emitted by the preceding privacy behavior
+  -- suite; inspect only requests from this cooldown-specific scheduler run.
+  truncate table net.test_http_requests;
   perform bridgefort_private.schedule_active_gmail_mailbox_syncs();
   if exists (
     select 1 from net.test_http_requests
