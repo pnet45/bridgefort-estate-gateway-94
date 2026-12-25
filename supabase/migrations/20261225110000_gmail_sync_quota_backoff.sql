@@ -4,7 +4,7 @@
 -- remains the only scheduled sync entry point.
 
 create table if not exists bridgefort_private.gmail_sync_throttle (
-  mailbox_id uuid not null references public.admin_mailboxes(id) on delete cascade,
+  mailbox_id uuid references public.admin_mailboxes(id) on delete set null,
   google_account_email text not null,
   owner_user_id uuid not null references auth.users(id) on delete cascade,
   cooldown_until timestamptz,
@@ -12,7 +12,7 @@ create table if not exists bridgefort_private.gmail_sync_throttle (
   rate_limit_count integer not null default 0,
   last_rate_limited_at timestamptz,
   updated_at timestamptz not null default now(),
-  primary key (mailbox_id, google_account_email)
+  primary key (owner_user_id, google_account_email)
 );
 
 revoke all on bridgefort_private.gmail_sync_throttle from public, anon, authenticated;
@@ -59,25 +59,12 @@ begin
   values (
     p_mailbox_id, v_google_email, p_owner_user_id, now() + interval '10 minutes', now()
   )
-  on conflict (mailbox_id, google_account_email) do update
-    set owner_user_id = excluded.owner_user_id,
-        cooldown_until = case
-          when bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
-            then null
-          else bridgefort_private.gmail_sync_throttle.cooldown_until
-        end,
-        rate_limit_count = case
-          when bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
-            then 0
-          else bridgefort_private.gmail_sync_throttle.rate_limit_count
-        end,
+  on conflict (owner_user_id, google_account_email) do update
+    set mailbox_id = excluded.mailbox_id,
         lock_until = now() + interval '10 minutes',
         updated_at = now()
-    where bridgefort_private.gmail_sync_throttle.owner_user_id is distinct from excluded.owner_user_id
-       or (
-         coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
-         and coalesce(bridgefort_private.gmail_sync_throttle.lock_until, '-infinity'::timestamptz) <= now()
-       )
+    where coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz) <= now()
+      and coalesce(bridgefort_private.gmail_sync_throttle.lock_until, '-infinity'::timestamptz) <= now()
   returning true into v_acquired;
 
   return coalesce(v_acquired, false);
@@ -131,8 +118,9 @@ begin
     p_mailbox_id, lower(btrim(p_google_account_email)), p_owner_user_id,
     v_until, null, 1, now(), now()
   )
-  on conflict (mailbox_id, google_account_email) do update
-    set cooldown_until = greatest(
+  on conflict (owner_user_id, google_account_email) do update
+    set mailbox_id = excluded.mailbox_id,
+        cooldown_until = greatest(
           coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz),
           excluded.cooldown_until
         ),
@@ -201,8 +189,7 @@ begin
       and not exists (
         select 1
         from bridgefort_private.gmail_sync_throttle throttle
-        where throttle.mailbox_id = m.id
-          and throttle.owner_user_id = m.user_id
+        where throttle.owner_user_id = m.user_id
           and lower(throttle.google_account_email) = lower(t.google_account_email)
           and (throttle.cooldown_until > now() or throttle.lock_until > now())
       )
