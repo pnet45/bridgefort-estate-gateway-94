@@ -166,7 +166,7 @@ serve(async (req) => {
 
     let synced = 0;
     let scopeRestricted = false;
-    let rateLimitError: GmailApiRateLimitError | null = null;
+    const rateLimitState: { error: GmailApiRateLimitError | null } = { error: null };
     const errors: string[] = [];
 
     // Acquire one atomic lock per owner / assignment / Google identity. A
@@ -208,22 +208,23 @@ serve(async (req) => {
         return { source, ids: (list.messages || []) as { id: string }[] };
       } catch (sourceErr: any) {
         const message = String(sourceErr?.message || sourceErr);
-        if (sourceErr instanceof GmailApiRateLimitError) rateLimitError = sourceErr;
+        if (sourceErr instanceof GmailApiRateLimitError) rateLimitState.error = sourceErr;
         else if (message.includes("Gmail API [429]")) {
-          rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
+          rateLimitState.error = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
         }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
-        if (!rateLimitError) errors.push(`source ${source.name}: ${message}`);
+        if (!rateLimitState.error) errors.push(`source ${source.name}: ${message}`);
         return { source, ids: [] as { id: string }[] };
       }
     }));
 
-    if (rateLimitError) {
+    const sourceRateLimitError = rateLimitState.error;
+    if (sourceRateLimitError) {
       const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
         p_mailbox_id: syncLockScope!.mailboxId,
         p_google_account_email: syncLockScope!.googleAccountEmail,
         p_owner_user_id: syncLockScope!.ownerUserId,
-        p_retry_after: rateLimitError.retryAt,
+        p_retry_after: sourceRateLimitError.retryAt,
       });
       if (cooldownError) throw cooldownError;
       await svc.rpc("release_gmail_sync_lock", {
@@ -249,7 +250,7 @@ serve(async (req) => {
 
     const queuedMessages = [...messageSources.entries()].map(([id, source]) => ({ id, source }));
     await mapWithConcurrency(queuedMessages, 5, async ({ id, source }) => {
-      if (rateLimitError) return;
+      if (rateLimitState.error) return;
       try {
         const full = await gmailFetch(
           svc, mailboxEmail, `/users/me/messages/${id}?format=full`, {}, googleAccountEmail, googleMailboxId, accessToken,
@@ -357,16 +358,17 @@ serve(async (req) => {
         synced++;
       } catch (msgErr: any) {
         const message = String(msgErr?.message || msgErr);
-        if (msgErr instanceof GmailApiRateLimitError) rateLimitError = msgErr;
+        if (msgErr instanceof GmailApiRateLimitError) rateLimitState.error = msgErr;
         else if (message.includes("Gmail API [429]")) {
           rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
         }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
-        else if (!rateLimitError) errors.push(`${id}: ${message}`);
+        else if (!rateLimitState.error) errors.push(`${id}: ${message}`);
       }
     });
 
-    if (rateLimitError) {
+    const messageRateLimitError = rateLimitState.error;
+    if (messageRateLimitError) {
       const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
         p_mailbox_id: syncLockScope!.mailboxId,
         p_google_account_email: syncLockScope!.googleAccountEmail,
