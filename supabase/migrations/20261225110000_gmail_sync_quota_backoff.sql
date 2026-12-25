@@ -124,7 +124,6 @@ begin
           coalesce(bridgefort_private.gmail_sync_throttle.cooldown_until, '-infinity'::timestamptz),
           excluded.cooldown_until
         ),
-        lock_until = null,
         rate_limit_count = bridgefort_private.gmail_sync_throttle.rate_limit_count + 1,
         last_rate_limited_at = now(),
         updated_at = now()
@@ -134,6 +133,26 @@ begin
   return v_until;
 end;
 $function$;
+
+create or replace function public.get_gmail_sync_cooldown(
+  p_owner_user_id uuid,
+  p_google_account_email text
+)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select throttle.cooldown_until
+  from bridgefort_private.gmail_sync_throttle throttle
+  where throttle.owner_user_id = p_owner_user_id
+    and lower(throttle.google_account_email) = lower(btrim(p_google_account_email))
+  limit 1;
+$function$;
+
+revoke all on function public.get_gmail_sync_cooldown(uuid, text) from public, anon, authenticated;
+grant execute on function public.get_gmail_sync_cooldown(uuid, text) to service_role;
 
 revoke all on function public.acquire_gmail_sync_lock(uuid, text, uuid) from public, anon, authenticated;
 revoke all on function public.release_gmail_sync_lock(uuid, text, uuid) from public, anon, authenticated;
