@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { gmailFetch, getValidAccessToken, GmailReauthorizationRequired, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
+import { gmailFetch, getValidAccessToken, GmailApiRateLimitError, GmailReauthorizationRequired, parseMessage, gmailLabelsToFolder, extractEmailAddress } from "../_shared/gmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +38,10 @@ async function mapWithConcurrency<T>(
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let svc: any = null;
+  let syncLockAcquired = false;
+  let syncLockScope: { mailboxId: string; googleAccountEmail: string; ownerUserId: string } | null = null;
+
   try {
     const authHeader = req.headers.get("Authorization") || "";
     const cronKey = req.headers.get("x-bridgefort-cron-key") || "";
@@ -49,7 +53,7 @@ serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const token = authHeader.startsWith("Bearer ") ? authHeader.replace("Bearer ", "") : "";
-    const svc = createClient(supabaseUrl, serviceKey);
+    svc = createClient(supabaseUrl, serviceKey);
     const body = await req.json().catch(() => ({}));
     const maxPerLabel = Math.min(Number(body?.maxPerLabel) || 25, 100);
     // Cron requests use the project's publishable key for gateway routing
@@ -162,7 +166,31 @@ serve(async (req) => {
 
     let synced = 0;
     let scopeRestricted = false;
+    let rateLimitError: GmailApiRateLimitError | null = null;
     const errors: string[] = [];
+
+    // Acquire one atomic lock per owner / assignment / Google identity. A
+    // concurrent request or an active quota cooldown is a clean skip, not a
+    // reason to make more Gmail API calls.
+    syncLockScope = {
+      mailboxId: googleMailboxId,
+      googleAccountEmail: googleAccountEmail.toLowerCase(),
+      ownerUserId: gmailOwnerUserId,
+    };
+    const { data: lockAcquired, error: lockError } = await svc.rpc("acquire_gmail_sync_lock", {
+      p_mailbox_id: syncLockScope.mailboxId,
+      p_google_account_email: syncLockScope.googleAccountEmail,
+      p_owner_user_id: syncLockScope.ownerUserId,
+    });
+    if (lockError) throw lockError;
+    if (lockAcquired !== true) {
+      return new Response(JSON.stringify({
+        success: false, partial: true, skipped: true,
+        reason: "cooldown_or_sync_in_progress",
+        mailboxEmail, googleAccountEmail,
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    syncLockAcquired = true;
 
     // Refresh/read the OAuth token once per sync. The previous implementation
     // re-read the token row before every Gmail API call and processed messages
@@ -180,11 +208,37 @@ serve(async (req) => {
         return { source, ids: (list.messages || []) as { id: string }[] };
       } catch (sourceErr: any) {
         const message = String(sourceErr?.message || sourceErr);
+        if (sourceErr instanceof GmailApiRateLimitError) rateLimitError = sourceErr;
+        else if (/Gmail API \\[429\\]/i.test(message)) {
+          rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
+        }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
-        errors.push(`source ${source.name}: ${message}`);
+        if (!rateLimitError) errors.push(`source ${source.name}: ${message}`);
         return { source, ids: [] as { id: string }[] };
       }
     }));
+
+    if (rateLimitError) {
+      const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
+        p_mailbox_id: syncLockScope!.mailboxId,
+        p_google_account_email: syncLockScope!.googleAccountEmail,
+        p_owner_user_id: syncLockScope!.ownerUserId,
+        p_retry_after: rateLimitError.retryAt,
+      });
+      if (cooldownError) throw cooldownError;
+      await svc.rpc("release_gmail_sync_lock", {
+        p_mailbox_id: syncLockScope!.mailboxId,
+        p_google_account_email: syncLockScope!.googleAccountEmail,
+        p_owner_user_id: syncLockScope!.ownerUserId,
+      });
+      syncLockAcquired = false;
+      return new Response(JSON.stringify({
+        success: false, partial: true, rateLimited: true,
+        retryAt: retryAt || rateLimitError.retryAt,
+        mailboxEmail, googleAccountEmail, synced: 0,
+        error: "Google is rate-limiting this account. Sync is paused until the retry time.",
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const messageSources = new Map<string, (typeof SYNC_SOURCES)[number]>();
     for (const result of sourceResults) {
@@ -302,12 +356,44 @@ serve(async (req) => {
         synced++;
       } catch (msgErr: any) {
         const message = String(msgErr?.message || msgErr);
+        if (msgErr instanceof GmailApiRateLimitError) rateLimitError = msgErr;
+        else if (/Gmail API \\[429\\]/i.test(message)) {
+          rateLimitError = new GmailApiRateLimitError(message, new Date(Date.now() + 15 * 60 * 1000).toISOString());
+        }
         if (/metadata scope/i.test(message)) scopeRestricted = true;
-        else errors.push(`${id}: ${message}`);
+        else if (!rateLimitError) errors.push(`${id}: ${message}`);
       }
     });
 
+    if (rateLimitError) {
+      const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
+        p_mailbox_id: syncLockScope!.mailboxId,
+        p_google_account_email: syncLockScope!.googleAccountEmail,
+        p_owner_user_id: syncLockScope!.ownerUserId,
+        p_retry_after: rateLimitError.retryAt,
+      });
+      if (cooldownError) throw cooldownError;
+      await svc.rpc("release_gmail_sync_lock", {
+        p_mailbox_id: syncLockScope!.mailboxId,
+        p_google_account_email: syncLockScope!.googleAccountEmail,
+        p_owner_user_id: syncLockScope!.ownerUserId,
+      });
+      syncLockAcquired = false;
+      return new Response(JSON.stringify({
+        success: false, partial: true, rateLimited: true,
+        retryAt: retryAt || rateLimitError.retryAt,
+        mailboxEmail, googleAccountEmail, synced,
+        error: "Google is rate-limiting this account. Sync is paused until the retry time.",
+      }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const partial = errors.length > 0 || scopeRestricted;
+    await svc.rpc("release_gmail_sync_lock", {
+      p_mailbox_id: syncLockScope!.mailboxId,
+      p_google_account_email: syncLockScope!.googleAccountEmail,
+      p_owner_user_id: syncLockScope!.ownerUserId,
+    });
+    syncLockAcquired = false;
     return new Response(JSON.stringify({
       success: !partial,
       partial,
@@ -315,6 +401,14 @@ serve(async (req) => {
       mailboxEmail, synced, scopeRestricted, errorCount: errors.length, errors: errors.slice(0, 10),
     }), { status: errors.length > 0 ? (synced > 0 ? 207 : 502) : 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error: any) {
+    if (syncLockAcquired && syncLockScope && svc) {
+      await svc.rpc("release_gmail_sync_lock", {
+        p_mailbox_id: syncLockScope.mailboxId,
+        p_google_account_email: syncLockScope.googleAccountEmail,
+        p_owner_user_id: syncLockScope.ownerUserId,
+      });
+      syncLockAcquired = false;
+    }
     if (error instanceof GmailReauthorizationRequired) {
       // This is an expected account-maintenance state, not an importer crash.
       // The exact token row has already been marked inactive so cron will skip
