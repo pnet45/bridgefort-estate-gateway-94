@@ -64,6 +64,9 @@ jobs:
 
       - name: Test Gmail OAuth token refresh recovery
         run: deno test --allow-env supabase/functions/_shared/gmail-token-refresh_test.ts
+ 
+      - name: Test Gmail auto-ack deleted-message handling
+        run: deno test supabase/functions/_shared/gmail-auto-ack_test.ts
 
       - name: Test Resend recipient mailbox matching
         run: deno test supabase/functions/_shared/resend-recipient_test.ts
