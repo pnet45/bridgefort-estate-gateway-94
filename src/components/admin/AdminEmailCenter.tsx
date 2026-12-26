@@ -64,7 +64,7 @@ export default function AdminEmailCenter() {
     // Query every delivery row visible under the signed-in user's mailbox RLS.
     // This keeps CC/BCC and thread metadata aligned with the unified multi-mailbox list.
     const deliveryQuery = supabase.from('email_delivery_events')
-      .select('provider,provider_message_id,metadata').not('provider_message_id', 'is', null);
+      .select('provider,provider_message_id,gmail_google_account_email,metadata').not('provider_message_id', 'is', null);
     const [mailResult, deliveryResult] = await Promise.all([
       supabase.from('admin_emails').select('*').order('created_at', { ascending: false }),
       deliveryQuery.limit(1000),
@@ -74,9 +74,13 @@ export default function AdminEmailCenter() {
     const formatRecipients = (value: unknown) => Array.isArray(value) ? value.map((item) => String(item || '').trim()).filter(Boolean).join(', ') : typeof value === 'string' ? value : '';
     (deliveryResult.data || []).forEach((row: any) => {
       if (!row.provider_message_id) return;
-      details.set(row.provider + ':' + row.provider_message_id, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
+      const identityScope = row.provider === 'gmail' ? ':' + String(row.gmail_google_account_email || '').toLowerCase() : '';
+      details.set(row.provider + ':' + row.provider_message_id + identityScope, { cc_email: formatRecipients(row.metadata?.cc), bcc_email: formatRecipients(row.metadata?.bcc), thread_id: row.metadata?.thread_id || undefined });
     });
-    setAdminEmails(mailResult.data.map((email: any) => ({ ...email, ...(details.get(email.source + ':' + email.external_ref) || {}) })));
+    setAdminEmails(mailResult.data.map((email: any) => {
+      const identityScope = email.source === 'gmail' ? ':' + String(email.gmail_google_account_email || '').toLowerCase() : '';
+      return { ...email, ...(details.get(email.source + ':' + email.external_ref + identityScope) || {}) };
+    }));
   }, []);
   const fetchEmailAssignments = useCallback(async (mailboxEmail?: string) => {
     const mailbox = mailboxEmail || activeMailbox;
@@ -87,27 +91,88 @@ export default function AdminEmailCenter() {
   }, [activeMailbox]);
   useEffect(() => { fetchEmailAssignments(); }, [fetchEmailAssignments]);
   const fetchAvailableMailboxes = useCallback(async () => {
-    if (!user) return; setMailboxesLoading(true);
-    const { data } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
-    if (data) {
-      const mailboxes = data as AvailableMailbox[]; setAvailableMailboxes(mailboxes);
-      const saved = localStorage.getItem(ACTIVE_MAILBOX_KEY);
-      if (saved && mailboxes.some(m => m.mailbox_email === saved)) { setActiveMailbox(saved); setShowEmailLogin(false); }
-      else { setActiveMailbox(null); setShowEmailLogin(true); if (saved) localStorage.removeItem(ACTIVE_MAILBOX_KEY); }
+    if (!user) return;
+    setMailboxesLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('get_available_mailboxes', { _user_id: user.id });
+      if (error) throw error;
+      if (data) {
+        const baseMailboxes = [...new Map(
+          (data as AvailableMailbox[]).map(mailbox => [
+            mailbox.mailbox_provider + ':' + mailbox.mailbox_email.toLowerCase(),
+            mailbox,
+          ])
+        ).values()];
+        const mailboxes = await Promise.all(baseMailboxes.map(async mailbox => {
+          if (mailbox.mailbox_provider !== 'gmail') return mailbox;
+          try {
+            const { data: connectionData, error: connectionError } = await supabase.functions.invoke('gmail-list-connections', { body: { mailboxEmail: mailbox.mailbox_email } });
+            if (connectionError || connectionData?.success !== true) return mailbox;
+            const connectedAccounts = [...new Set((connectionData.connections || []).map((item: any) => String(item.google_account_email || '').trim().toLowerCase()).filter(Boolean))];
+            return { ...mailbox, connected_accounts: connectedAccounts, is_connected: connectedAccounts.length > 0 };
+          } catch {
+            return mailbox;
+          }
+        }));
+        setAvailableMailboxes(mailboxes);
+        const saved = localStorage.getItem(ACTIVE_MAILBOX_KEY);
+        if (saved && mailboxes.some(m => m.mailbox_email === saved)) { setActiveMailbox(saved); setShowEmailLogin(false); }
+        else { setActiveMailbox(null); setShowEmailLogin(true); if (saved) localStorage.removeItem(ACTIVE_MAILBOX_KEY); }
+      }
+    } catch (error) {
+      console.error('Available mailboxes could not be loaded:', error);
+    } finally {
+      setMailboxesLoading(false);
     }
-    setMailboxesLoading(false);
   }, [user]);
   const selectMailbox = useCallback((mailboxEmail: string) => { setActiveMailbox(mailboxEmail); localStorage.setItem(ACTIVE_MAILBOX_KEY, mailboxEmail); setShowEmailLogin(false); setSelectedEmailId(null); setCheckedIds(new Set()); setSearchTerm(''); setMobileToolbarExpanded(false); }, []);
   const connectGmail = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
     setConnectingEmail(mailboxEmail); try { const { data, error } = await supabase.functions.invoke('gmail-oauth-start', { body: { mailboxEmail } }); if (error || !data?.url) throw new Error(error?.message || 'Could not start Gmail connection'); window.location.href = data.url; } catch (e: any) { toast.error(e.message || 'Could not start Gmail connection'); setConnectingEmail(null); }
   };
-  const disconnectGmail = async (mailboxEmail: string) => {
-    setDisconnectingEmail(mailboxEmail); try { const { error } = await supabase.functions.invoke('gmail-oauth-disconnect', { body: { mailboxEmail } }); if (error) throw error; toast.success(`Signed out of ${mailboxEmail}`); if (activeMailbox === mailboxEmail) { setActiveMailbox(null); localStorage.removeItem(ACTIVE_MAILBOX_KEY); setShowEmailLogin(true); } fetchAvailableMailboxes(); } catch (e: any) { toast.error(e.message || 'Could not disconnect this account'); } finally { setDisconnectingEmail(null); }
+  const disconnectGmail = async (mailboxEmail: string, googleAccountEmail?: string) => {
+    setDisconnectingEmail(mailboxEmail);
+    try {
+      const { data, error } = await supabase.functions.invoke('gmail-oauth-disconnect', { body: { mailboxEmail, ...(googleAccountEmail ? { googleAccountEmail } : {}) } });
+      if (error || data?.success !== true) throw new Error(error?.message || data?.error || 'Could not disconnect this Google account');
+      toast.success(googleAccountEmail ? `Disconnected ${googleAccountEmail}` : `Disconnected Gmail for ${mailboxEmail}`);
+      await fetchAvailableMailboxes();
+    } catch (e: any) {
+      toast.error(e.message || 'Could not disconnect this account');
+    } finally {
+      setDisconnectingEmail(null);
+    }
   };
   const syncGmailNow = async (mailboxEmail: string) => {
     const allowed = await hasMailboxAccess(mailboxEmail, 'gmail'); if (!allowed) { toast.error('You do not have an individually approved assignment for this mailbox.'); return; }
-    setSyncingGmail(true); try { const { data, error } = await supabase.functions.invoke('gmail-sync-to-db', { body: { maxPerLabel: 25, mailboxEmail } }); if (error) throw error; if (data?.success !== true) { const message = data?.error || 'Gmail sync did not confirm that all mailbox records were saved.'; if (data?.partial) toast.warning(`Synced ${data?.synced ?? 0} messages with ${data?.errorCount ?? 0} issue(s). ${message}`); else toast.error(message); } else if (data?.scopeRestricted) toast.warning('Gmail synced with limited access. Reconnect for full message metadata.'); else toast.success(`Synced ${data?.synced ?? 0} Gmail messages`); fetchAllAdminEmails(); } catch (e: any) { toast.error(e.message || 'Gmail sync failed'); } finally { setSyncingGmail(false); }
+    setSyncingGmail(true);
+    try {
+      const mailbox = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === mailboxEmail.toLowerCase());
+      const identities = mailbox?.connected_accounts?.filter(Boolean) || [];
+      const targets = identities.length ? identities : [undefined];
+      let synced = 0;
+      const failures: string[] = [];
+      for (const googleAccountEmail of targets) {
+        const { data, error } = await supabase.functions.invoke('gmail-sync-to-db', {
+          body: { maxPerLabel: 25, mailboxEmail, ...(googleAccountEmail ? { googleAccountEmail } : {}) },
+        });
+        if (error || data?.success !== true) {
+          failures.push(data?.error || error?.message || `Sync failed for ${googleAccountEmail || mailboxEmail}`);
+        } else {
+          synced += Number(data?.synced || 0);
+        }
+      }
+      await fetchAllAdminEmails();
+      if (failures.length) {
+        toast.warning(`Synced ${synced} messages. ${failures.length} Google account sync(s) need attention: ${failures.join('; ')}`);
+      } else {
+        toast.success(`Synced ${synced} Gmail messages across ${targets.length} connected account(s)`);
+      }
+    } catch (e: any) {
+      toast.error(e.message || 'Gmail sync failed');
+    } finally {
+      setSyncingGmail(false);
+    }
   };
   useEffect(() => {
     fetchAvailableMailboxes(); const connected = searchParams.get('gmail_connected'); const connectedEmail = searchParams.get('gmail_email'); const gmailError = searchParams.get('gmail_error');
@@ -138,12 +203,12 @@ export default function AdminEmailCenter() {
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => { e.preventDefault(); setIsResizing(true); const startX = e.clientX; const startWidth = listWidth; const move = (ev: MouseEvent) => setListWidth(Math.max(300, Math.min(650, startWidth + ev.clientX - startX))); const up = () => { setIsResizing(false); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); }; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); }, [listWidth]);
   const allUnifiedEmails: UnifiedEmail[] = useMemo(() => {
-    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', thread_id: e.thread_id || undefined, has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
+    const fromAdminEmails = adminEmails.map(e => ({ id: e.id, from_email: e.from_email, from_name: e.from_name || '', to_email: e.to_email, to_name: e.to_name || '', subject: e.subject || '', body: e.body || '', html: e.html || undefined, created_at: e.created_at, is_read: e.is_read, is_starred: e.is_starred, folder: e.folder, source: e.source, account_email: e.account_email || null, gmail_google_account_email: e.gmail_google_account_email || null, cc_email: e.cc_email || '', bcc_email: e.bcc_email || '', thread_id: e.thread_id || undefined, has_attachments: Array.isArray(e.attachments) && e.attachments.length > 0, _original: e }));
     const fromContactMessages = inboxMessages.map(m => ({ id: `cm-${m.id}`, from_email: m.email, from_name: m.name, to_email: 'info@bridgeforthomes.com', to_name: 'Admin', subject: m.subject, body: m.message, created_at: m.created_at, is_read: m.responded, is_starred: false, folder: m.folder || 'inbox', source: 'contact_form', account_email: 'info@bridgeforthomes.com', _original: m }));
     const fromEmailLogs = sentEmails.map(e => ({ id: `log-${e.id}`, from_email: e.sender_id === user?.id && user?.email ? user.email : 'noreply@bridgeforthomes.com', from_name: e.sender_id === user?.id ? (user?.email || 'My account') : 'Bridgefort Homes Development Ltd', to_email: e.recipient_email, to_name: e.recipient_name || '', subject: e.subject, body: e.body, created_at: e.sent_at, is_read: true, is_starred: false, folder: e.folder || 'sent', source: 'email_log', account_email: e.sender_id === user?.id ? (user?.email || null) : null, _original: e }));
     return [...fromAdminEmails, ...fromContactMessages, ...fromEmailLogs];
   }, [adminEmails, inboxMessages, sentEmails, user?.id, user?.email]);
-  const deduped = useMemo(() => { const seen = new Map<string, UnifiedEmail>(); [...allUnifiedEmails].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).forEach(e => { const key = `${e.from_email}|${e.subject}|${e.to_email}`; const existing = [...seen.values()].find(x => `${x.from_email}|${x.subject}|${x.to_email}` === key); if (existing && Math.abs(new Date(existing.created_at).getTime() - new Date(e.created_at).getTime()) < 5000) return; seen.set(`${key}|${e.id}`, e); }); return [...seen.values()]; }, [allUnifiedEmails]);
+  const deduped = useMemo(() => { const seen = new Map<string, UnifiedEmail>(); [...allUnifiedEmails].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).forEach(e => { const key = `${e.from_email}|${e.subject}|${e.to_email}|${e.gmail_google_account_email || ''}`; const existing = [...seen.values()].find(x => `${x.from_email}|${x.subject}|${x.to_email}|${x.gmail_google_account_email || ''}` === key); if (existing && Math.abs(new Date(existing.created_at).getTime() - new Date(e.created_at).getTime()) < 5000) return; seen.set(`${key}|${e.id}`, e); }); return [...seen.values()]; }, [allUnifiedEmails]);
   const getThreadId = (subject: string) => subject.replace(/^(re|fwd|fw):\s*/gi, '').trim().toLowerCase();
   // Show every mailbox the signed-in administrator is approved to access,
   // plus their own account-address mail. RLS remains the final access boundary.
@@ -155,6 +220,9 @@ export default function AdminEmailCenter() {
     );
     if (!mailboxScope.size) return [];
     return deduped.filter(email => {
+      // RLS returns Gmail rows only to their owner or an explicitly shared
+      // recipient, so they remain visible without a separate mailbox grant.
+      if (email.source === 'gmail') return true;
       const account = String(email.account_email || '').trim().toLowerCase();
       const sender = String(email.from_email || '').trim().toLowerCase();
       const recipients = String(email.to_email || '').split(/[,;]+/).map(value => value.trim().toLowerCase());
@@ -179,7 +247,7 @@ export default function AdminEmailCenter() {
     return [...filtered].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   }, [accountEmails, activeFolder, searchTerm, unreadOnly, emailAssignments, user?.id]);
   const selectedEmail = folderEmails.find(e => e.id === selectedEmailId) || null;
-  const threadEmails = useMemo(() => { if (!selectedEmail) return []; const tid = getThreadId(selectedEmail.subject); return deduped.filter(e => (selectedEmail.thread_id ? e.thread_id === selectedEmail.thread_id : getThreadId(e.subject) === tid) && (e.from_email === selectedEmail.from_email || e.to_email === selectedEmail.from_email || e.from_email === selectedEmail.to_email) && (!selectedEmail.account_email || e.account_email === selectedEmail.account_email)).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()); }, [selectedEmail,deduped]);
+  const threadEmails = useMemo(() => { if (!selectedEmail) return []; const tid = getThreadId(selectedEmail.subject); return deduped.filter(e => (selectedEmail.thread_id ? e.thread_id === selectedEmail.thread_id : getThreadId(e.subject) === tid) && (e.from_email === selectedEmail.from_email || e.to_email === selectedEmail.from_email || e.from_email === selectedEmail.to_email) && (!selectedEmail.account_email || e.account_email === selectedEmail.account_email) && (selectedEmail.source !== 'gmail' || e.gmail_google_account_email === selectedEmail.gmail_google_account_email)).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()); }, [selectedEmail,deduped]);
   const counts = useMemo(() => ({ assigned: emailAssignments.filter(a => a.assigned_to === user?.id).length, inbox: accountEmails.filter(e => e.folder === 'inbox').length, unread: accountEmails.filter(e => e.folder === 'inbox' && !e.is_read).length, starred: accountEmails.filter(e => e.is_starred).length, sent: accountEmails.filter(e => e.folder === 'sent').length, drafts: accountEmails.filter(e => e.folder === 'drafts').length, spam: accountEmails.filter(e => e.folder === 'spam').length, archive: accountEmails.filter(e => e.folder === 'archive').length, trash: accountEmails.filter(e => e.folder === 'trash').length, contacts: contacts.length }), [accountEmails,contacts,emailAssignments,user?.id]);
   const toggleStar = async (email: UnifiedEmail) => { if (email.id.startsWith('cm-') || email.id.startsWith('log-') || email.id.startsWith('resend-')) { toast.info('Star is available for admin emails'); return; } await supabase.from('admin_emails').update({ is_starred: !email.is_starred }).eq('id', email.id); fetchAllAdminEmails(); };
   const moveToFolder = async (email: UnifiedEmail, folder: string): Promise<boolean> => {
@@ -207,7 +275,12 @@ export default function AdminEmailCenter() {
       }
       if (email.source === 'gmail' && messageMailbox && email._original?.external_ref) {
         let action: string | null = null;
-        let gmailPayload: Record<string, unknown> = { mailboxEmail: messageMailbox, messageId: email._original.external_ref, targetFolder: folder };
+        let gmailPayload: Record<string, unknown> = {
+          mailboxEmail: messageMailbox,
+          googleAccountEmail: email.gmail_google_account_email || undefined,
+          messageId: email._original.external_ref,
+          targetFolder: folder,
+        };
         if (folder === 'trash' && email.folder !== 'trash') action = 'trash-message';
         else if (folder === 'inbox' && email.folder === 'trash') action = 'untrash-message';
         else if (folder === 'spam' && email.folder !== 'spam') {
@@ -331,9 +404,41 @@ export default function AdminEmailCenter() {
       if (result.success) toast.success(result.warning || 'Reply sent'); else toast.error(result.error || 'Failed');
       return result;
     }
-    return handleComposeSend(email.from_email, email.from_name, subj, body, email.cc_email, email.bcc_email, provider, undefined, mailbox || undefined);
+    return handleComposeSend(
+      email.from_email,
+      email.from_name,
+      subj,
+      body,
+      email.cc_email,
+      email.bcc_email,
+      provider,
+      email.source === 'gmail' ? email.gmail_google_account_email || undefined : undefined,
+      mailbox || undefined
+    );
   };
-  const handleForward = async (_email: UnifiedEmail, to: string, subj: string, body: string) => handleComposeSend(to, '', subj, body);
+  const handleForward = async (email: UnifiedEmail, to: string, subj: string, body: string) => {
+    const requestedMailbox = email.account_email || activeMailbox;
+    const mailbox = requestedMailbox && availableMailboxes.some(item => item.mailbox_email.toLowerCase() === requestedMailbox.toLowerCase())
+      ? requestedMailbox
+      : activeMailbox;
+    const assignedProvider = availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(mailbox || '').toLowerCase())?.mailbox_provider;
+    const provider: EmailAccount = assignedProvider === 'gmail'
+      ? 'gmail'
+      : assignedProvider === 'resend'
+        ? 'resend'
+        : email.source === 'gmail' ? 'gmail' : activeAccount;
+    return handleComposeSend(
+      to,
+      '',
+      subj,
+      body,
+      undefined,
+      undefined,
+      provider,
+      email.source === 'gmail' ? email.gmail_google_account_email || undefined : undefined,
+      mailbox || undefined
+    );
+  };
   const handleOpenDraft = (email: UnifiedEmail) => { setActiveDraftId(email.id); setComposeInitial({ to: email.to_email === 'draft' ? '' : email.to_email, name: email.to_name || '', subject: email.subject, body: email.body }); setComposeOpen(true); };
   const handleRefresh = () => { refreshAll(); fetchAllAdminEmails(); if (activeAccount === 'gmail' && activeMailbox) syncGmailNow(activeMailbox); };
   const isToolView = ['contacts','templates','bulk','automations','monitoring','accountability'].includes(activeFolder);
@@ -415,7 +520,7 @@ export default function AdminEmailCenter() {
     {activeFolder==='templates'&&<ScrollArea className="min-w-0 flex-1 bg-slate-50 p-5"><AdminEmailTemplates onSelectTemplate={template=>{setComposeInitial({to:'',name:'',subject:template.subject,body:template.body});setComposeOpen(true);toast.success('Template loaded');}}/></ScrollArea>}
     {activeFolder==='bulk'&&<ScrollArea className="min-w-0 flex-1 bg-slate-50 p-5"><AdminBulkEmail/></ScrollArea>}
     {activeFolder==='automations'&&<ScrollArea className="min-w-0 flex-1 bg-slate-50 p-5"><AdminClientEngagementAutomations/></ScrollArea>}{activeFolder==='monitoring'&&<AdminEmailDeliveryMonitor mailboxEmail={activeMailbox || undefined} />}{activeFolder==='accountability'&&isGlobalAdmin&&<AdminEmailAccountability/>}
-    {!isToolView&&<section className={`${selectedEmailId?'flex':'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white ${fullViewEmail ? 'w-full max-w-full' : ''}`}>{selectedEmail?<><div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-2.5 md:px-6"><div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100"><Send className="h-3.5 w-3.5"/></span><span className="text-xs text-slate-500">Conversation</span><span className="text-xs text-slate-300">•</span><span className="truncate text-xs font-medium">{selectedEmail.account_email || activeMailbox}</span></div><div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>toggleStar(selectedEmail)}><Star className={`h-4 w-4 ${selectedEmail.is_starred?'fill-current text-amber-500':'text-slate-400'}`}/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'archive')}><Archive className="h-4 w-4 text-slate-400"/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'trash')}><Trash2 className="h-4 w-4 text-slate-400"/></Button></div></div><EmailAssignmentPanel mailboxEmail={selectedEmail.account_email || activeMailbox} provider={availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(selectedEmail.account_email || activeMailbox || '').toLowerCase())?.mailbox_provider || (selectedEmail.source === 'gmail' ? 'gmail' : activeAccount)} messageSource={selectedEmail.source} messageId={String(selectedEmail._original?.id || selectedEmail.id)} onUpdated={()=>{fetchEmailAssignments(selectedEmail.account_email || activeMailbox || undefined);fetchAllAdminEmails();}}/>
-<EmailReadingPane email={selectedEmail} threadEmails={threadEmails} onBack={()=>{setSelectedEmailId(null);setFullViewEmail(false);}} onReply={handleReply} onForward={handleForward} onStar={toggleStar} onArchive={e=>moveToFolder(e,'archive')} onDelete={e=>moveToFolder(e,'trash')} onMarkRead={markRead} sending={sending} isFullView={fullViewEmail} onToggleFullView={()=>setFullViewEmail(v=>!v)}/></>:<div className="hidden h-full flex-col items-center justify-center bg-slate-50 px-8 text-center md:flex"><div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-white shadow-sm ring-1 ring-slate-200"><Sparkles className="h-7 w-7 text-slate-500"/></div><h2 className="text-lg font-semibold">Your inbox, organized</h2><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">Select a conversation to read, reply, forward, archive or connect it to your client workflow.</p><Button className="mt-5 rounded-xl bg-slate-900 text-white" onClick={()=>{setComposeInitial({to:'',name:'',subject:'',body:''});setComposeOpen(true);}}><Plus className="mr-2 h-4 w-4"/>Compose a message</Button></div>}</section>}
+    {!isToolView&&<section className={`${selectedEmailId?'flex':'hidden md:flex'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white ${fullViewEmail ? 'w-full max-w-full' : ''}`}>{selectedEmail?<><div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 py-2.5 md:px-6"><div className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100"><Send className="h-3.5 w-3.5"/></span><span className="text-xs text-slate-500">Conversation</span><span className="text-xs text-slate-300">•</span><span className="truncate text-xs font-medium">{selectedEmail.account_email || activeMailbox}</span></div>{!(selectedEmail.source === 'gmail' && selectedEmail._original?.gmail_owner_user_id !== user?.id) && <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>toggleStar(selectedEmail)}><Star className={`h-4 w-4 ${selectedEmail.is_starred?'fill-current text-amber-500':'text-slate-400'}`}/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'archive')}><Archive className="h-4 w-4 text-slate-400"/></Button><Button variant="ghost" size="icon" className="h-8 w-8" onClick={()=>moveToFolder(selectedEmail,'trash')}><Trash2 className="h-4 w-4 text-slate-400"/></Button></div>}</div>{selectedEmail.source !== 'gmail' && <EmailAssignmentPanel mailboxEmail={selectedEmail.account_email || activeMailbox} provider={availableMailboxes.find(item => item.mailbox_email.toLowerCase() === String(selectedEmail.account_email || activeMailbox || '').toLowerCase())?.mailbox_provider || (selectedEmail.source === 'gmail' ? 'gmail' : activeAccount)} messageSource={selectedEmail.source} messageId={String(selectedEmail._original?.id || selectedEmail.id)} onUpdated={()=>{fetchEmailAssignments(selectedEmail.account_email || activeMailbox || undefined);fetchAllAdminEmails();}}/>}
+<EmailReadingPane email={selectedEmail} threadEmails={threadEmails} currentUserId={user?.id} readOnly={selectedEmail.source === 'gmail' && selectedEmail._original?.gmail_owner_user_id !== user?.id} onBack={()=>{setSelectedEmailId(null);setFullViewEmail(false);}} onReply={handleReply} onForward={handleForward} onStar={toggleStar} onArchive={e=>moveToFolder(e,'archive')} onDelete={e=>moveToFolder(e,'trash')} onMarkRead={markRead} sending={sending} isFullView={fullViewEmail} onToggleFullView={()=>setFullViewEmail(v=>!v)}/></>:<div className="hidden h-full flex-col items-center justify-center bg-slate-50 px-8 text-center md:flex"><div className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl bg-white shadow-sm ring-1 ring-slate-200"><Sparkles className="h-7 w-7 text-slate-500"/></div><h2 className="text-lg font-semibold">Your inbox, organized</h2><p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">Select a conversation to read, reply, forward, archive or connect it to your client workflow.</p><Button className="mt-5 rounded-xl bg-slate-900 text-white" onClick={()=>{setComposeInitial({to:'',name:'',subject:'',body:''});setComposeOpen(true);}}><Plus className="mr-2 h-4 w-4"/>Compose a message</Button></div>}</section>}
     </div><footer className="hidden shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 py-2 text-[10px] text-slate-400 md:flex"><span className="flex items-center gap-1.5"><ShieldCheck className="h-3 w-3 text-emerald-500"/>Mailbox access is permission-controlled</span><span className="flex items-center gap-1.5"><Clock3 className="h-3 w-3"/>{activeAccount==='gmail'?(syncingGmail?'Syncing Gmail…':'Gmail sync ready'):'Connected mail ready'}</span></footer></div><Button type="button" onClick={() => { setActiveDraftId(null); setComposeInitial({to:'',name:'',subject:'',body:''}); setComposeOpen(true); }} className="fixed bottom-5 right-5 z-[90] h-12 rounded-full bg-[#5b2a86] px-5 text-white shadow-2xl ring-2 ring-white/70 hover:bg-[#472069] focus-visible:ring-4 focus-visible:ring-[#b98719]"><Plus className="mr-2 h-5 w-5" />Compose</Button><ComposeDialog open={composeOpen} onOpenChange={(open) => { setComposeOpen(open); if (!open) setActiveDraftId(null); }} onSend={handleComposeSend} onSaveDraft={handleSaveDraft} onDiscard={handleDiscardDraft} sending={sending} mailboxProvider={activeAccount} mailboxEmail={activeMailbox} initialTo={composeInitial.to} initialName={composeInitial.name} initialSubject={composeInitial.subject} initialBody={composeInitial.body}/></div>;
 }

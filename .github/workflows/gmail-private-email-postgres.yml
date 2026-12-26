@@ -1,0 +1,63 @@
+name: Private Gmail email isolation PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261224100000_isolate_private_gmail_email_data.sql'
+      - 'supabase/migrations/20261225110000_gmail_sync_quota_backoff.sql'
+      - 'supabase/tests/gmail_private_email_*.sql'
+      - 'supabase/tests/gmail_sync_quota_backoff.sql'
+      - 'supabase/tests/gmail_attachment_authorization.sql'
+      - '.github/workflows/gmail-private-email-postgres.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gmail-private-email-policy-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated Gmail privacy fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_private_email_fixture.sql
+      - name: Apply private Gmail ownership and sharing migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261224100000_isolate_private_gmail_email_data.sql
+      - name: Apply Gmail quota cooldown and legacy cron migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261225110000_gmail_sync_quota_backoff.sql
+      - name: Verify owner, cross-admin, Global Admin and explicit-share boundaries
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_private_email_behavior.sql
+      - name: Verify Gmail quota cooldown, sync locking and legacy cron retirement
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_sync_quota_backoff.sql
+      - name: Verify private Gmail attachment authorization and revocation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/gmail_attachment_authorization.sql

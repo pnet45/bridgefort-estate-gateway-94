@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireEnv } from "../_shared/gmail.ts";
 
-const accounts = (v: string | null | undefined) => [...new Set((v || "").split(/[,;\n]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
 const redirect = (app: string, params: Record<string, string>) => {
   const url = new URL(`${app}/admin-console`);
   url.searchParams.set("tab", "emails");
@@ -27,7 +26,7 @@ Deno.serve(async (req) => {
   try {
     const { data: oauthState, error: stateError } = await svc
       .from("gmail_oauth_state")
-      .select("state, requested_by, mailbox_email, created_at, used")
+      .select("state, requested_by, mailbox_email, mailbox_id, created_at, used")
       .eq("state", state)
       .eq("used", false)
       .maybeSingle();
@@ -45,22 +44,29 @@ Deno.serve(async (req) => {
       _provider: "gmail",
     });
     if (accessError || !access) return redirect(appUrl, { gmail_error: "mailbox_not_authorized" });
+    const [{ data: isAdmin, error: roleError }, { data: canWrite, error: permissionError }] = await Promise.all([
+      svc.rpc("has_role", { _user_id: oauthState.requested_by, _role: "admin" }),
+      svc.rpc("user_has_permission", { _user_id: oauthState.requested_by, _permission_key: "mailbox:write" }),
+    ]);
+    if (roleError || permissionError || !isAdmin || !canWrite) {
+      return redirect(appUrl, { gmail_error: "mailbox_permission_revoked" });
+    }
 
-    // Bind this OAuth flow only to the requesting administrator's own active
-    // assignment and Google identity allow-list.
-    const { data: assignments, error: mailboxError } = await svc
+    // The one-time OAuth state pins this callback to the exact assignment
+    // selected at connection start. The Google identity is owned by the
+    // administrator who initiated this state; no pre-filled allow-list needed.
+    const mailboxId = String(oauthState.mailbox_id || "");
+    if (!mailboxId) return redirect(appUrl, { gmail_error: "assignment_missing_from_state" });
+    const { data: assignment, error: mailboxError } = await svc
       .from("admin_mailboxes")
-      .select("id, user_id, provider_account_id")
+      .select("id, user_id, mailbox_email, mailbox_provider, status")
+      .eq("id", mailboxId)
       .eq("user_id", oauthState.requested_by)
-      .ilike("mailbox_email", mailboxEmail)
-      .ilike("mailbox_provider", "gmail")
-      .eq("status", "active");
-    if (mailboxError) return redirect(appUrl, { gmail_error: "assignment_lookup_failed" });
-    if (!assignments?.length) return redirect(appUrl, { gmail_error: "gmail_mailbox_assignment_not_found" });
-
-    const assignedByMailbox = assignments.map((row: any) => ({ id: row.id, accounts: accounts(row.provider_account_id) }));
-    const assignedAccounts = [...new Set(assignedByMailbox.flatMap((row) => row.accounts))];
-    if (!assignedAccounts.length) return redirect(appUrl, { gmail_error: "google_account_not_assigned" });
+      .eq("mailbox_email", mailboxEmail)
+      .eq("mailbox_provider", "gmail")
+      .eq("status", "active")
+      .maybeSingle();
+    if (mailboxError || !assignment) return redirect(appUrl, { gmail_error: "gmail_mailbox_assignment_not_found" });
 
     const clientId = requireEnv("GOOGLE_CLIENT_ID");
     const clientSecret = requireEnv("GOOGLE_CLIENT_SECRET");
@@ -91,15 +97,7 @@ Deno.serve(async (req) => {
     if (!requiredScopes.every((scope) => grantedScopes.includes(scope))) {
       return redirect(appUrl, { gmail_error: "gmail_send_scope_required", gmail_attempted_email: googleEmail });
     }
-    if (!assignedAccounts.includes(googleEmail)) {
-      return redirect(appUrl, { gmail_error: "google_account_not_assigned", gmail_attempted_email: googleEmail });
-    }
-
-    // Persist the token against the requesting user's assignment only.
-    const matchingAssignment = assignedByMailbox.find((row) => row.accounts.includes(googleEmail));
-    if (!matchingAssignment) return redirect(appUrl, { gmail_error: "google_account_not_assigned" });
-    const mailboxId = matchingAssignment.id;
-
+    // Persist the new Google identity against the exact owner assignment.
     const { data: existingRows, error: existingError } = await svc
       .from("gmail_oauth_tokens")
       .select("id, refresh_token, gmail_auto_ack_enabled")

@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { gmailFetch, b64UrlEncode, parseMessage, stripHtml } from "../_shared/gmail.ts";
+import { gmailFetch, b64UrlEncode, GmailApiRateLimitError, parseMessage, stripHtml } from "../_shared/gmail.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -61,9 +61,47 @@ function buildMimeMessage({
   return lines.join("\r\n");
 }
 
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  let failure: unknown = null;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      if (failure) return;
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      try {
+        results[index] = await worker(items[index]);
+      } catch (error) {
+        failure = error;
+        return;
+      }
+    }
+  });
+  await Promise.all(workers);
+  if (failure) throw failure;
+  return results;
+}
+
+async function activeGmailCooldown(svc: any, ownerUserId: string, googleAccountEmail: string) {
+  const { data, error } = await svc.rpc("get_gmail_sync_cooldown", {
+    p_owner_user_id: ownerUserId,
+    p_google_account_email: googleAccountEmail,
+  });
+  if (error) throw error;
+  if (!data) return null;
+  const retryAt = new Date(data).toISOString();
+  return Date.parse(retryAt) > Date.now() ? retryAt : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   let svc: any = null;
+  let gmailIdentityScope: { mailboxId: string; googleAccountEmail: string; ownerUserId: string } | null = null;
   let gmailDeliveryEventId: string | null = null;
   let persistenceWarning: string | null = null;
   try {
@@ -87,13 +125,72 @@ Deno.serve(async (req) => {
     const mailboxEmail = String(body?.mailboxEmail || "").trim().toLowerCase();
     if (!mailboxEmail) throw Object.assign(new Error("No Gmail mailbox selected"), { status: 400 });
 
+    // Gmail attachments are served only after checking the exact mirrored
+    // message row. The owner may fetch them, or a recipient with an explicit
+    // owner-created share may fetch that same message's attachment.
+    if (action === "get-attachment") {
+      const emailId = String(body?.emailId || "").trim();
+      const messageId = String(body?.messageId || "").trim();
+      const attachmentId = String(body?.attachmentId || "").trim();
+      if (!emailId || !messageId || !attachmentId) {
+        throw Object.assign(new Error("emailId, messageId and attachmentId are required for private Gmail attachments"), { status: 400 });
+      }
+      const { data: mirroredEmail, error: mirrorError } = await svc.from("admin_emails")
+        .select("id,account_email,external_ref,gmail_owner_user_id,gmail_mailbox_id,gmail_google_account_email")
+        .eq("id", emailId).eq("source", "gmail").eq("external_ref", messageId)
+        .eq("account_email", mailboxEmail).maybeSingle();
+      if (mirrorError) throw mirrorError;
+      if (!mirroredEmail || !mirroredEmail.gmail_mailbox_id || !mirroredEmail.gmail_google_account_email) {
+        throw Object.assign(new Error("This Gmail message has no verified private account mapping. Re-sync the message before downloading attachments."), { status: 403 });
+      }
+      const { data: attachmentAuthorization, error: attachmentAuthorizationError } = await svc.rpc(
+        "authorize_private_gmail_attachment",
+        {
+          p_email_id: mirroredEmail.id,
+          p_message_id: messageId,
+          p_mailbox_email: mailboxEmail,
+          p_user_id: ud.user.id,
+        },
+      );
+      if (attachmentAuthorizationError) throw attachmentAuthorizationError;
+      const authorizedIdentity = Array.isArray(attachmentAuthorization)
+        ? attachmentAuthorization[0]
+        : attachmentAuthorization;
+      if (!authorizedIdentity?.mailbox_id || !authorizedIdentity?.google_account_email) {
+        throw Object.assign(new Error("You do not have permission to access this Gmail attachment, or its Google connection is no longer active"), { status: 403 });
+      }
+      gmailIdentityScope = {
+        mailboxId: authorizedIdentity.mailbox_id,
+        googleAccountEmail: authorizedIdentity.google_account_email,
+        ownerUserId: mirroredEmail.gmail_owner_user_id,
+      };
+      const attachmentCooldown = await activeGmailCooldown(
+        svc, gmailIdentityScope.ownerUserId, gmailIdentityScope.googleAccountEmail,
+      );
+      if (attachmentCooldown) {
+        return new Response(JSON.stringify({
+          success: false, rateLimited: true, retryAt: attachmentCooldown,
+          error: "This Google account is syncing or cooling down. Try again after the indicated time.",
+        }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      }
+      const attachment = await gmailFetch(
+        svc, mailboxEmail,
+        `/users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
+        {}, authorizedIdentity.google_account_email, authorizedIdentity.mailbox_id,
+      );
+      return new Response(JSON.stringify({
+        success: true, data: attachment, mailboxEmail,
+        googleAccountEmail: mirroredEmail.gmail_google_account_email,
+      }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+
     const { data: access, error: ae } = await svc.rpc("user_mailbox_access", {
       _user_id: ud.user.id, _mailbox_email: mailboxEmail, _provider: "gmail"
     });
     if (ae || !access) throw Object.assign(new Error("Forbidden: mailbox access denied"), { status: 403 });
 
     const { data: mb, error: me } = await svc.from("admin_mailboxes")
-      .select("id, provider_account_id")
+      .select("id")
       .eq("user_id", ud.user.id)
       .eq("mailbox_email", mailboxEmail)
       .eq("mailbox_provider", "gmail")
@@ -101,7 +198,6 @@ Deno.serve(async (req) => {
     if (me) throw me;
     if (!mb?.length) throw Object.assign(new Error("No active individual mailbox assignment found"), { status: 403 });
 
-    const allowedGoogle = [...new Set((mb || []).flatMap((x: any) => assigned(x.provider_account_id)))];
     const requested = String(body?.googleAccountEmail || "").trim().toLowerCase();
     const { data: tokens, error: te } = await svc.from("gmail_oauth_tokens")
       .select("mailbox_id,google_account_email,is_active,updated_at")
@@ -112,12 +208,24 @@ Deno.serve(async (req) => {
     if (te) throw te;
 
     const assignmentIds = new Set((mb || []).map((x: any) => x.id));
-    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && allowedGoogle.includes(String(t.google_account_email || "").toLowerCase()));
+    const usable = (tokens || []).filter((t: any) => assignmentIds.has(t.mailbox_id) && Boolean(t.google_account_email));
     const selectedToken = usable.find((t: any) => !requested || String(t.google_account_email || "").toLowerCase() === requested);
-    const googleAccountEmail = requested || String(selectedToken?.google_account_email || "").toLowerCase();
+    const googleAccountEmail = String(selectedToken?.google_account_email || "").toLowerCase();
     const googleMailboxId = selectedToken?.mailbox_id;
-    if (!googleAccountEmail || !googleMailboxId || !allowedGoogle.includes(googleAccountEmail)) {
-      throw Object.assign(new Error("No active authorized Google account is connected to this mailbox"), { status: 403 });
+    if (!googleAccountEmail || !googleMailboxId) {
+      throw Object.assign(new Error("No active Google account is connected to your mailbox assignment"), { status: 403 });
+    }
+    gmailIdentityScope = {
+      mailboxId: googleMailboxId,
+      googleAccountEmail,
+      ownerUserId: ud.user.id,
+    };
+    const accountCooldown = await activeGmailCooldown(svc, ud.user.id, googleAccountEmail);
+    if (accountCooldown) {
+      return new Response(JSON.stringify({
+        success: false, rateLimited: true, retryAt: accountCooldown,
+        error: "This Google account is syncing or cooling down. Try again after the indicated time.",
+      }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     }
 
     let data: any;
@@ -126,6 +234,8 @@ Deno.serve(async (req) => {
         ...patch, updated_at: new Date().toISOString(),
       }).eq("source", "gmail").eq("external_ref", messageId)
         .eq("account_email", mailboxEmail)
+        .eq("gmail_google_account_email", googleAccountEmail)
+        .eq("gmail_owner_user_id", ud.user.id)
         .select("id").maybeSingle();
       if (mirrorError) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but its local mailbox record could not be updated: " + mirrorError.message].filter(Boolean).join(" ");
       else if (!updated) persistenceWarning = [persistenceWarning, "Gmail changed the provider message, but no matching local mailbox record was found. Run mailbox sync to repair the mirror."].filter(Boolean).join(" ");
@@ -142,7 +252,7 @@ Deno.serve(async (req) => {
         if (body.q) p.set("q", String(body.q));
         if (body.pageToken) p.set("pageToken", String(body.pageToken));
         const list = await gmailFetch(svc, mailboxEmail, `/users/me/messages?${p}`, {}, googleAccountEmail, googleMailboxId);
-        const messages = await Promise.all((list.messages || []).map(async (m: any) => {
+        const messages = await mapWithConcurrency((list.messages || []) as any[], 6, async (m: any) => {
           const meta = await gmailFetch(svc, mailboxEmail,
             `/users/me/messages/${m.id}?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Cc&metadataHeaders=Bcc&metadataHeaders=Subject&metadataHeaders=Date`,
             {}, googleAccountEmail, googleMailboxId);
@@ -156,7 +266,7 @@ Deno.serve(async (req) => {
             is_unread: (meta.labelIds || []).includes("UNREAD"),
             has_attachments: false,
           };
-        }));
+        });
         data = { messages, nextPageToken: list.nextPageToken || null, resultSizeEstimate: list.resultSizeEstimate || messages.length };
         break;
       }
@@ -233,6 +343,9 @@ Deno.serve(async (req) => {
             status: "queued",
             attempt_count: 1,
             retryable: false,
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             metadata: {
               sender_id: ud.user.id,
               mailbox: mailboxEmail,
@@ -260,6 +373,9 @@ Deno.serve(async (req) => {
             sent_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
             last_provider_event_type: "gmail.sent",
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             metadata: {
               sender_id: ud.user.id, mailbox: mailboxEmail, google_account_email: googleAccountEmail,
               to: body.to, cc: body.cc || null, bcc: body.bcc || null, thread_id: data.threadId || null,
@@ -288,9 +404,12 @@ Deno.serve(async (req) => {
             folder: "sent",
             source: "gmail",
             account_email: mailboxEmail,
+            gmail_owner_user_id: ud.user.id,
+            gmail_mailbox_id: googleMailboxId,
+            gmail_google_account_email: googleAccountEmail,
             is_read: true,
             external_ref: data.id,
-          }, { onConflict: "source,external_ref" });
+          }, { onConflict: "source,external_ref,gmail_scope" });
           if (mailboxRecordError) persistenceWarning = [persistenceWarning, `Gmail sent the message, but the Sent folder record could not be saved: ${mailboxRecordError.message}`].filter(Boolean).join(" ");
         }
         break;
@@ -308,6 +427,19 @@ Deno.serve(async (req) => {
         error_message: String(msg).slice(0, 2000),
         updated_at: new Date().toISOString(),
       }).eq("id", gmailDeliveryEventId);
+    }
+    if (e instanceof GmailApiRateLimitError && svc && gmailIdentityScope) {
+      const { data: retryAt, error: cooldownError } = await svc.rpc("record_gmail_sync_rate_limit", {
+        p_mailbox_id: gmailIdentityScope.mailboxId,
+        p_google_account_email: gmailIdentityScope.googleAccountEmail,
+        p_owner_user_id: gmailIdentityScope.ownerUserId,
+        p_retry_after: e.retryAt,
+      });
+      if (cooldownError) console.error("Failed to persist Gmail API cooldown");
+      return new Response(JSON.stringify({
+        success: false, rateLimited: true, retryAt: retryAt || e.retryAt,
+        error: "Google is rate-limiting this account. Sync and mailbox actions are paused until the retry time.",
+      }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
     }
     const msg = e?.message || String(e);
     return new Response(JSON.stringify({ success: false, error: msg }), {

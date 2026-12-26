@@ -1,5 +1,44 @@
 export const GMAIL_API_URL = 'https://gmail.googleapis.com/gmail/v1';
 
+export class GmailApiRateLimitError extends Error {
+  readonly status = 429;
+  readonly retryAt: string;
+
+  constructor(message: string, retryAt: string) {
+    super(message);
+    this.name = "GmailApiRateLimitError";
+    this.retryAt = retryAt;
+  }
+}
+
+function gmailRetryAt(response: Response, body: string) {
+  const header = response.headers.get("Retry-After");
+  if (header) {
+    const seconds = Number(header);
+    const timestamp = Number.isFinite(seconds)
+      ? Date.now() + Math.max(0, seconds) * 1000
+      : Date.parse(header);
+    if (Number.isFinite(timestamp)) return new Date(timestamp).toISOString();
+  }
+
+  const retryDelay = body.match(/"retryDelay"\s*:\s*"([0-9]+(?:\.[0-9]+)?)(s|ms)"/i);
+  if (retryDelay) {
+    const amount = Number(retryDelay[1]);
+    const multiplier = retryDelay[2].toLowerCase() === "ms" ? 1 : 1000;
+    return new Date(Date.now() + amount * multiplier).toISOString();
+  }
+
+  const retryDate = body.match(/retry\s+after\s*[:=]?\s*["']?((?:20\d{2}-\d{2}-\d{2}[T ]?)?[0-2]?\d:[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z| UTC)?)["']?/i);
+  if (retryDate) {
+    const parsed = Date.parse(retryDate[1]);
+    if (Number.isFinite(parsed)) return new Date(parsed).toISOString();
+  }
+
+  // Conservative fallback: stop hammering this identity while Google's
+  // quota window recovers. A later Retry-After response can extend it.
+  return new Date(Date.now() + 15 * 60 * 1000).toISOString();
+}
+
 export class GmailReauthorizationRequired extends Error {
   readonly code = "GMAIL_REAUTHORIZATION_REQUIRED";
 
@@ -22,7 +61,7 @@ export async function getValidAccessToken(
   mailboxId?: string,
 ) {
   let q = svc.from('gmail_oauth_tokens').select('*').eq('email', mailboxEmail).eq('is_active', true);
-  if (googleAccountEmail) q = q.ilike('google_account_email', googleAccountEmail);
+  if (googleAccountEmail) q = q.eq('google_account_email', googleAccountEmail.trim().toLowerCase());
   if (mailboxId) q = q.eq('mailbox_id', mailboxId);
   const { data: rows, error } = await q.order('updated_at', { ascending: false }).limit(1);
   if (error) throw new Error(`Failed to read Gmail token: ${error.message}`);
@@ -80,6 +119,12 @@ export async function gmailFetch(
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   const res = await fetch(`${GMAIL_API_URL}${path}`, { ...init, headers });
   const text = await res.text();
+  if (res.status === 429) {
+    throw new GmailApiRateLimitError(
+      `Gmail API [429]: ${text}`,
+      gmailRetryAt(res, text),
+    );
+  }
   if (!res.ok) throw new Error(`Gmail API [${res.status}]: ${text}`);
   return text ? JSON.parse(text) : {};
 }

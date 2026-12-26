@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     // Disconnect only connections stored against this user's own active
     // assignment(s), never another administrator's OAuth token.
     const { data: assignments, error: assignmentError } = await svc.from("admin_mailboxes")
-      .select("id, provider_account_id")
+      .select("id")
       .eq("user_id", userData.user.id)
       .eq("mailbox_email", mailbox)
       .eq("mailbox_provider", "gmail")
@@ -36,8 +36,6 @@ Deno.serve(async (req) => {
     if (assignmentError) return new Response(JSON.stringify({ error: assignmentError.message }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const assignmentIds = (assignments || []).map((row: any) => row.id);
     if (!assignmentIds.length) return new Response(JSON.stringify({ error: "Active individual mailbox assignment not found" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    const allowedAccounts = [...new Set((assignments || []).flatMap((row: any) => (row.provider_account_id || "").split(/[,;\n]+/).map((value: string) => value.trim().toLowerCase()).filter(Boolean)))];
-    if (googleAccountEmail && !allowedAccounts.includes(googleAccountEmail)) return new Response(JSON.stringify({ error: "Google account is not assigned to your mailbox access" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     let query = svc.from("gmail_oauth_tokens").delete().eq("email", mailbox).in("mailbox_id", assignmentIds);
     if (googleAccountEmail) query = query.ilike("google_account_email", googleAccountEmail);
     const { error: deleteError } = await query;

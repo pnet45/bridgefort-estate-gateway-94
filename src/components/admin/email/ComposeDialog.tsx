@@ -68,8 +68,13 @@ const ComposeDialog: React.FC<ComposeDialogProps> = ({ open, onOpenChange, onSen
       const { data, error } = await supabase.functions.invoke('gmail-list-connections', { body: { mailboxEmail } });
       if (error) throw error;
       const connections = Array.isArray(data?.connections) ? data.connections as GmailConnection[] : [];
-      setGmailConnections(connections);
-      if (connections.length) setSelectedGmailAccount(connections[0].google_account_email);
+      const uniqueConnections = [...new Map(
+        connections
+          .filter(connection => Boolean(connection.google_account_email))
+          .map(connection => [connection.google_account_email.trim().toLowerCase(), connection])
+      ).values()].sort((a, b) => a.google_account_email.localeCompare(b.google_account_email));
+      setGmailConnections(uniqueConnections);
+      if (uniqueConnections.length) setSelectedGmailAccount(uniqueConnections[0].google_account_email);
     } catch (error) { console.warn('Unable to load Gmail connections:', error); setGmailConnections([]); }
     finally { setLoadingGmailConnections(false); }
   };

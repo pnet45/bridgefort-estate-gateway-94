@@ -176,7 +176,7 @@ serve(async (req: Request) => {
         attachments: Array.isArray(received?.attachments) ? received.attachments : [],
         created_at: received?.created_at || event?.created_at || new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }, { onConflict: "source,external_ref" });
+      }, { onConflict: "source,external_ref,gmail_scope" });
       if (inboxError) throw new Error("Inbound email could not be saved to the mailbox: " + inboxError.message);
 
       const { data: existingDelivery, error: deliveryLookupError } = await supabase.from("email_delivery_events")

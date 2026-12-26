@@ -18,6 +18,7 @@ export interface UnifiedEmail {
   folder: string;
   source: string;
   account_email?: string | null;
+  gmail_google_account_email?: string | null;
   cc_email?: string;
   bcc_email?: string;
   has_attachments?: boolean;
@@ -113,6 +114,7 @@ const EmailListItem: React.FC<EmailListItemProps> = ({
           {email.has_attachments && <Paperclip className="h-3 w-3 text-muted-foreground shrink-0" />}
         </div>
         {email.account_email && <p className="truncate text-[10px] leading-4 text-muted-foreground">{email.account_email}</p>}
+        {email.source === 'gmail' && email.gmail_google_account_email && <p className="truncate text-[10px] leading-4 font-medium text-sky-700 dark:text-sky-300">Google: {email.gmail_google_account_email}</p>}
         <p className="text-xs text-muted-foreground truncate">
           {email.body?.substring(0, 90)}
         </p>

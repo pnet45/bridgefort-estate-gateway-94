@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
+import { isMissingGmailMessageError } from "../_shared/gmail-auto-ack.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const getHeader = (headers: any[], name: string) => String(headers.find((h) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "");
@@ -92,7 +93,24 @@ async function processMailbox(svc: any, token: any) {
         if (claim.error) throw claim.error;
         eventId = claim.data;
         if (!eventId) continue;
-        const message = await gmailFetch(svc, email, `/users/me/messages/${encodeURIComponent(messageId)}?format=full`, {}, google, token.mailbox_id);
+        let message: any;
+        try {
+          message = await gmailFetch(svc, email, `/users/me/messages/${encodeURIComponent(messageId)}?format=full`, {}, google, token.mailbox_id);
+        } catch (messageError) {
+          // Gmail history can contain an ID for a message that was deleted
+          // before the worker fetched it. It is permanently unavailable, not
+          // a transient send failure; mark it terminal so the cursor can move.
+          if (!isMissingGmailMessageError(messageError)) throw messageError;
+          const { error: skipError } = await svc.from("gmail_auto_ack_events").update({
+            status: "skipped",
+            last_error: "Original Gmail message no longer exists (404); acknowledgement skipped.",
+            lease_expires_at: null,
+            updated_at: new Date().toISOString(),
+          }).eq("id", eventId);
+          if (skipError) throw skipError;
+          skipped++;
+          continue;
+        }
         const headers = message.payload?.headers || [];
         const sender = address(getHeader(headers, "From"));
         if (skipMessage(message, sender, email, google)) {

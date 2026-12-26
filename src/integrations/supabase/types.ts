@@ -218,6 +218,10 @@ export type Database = {
           body: string
           created_at: string
           external_ref: string | null
+          gmail_owner_user_id: string | null
+          gmail_mailbox_id: string | null
+          gmail_google_account_email: string | null
+          gmail_scope: string
           folder: string
           from_email: string
           from_name: string | null
@@ -241,6 +245,9 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           folder?: string
           from_email: string
           from_name?: string | null
@@ -263,6 +270,9 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           folder?: string
           from_email?: string
           from_name?: string | null
@@ -2484,6 +2494,9 @@ export type Database = {
           delivered_at: string | null
           error_message: string | null
           event_key: string
+          gmail_owner_user_id: string | null
+          gmail_mailbox_id: string | null
+          gmail_google_account_email: string | null
           id: string
           last_provider_event_type: string | null
           metadata: NonNullable<Json>
@@ -2517,6 +2530,9 @@ export type Database = {
           delivered_at?: string | null
           error_message?: string | null
           event_key: string
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           id?: string
           last_provider_event_type?: string | null
           metadata?: NonNullable<Json>
@@ -2549,6 +2565,9 @@ export type Database = {
           delivered_at?: string | null
           error_message?: string | null
           event_key?: string
+          gmail_owner_user_id?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_google_account_email?: string | null
           id?: string
           last_provider_event_type?: string | null
           metadata?: NonNullable<Json>
@@ -3290,6 +3309,7 @@ export type Database = {
         Row: {
           created_at: string
           mailbox_email: string | null
+          mailbox_id: string | null
           requested_by: string | null
           state: string
           used: boolean
@@ -3298,6 +3318,7 @@ export type Database = {
         Insert: {
           created_at?: string
           mailbox_email?: string | null
+          mailbox_id?: string | null
           requested_by?: string | null
           state: string
           used?: boolean
@@ -3305,6 +3326,7 @@ export type Database = {
         Update: {
           created_at?: string
           mailbox_email?: string | null
+          mailbox_id?: string | null
           requested_by?: string | null
           state?: string
           used?: boolean
@@ -3315,6 +3337,13 @@ export type Database = {
             columns: ["requested_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gmail_oauth_state_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailboxes"
             referencedColumns: ["id"]
           },
         ]
