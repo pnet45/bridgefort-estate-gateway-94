@@ -89,7 +89,7 @@ const htmlVersion=(name:string)=>bridgefortEmail(`
 <p style="margin:0;font-size:16px;line-height:1.55;font-weight:700;color:#3b2057">Dr. Dalvin Silva, PhD</p>
 <p style="margin:2px 0 0;font-size:14px;line-height:1.5;color:#5b2a86;font-weight:700">MD/CEO</p>
 <p style="margin:2px 0 22px;font-size:14px;line-height:1.5">Bridgefort Homes Development Ltd.</p>
-`, { preheader: "Welcome to the Bridgefort Homes family.", ctaLabel: "Complete Your Profile", ctaUrl: PROFILE_URL });
+`, { preheader: "Welcome to the Bridgefort Homes family.", ctaLabel: "Click to Login", ctaUrl: `${WEBSITE}/login` });
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });

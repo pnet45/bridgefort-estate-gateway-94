@@ -99,9 +99,8 @@ const handler = async (req: Request): Promise<Response> => {
                 <strong>${percentage}% complete</strong>
               </div>
               <p>Complete your profile today and continue your Bridgefort Homes journey.</p>
-              <p><a href="https://www.bridgeforthomes.com/profile" style="display:inline-block;background:#5b2a86;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700">Complete My Profile</a></p>
               <p style="margin-top:28px">Best regards,<br><strong>The Bridgefort Homes Development Ltd Team</strong><br><em>Bringing your dream home!</em></p>
-            `)
+            `, { preheader: "Complete your Bridgefort profile", ctaLabel: "Click to Login", ctaUrl: "https://www.bridgeforthomes.com/login" })
           },
         });
 

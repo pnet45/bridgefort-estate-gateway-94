@@ -22,8 +22,8 @@ export function bridgefortEmail(
 ) {
   const body = extractBody(contentHtml);
   const preheader = escapeHtml(options.preheader || "Bridgefort Homes Development Ltd.");
-  const ctaLabel = escapeHtml(options.ctaLabel || "Visit Bridgefort Homes");
-  const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);
+  const ctaLabel = escapeHtml(options.ctaLabel || "Explore Our Properties");
+  const ctaUrl = escapeHtml(options.ctaUrl || `${WEBSITE}/properties`);
   const hasExistingButton = /display\\s*:\\s*inline-block[\\s\\S]{0,500}background\\s*:/i.test(body);
 
   return `<!doctype html>
@@ -61,7 +61,7 @@ ${hasExistingButton ? "" : `<table role="presentation" cellspacing="0" cellpaddi
 <div style="font-size:16px;font-weight:800;">Bridgefort Homes Development Ltd.</div>
 <div style="margin-top:5px;font-size:13px;color:#e9ddf3;">Bringing your dreams home.</div>
 <div style="margin-top:15px;font-size:12px;line-height:1.8;color:#e9ddf3;">
-<a href="${WEBSITE}" style="color:#fff;text-decoration:underline;">www.bridgeforthomes.com</a><br>
+For more information visit <a href="${WEBSITE}" style="color:#fff;text-decoration:underline;">www.bridgeforthomes.com</a><br>
 <a href="mailto:${CONTACT_EMAIL}" style="color:#fff;text-decoration:none;">${CONTACT_EMAIL}</a> &nbsp;|&nbsp;
 <a href="mailto:${SALES_EMAIL}" style="color:#fff;text-decoration:none;">${SALES_EMAIL}</a><br>
 ${PHONE_1} &nbsp;|&nbsp; ${PHONE_2}
