@@ -100,7 +100,7 @@ begin
     insert into public.estate_fee_payments(
       obligation_id,user_id,amount,payment_method,transfer_reference,transfer_date,receipt_path,status
     ) values (
-      current_setting('test.estate_fee_obligation_id'),
+      current_setting('test.estate_fee_obligation_id')::uuid,
       '00000000-0000-0000-0000-000000000001',
       1,
       'bank_transfer',
