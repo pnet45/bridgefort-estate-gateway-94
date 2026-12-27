@@ -242,19 +242,40 @@ begin
 end;
 $function$;
 
--- Retire only the known obsolete unscoped job. Run this as the migration
--- owner so pg_cron ownership checks do not depend on the old job's role.
+-- Retire only the known obsolete unscoped job when this migration role
+-- actually owns it. Supabase's cron.job includes a username column; never
+-- attempt to unschedule another role's job or broaden pg_cron privileges.
 do $retire_legacy_gmail_cron$
 declare
   v_job record;
+  v_has_username boolean;
 begin
   if to_regclass('cron.job') is not null then
-    for v_job in execute
-      'select jobid from cron.job where jobname = $1'
-      using 'gmail-sync-every-120-seconds'
-    loop
-      execute 'select cron.unschedule($1)' using v_job.jobid;
-    end loop;
+    select exists (
+      select 1
+      from information_schema.columns
+      where table_schema = 'cron'
+        and table_name = 'job'
+        and column_name = 'username'
+    ) into v_has_username;
+
+    if v_has_username then
+      for v_job in execute
+        'select jobid from cron.job where jobname = $1 and username = $2'
+        using 'gmail-sync-every-120-seconds', current_user
+      loop
+        execute 'select cron.unschedule($1)' using v_job.jobid;
+      end loop;
+    else
+      -- Minimal isolated-test cron stand-in has no owner column; its jobs
+      -- belong to the test migration role.
+      for v_job in execute
+        'select jobid from cron.job where jobname = $1'
+        using 'gmail-sync-every-120-seconds'
+      loop
+        execute 'select cron.unschedule($1)' using v_job.jobid;
+      end loop;
+    end if;
   end if;
 end;
 $retire_legacy_gmail_cron$;
