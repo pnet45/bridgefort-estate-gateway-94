@@ -48,11 +48,10 @@ export function bridgefortEmail(
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f4f0fa;">
 <tr><td align="center" style="padding:28px 12px;">
 <table role="presentation" class="bf-shell" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:680px;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px rgba(72,37,105,.12);">
-<tr><td class="bf-header" style="background:#5b2a86;padding:30px 28px;text-align:center;">
-<div style="font-size:27px;line-height:1.15;font-weight:800;color:#fff;">Bridgefort Homes</div>
-<div style="margin-top:7px;font-size:13px;color:#eadcf6;letter-spacing:.3px;">Development Ltd.</div>
-<div style="margin-top:18px;display:inline-block;padding:7px 14px;border:1px solid #caa8e8;border-radius:30px;color:#fff;font-size:12px;font-weight:700;">BRINGING YOUR DREAM HOME</div>
+<tr><td class="bf-header" style="background:#fff;padding:14px 18px 10px;text-align:center;">
+<img src="https://www.bridgeforthomes.com/images/bridgefort-logo-2027.webp" width="260" alt="Bridgefort Homes Development Ltd — Bringing your dreams home" style="display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;" />
 </td></tr>
+<tr><td style="background:#5b2a86;padding:10px 18px;text-align:center;color:#fff;font-size:11px;font-weight:700;letter-spacing:1.2px;">BRINGING YOUR DREAMS HOME</td></tr>
 <tr><td class="bf-content" style="padding:34px 30px 18px;">
 ${body}
 <!-- CTA is supplied by the message when it already has a button; otherwise the shared default is shown. -->
@@ -60,7 +59,7 @@ ${hasExistingButton ? "" : `<table role="presentation" cellspacing="0" cellpaddi
 </td></tr>
 <tr><td class="bf-footer" style="background:#3b2057;padding:26px 24px;text-align:center;color:#fff;">
 <div style="font-size:16px;font-weight:800;">Bridgefort Homes Development Ltd.</div>
-<div style="margin-top:5px;font-size:13px;color:#e9ddf3;">Bringing your dream home!</div>
+<div style="margin-top:5px;font-size:13px;color:#e9ddf3;">Bringing your dreams home.</div>
 <div style="margin-top:15px;font-size:12px;line-height:1.8;color:#e9ddf3;">
 <a href="${WEBSITE}" style="color:#fff;text-decoration:underline;">www.bridgeforthomes.com</a><br>
 <a href="mailto:${CONTACT_EMAIL}" style="color:#fff;text-decoration:none;">${CONTACT_EMAIL}</a> &nbsp;|&nbsp;
@@ -86,7 +85,7 @@ ${PHONE_1} &nbsp;|&nbsp; ${PHONE_2}
 export const bridgefortTextFooter = `
 ---
 Bridgefort Homes Development Ltd.
-Bringing your dream home!
+Bringing your dreams home.
 www.bridgeforthomes.com
 info@bridgeforthomes.com | sales@bridgeforthomes.com
 +234 803 062 4059 | +234 807 071 0688

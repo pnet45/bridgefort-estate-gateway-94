@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
 import { isMissingGmailMessageError } from "../_shared/gmail-auto-ack.ts";
+import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const getHeader = (headers: any[], name: string) => String(headers.find((h) => String(h.name || "").toLowerCase() === name.toLowerCase())?.value || "");
@@ -40,15 +41,32 @@ function replyRaw(message: any, sourceMessageId: string) {
     "Kind regards,",
     "Bridgefort Homes Development Ltd",
   ].join("\r\n");
+  const htmlBody = bridgefortEmail(
+    "<p style=\"margin:0 0 16px\">Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p style=\"margin:0 0 16px\">We appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.</p><p style=\"margin:0\">Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>",
+    { preheader: "We have received your message", showCta: false },
+  );
+  const boundary = "bridgefort-auto-ack-" + safe(sourceMessageId).replace(/[^a-zA-Z0-9_-]/g, "");
   const mime = [
     `To: ${to}`, `Subject: ${subject}`,
     ...(messageId ? [`In-Reply-To: ${messageId}`, `References: ${[references, messageId].filter(Boolean).join(" ")}`] : []),
     `X-Bridgefort-Auto-Ack-ID: ${safe(sourceMessageId)}`,
-    "MIME-Version: 1.0", "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    body,
+    `--${boundary}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    htmlBody,
+    `--${boundary}--`,
   ].join("\r\n");
   return { raw: b64UrlEncode(new TextEncoder().encode(mime)), threadId: message.threadId };
 }
-
 async function processMailbox(svc: any, token: any) {
   const { data: mailbox, error: mailboxError } = await svc.from("admin_mailboxes")
     .select("id,mailbox_email,status").eq("id", token.mailbox_id).eq("status", "active").maybeSingle();

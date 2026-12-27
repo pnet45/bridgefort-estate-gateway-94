@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { readBodyWithLimit } from "../_shared/webhookSecurity.ts";
 import { collectResendAddresses, matchAssignedResendMailbox } from "../_shared/resend-recipient.ts";
+import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -235,7 +236,7 @@ serve(async (req: Request) => {
       const autoReplyEnabled = Deno.env.get("DEPARTMENT_AUTO_REPLY_ENABLED") !== "false";
       if (autoReplyEnabled && !looksAutomated && !isAutomatedMessage && !isSelfMessage && sender.email.includes("@")) {
         const acknowledgementText = "Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd";
-        const acknowledgementHtml = "<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd</strong>.</p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd</strong></p>";
+        const acknowledgementHtml = bridgefortEmail("<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>", { preheader: "We have received your message", showCta: false });
         try {
           const acknowledgement = await fetch("https://api.resend.com/emails", {
             method: "POST",
