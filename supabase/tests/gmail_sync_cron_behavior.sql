@@ -43,6 +43,10 @@ begin
     raise exception 'Scheduled Gmail request must use the publishable gateway JWT and private cron header';
   end if;
 
+  if position('timeout_milliseconds := 15000' in pg_get_functiondef('bridgefort_private.schedule_active_gmail_mailbox_syncs()'::regprocedure)) = 0 then
+    raise exception 'Gmail scheduler must use a 15-second pg_net HTTP timeout';
+  end if;
+
   select username into scheduled_owner from cron.job
   where jobname = 'bridgefort-gmail-sync-active-mailboxes-v2' and active = true;
   if scheduled_owner is distinct from 'postgres' then
