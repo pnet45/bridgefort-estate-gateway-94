@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const resend=new Resend(Deno.env.get("RESEND_API_KEY")!);
@@ -89,4 +90,109 @@ async function allocationUpdate(c:any){
   return{campaign:c.campaign_key,sent,failed,skipped};
 }
 async function inactive(c:any){const cutoff=new Date();cutoff.setMonth(cutoff.getMonth()-(Number(c.threshold_value)||12));const excluded=await excludedIds(),users=await emails();const{data:p,error}=await supabase.from("profiles").select("id,first_name,is_active").eq("is_active",true);if(error)throw error;const sentRows=(await supabase.from("inactive_account_reminders").select("user_id,last_sent_at")).data||[];const sm=new Map(sentRows.map((x:any)=>[x.user_id,x]));let sent=0,failed=0;for(const u of users.values()){if(!u.id||!u.email||!u.email_confirmed_at||u.deleted_at||excluded.has(u.id)||!u.last_sign_in_at||new Date(u.last_sign_in_at)>cutoff||u.banned_until&&new Date(u.banned_until)>new Date())continue;const profile=p?.find((x:any)=>x.id===u.id);if(!profile||profile.is_active===false)continue;const old=sm.get(u.id);if(old?.last_sent_at&&new Date(old.last_sent_at)>new Date(Date.now()-(Number(c.cooldown_days)||365)*86400000))continue;const name=profile.first_name||u.user_metadata?.first_name||"Valued Client";const r=await send(c,u,name,{name,email:u.email,date:today(),last_login_date:formatDate(u.last_sign_in_at),login_url:LOGIN,website:WEBSITE});if(r.ok){sent++;await supabase.from("inactive_account_reminders").upsert({user_id:u.id,email:u.email,last_login_at:u.last_sign_in_at,last_sent_at:new Date().toISOString(),status:"sent",resend_id:r.id,error_message:null,updated_at:new Date().toISOString()},{onConflict:"user_id"})}else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed}}
-Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
+
+async function allAuthUsers(){
+  const users:any[]=[];
+  for(let page=1;page<=100;page++){
+    const{data,error}=await supabase.auth.admin.listUsers({page,perPage:1000});
+    if(error)throw error;
+    const batch=data?.users||[];
+    users.push(...batch);
+    if(batch.length<1000)break;
+  }
+  return users;
+}
+async function allRows(table:string,columns:string){
+  const rows:any[]=[];
+  for(let from=0;from<100000;from+=1000){
+    const{data,error}=await supabase.from(table).select(columns).range(from,from+999);
+    if(error)throw error;
+    rows.push(...(data||[]));
+    if(!data||data.length<1000)break;
+  }
+  return rows;
+}
+function plainText(html:string){return html.replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\\s+/g," ").trim()}
+async function annualNewYear(c:any,n:any){
+  if(n.month!==1||n.day!==1||(n.hour*60+n.minute)<360)return{campaign:c.campaign_key,status:"not_due"};
+  const year=n.year;
+  const{data:claimed,error:claimError}=await supabase.rpc("claim_new_year_email_run",{p_year:year});
+  if(claimError)throw claimError;
+  if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_or_completed"};
+  let sent=0,failed=0,skipped=0;
+  try{
+    const [authUsers,profiles,leads,subscribers]=await Promise.all([
+      allAuthUsers(),
+      allRows("profiles","id,first_name,last_name,is_active"),
+      allRows("crm_leads","id,name,email"),
+      allRows("newsletter_subscribers","id,email,is_active")
+    ]);
+    const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
+    const recipients=new Map<string,{email:string,name:string,userId:string|null}>();
+    for(const u of authUsers){
+      if(!u.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date()))continue;
+      const p=profileById.get(u.id);
+      if(p?.is_active===false)continue;
+      const email=String(u.email).trim().toLowerCase();
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Bridgefort Member";
+      recipients.set(email,{email,name,userId:u.id});
+    }
+    for(const lead of leads){
+      const email=String(lead.email||"").trim().toLowerCase();
+      if(!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      if(!recipients.has(email))recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
+    }
+    for(const sub of subscribers){
+      if(sub.is_active===false)continue;
+      const email=String(sub.email||"").trim().toLowerCase();
+      if(!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      if(!recipients.has(email))recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
+    }
+    const subject=replace(c.subject,{year:String(year)});
+    for(const recipient of recipients.values()){
+      if(recipient.userId){
+        const{data:allowed,error:preferenceError}=await supabase.rpc("email_preference_enabled",{p_user_id:recipient.userId,p_category:"marketing"});
+        if(preferenceError)throw preferenceError;
+        if(allowed===false){skipped++;continue}
+      }
+      const eventKey="annual_new_year_greeting:"+year+":"+recipient.email;
+      const{data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status").eq("event_key",eventKey).maybeSingle();
+      if(existingError)throw existingError;
+      if(existing?.status==="sent"){skipped++;continue}
+      const vars={name:recipient.name,year:String(year)};
+      const personalized=replace(c.body,vars);
+      const html=bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${personalized}</div>`,{preheader:"A message of appreciation and new year wishes from Bridgefort Homes"});
+      const textBody=plainText(personalized);
+      const now=new Date().toISOString();
+      const{error:queueError}=await supabase.from("email_delivery_events").upsert({
+        event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
+        subject,provider:"resend",sender_email:"info@bridgeforthomes.com",sender_name:"Bridgefort Homes Development Ltd.",
+        template_key:"annual_new_year_greeting",source_function:"send-inactive-account-reminders",source_reference:eventKey,
+        status:"queued",attempt_count:1,metadata:{year,timezone:"Africa/Lagos"},retryable:true,
+        payload:{from:FROM,to:[recipient.email],subject,html,text:textBody},queued_at:now,updated_at:now
+      },{onConflict:"event_key"});
+      if(queueError)throw queueError;
+      try{
+        const result=await resend.emails.send({from:FROM,to:[recipient.email],subject,html,text:textBody});
+        if(result.error)throw new Error(result.error.message||"Resend delivery failed");
+        const providerId=(result.data as any)?.id||null;
+        const{error:updateError}=await supabase.from("email_delivery_events").update({status:"sent",provider_message_id:providerId,sent_at:now,error_message:null,updated_at:new Date().toISOString()}).eq("event_key",eventKey);
+        if(updateError)throw updateError;
+        await supabase.from("email_logs").insert({recipient_email:recipient.email,recipient_name:recipient.name,subject,body:textBody,status:"sent",sent_at:now,created_at:now});
+        sent++;
+      }catch(error:any){
+        failed++;
+        await supabase.from("email_delivery_events").update({status:"failed",error_message:String(error?.message||"Delivery failed").slice(0,2000),retryable:true,updated_at:new Date().toISOString()}).eq("event_key",eventKey);
+      }
+    }
+    await supabase.from("new_year_email_runs").update({status:failed?"completed_with_errors":"completed",completed_at:failed?null:new Date().toISOString(),lock_until:null,sent_count:sent,failed_count:failed,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await record(c,sent,failed?"completed_with_errors":"completed");
+    return{campaign:c.campaign_key,year,sent,failed,skipped,recipients:recipients.size};
+  }catch(error){
+    await supabase.from("new_year_email_runs").update({status:"completed_with_errors",lock_until:null,failed_count:failed,updated_at:new Date().toISOString()}).eq("run_year",year);
+    throw error;
+  }
+}
+
+Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
