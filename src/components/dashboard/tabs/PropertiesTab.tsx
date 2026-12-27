@@ -37,31 +37,44 @@ const PropertiesTab = () => {
     setAllocations(allocationData || []);
     const orderIds = (data || []).map((item: any) => item.order_id).filter(Boolean);
     if (orderIds.length) {
-      const { data: docRows, error: docError } = await supabase
-        .from('estate_documentation_payments')
-        .select('id, order_id, amount, status, created_at, is_bundle, plot_count')
-        .in('order_id', orderIds);
+      const [{ data: docRows, error: docError }, { data: feeRows, error: feeError }] = await Promise.all([
+        supabase.from('estate_documentation_payments')
+          .select('id, order_id, amount, status, created_at, is_bundle, plot_count')
+          .in('order_id', orderIds),
+        supabase.from('estate_fee_obligations')
+          .select('id, order_id, user_id, fee_name, amount_due, currency, due_date, status, created_at')
+          .in('order_id', orderIds)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+      ]);
       if (docError) {
         console.warn('Documentation payment summary could not be loaded:', docError.message);
         setDocumentationPayments([]);
       } else {
         setDocumentationPayments(docRows || []);
       }
-    } else {
-      setDocumentationPayments([]);
-    }
-      const { data: feeRows, error: feeError } = await supabase
-        .from('estate_fee_obligations')
-        .select('id, order_id, user_id, fee_name, amount_due, currency, due_date, status, estate_fee_payments(id, amount, status, transfer_reference, transfer_date, receipt_path, submitted_at, admin_note)')
-        .in('order_id', orderIds)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false });
       if (feeError) {
         console.warn('Development fee / levy summary could not be loaded:', feeError.message);
         setEstateFeeObligations([]);
       } else {
-        setEstateFeeObligations(feeRows || []);
+        const obligationRows = feeRows || [];
+        const obligationIds = obligationRows.map((row: any) => row.id);
+        const { data: paymentRows, error: paymentError } = obligationIds.length
+          ? await supabase.from('estate_fee_payments')
+              .select('id, obligation_id, amount, status, transfer_reference, transfer_date, receipt_path, submitted_at, admin_note')
+              .in('obligation_id', obligationIds)
+              .order('created_at', { ascending: false })
+          : { data: [], error: null };
+        if (paymentError) console.warn('Estate fee payment history could not be loaded:', paymentError.message);
+        setEstateFeeObligations(obligationRows.map((row: any) => ({
+          ...row,
+          estate_fee_payments: (paymentRows || []).filter((payment: any) => payment.obligation_id === row.id),
+        })));
       }
+    } else {
+      setDocumentationPayments([]);
+      setEstateFeeObligations([]);
+    }
     const entries = await Promise.all((data || []).map(async (p: any) => {
       const [{ data: events }, { data: schedule }] = await Promise.all([
         supabase.rpc('get_my_property_payment_timeline', { _order_id: p.order_id }),
