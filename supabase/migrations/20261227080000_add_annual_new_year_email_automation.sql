@@ -26,27 +26,31 @@ security definer
 set search_path = public
 as $$
 declare
-  claimed boolean := false;
+  affected integer := 0;
 begin
   if p_year < 2020 or p_year > 2200 then
     raise exception 'Invalid New Year run year';
   end if;
 
   insert into public.new_year_email_runs(run_year, status, started_at, lock_until, updated_at)
-  values (p_year, 'running', now(), now() + interval '20 minutes', now())
+  values (p_year, 'running', now(), now() + interval '90 minutes', now())
   on conflict (run_year) do nothing;
+
+  if found then
+    return true;
+  end if;
 
   update public.new_year_email_runs
      set status = 'running',
          started_at = coalesce(started_at, now()),
-         lock_until = now() + interval '20 minutes',
+         lock_until = now() + interval '90 minutes',
          updated_at = now()
    where run_year = p_year
      and status <> 'completed'
      and (lock_until is null or lock_until < now());
 
-  get diagnostics claimed = row_count;
-  return claimed;
+  get diagnostics affected = row_count;
+  return affected > 0;
 end;
 $$;
 
