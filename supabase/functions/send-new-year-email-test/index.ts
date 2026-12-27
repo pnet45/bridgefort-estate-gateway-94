@@ -33,7 +33,7 @@ Deno.serve(async(req)=>{
   const{data:campaign,error:campaignError}=await service.from("crm_automation_campaigns").select("subject,body").eq("campaign_key","annual_new_year_greeting").single();
   if(campaignError||!campaign)return json({error:"Annual New Year email template is not configured."},404);
   const year=new Date().getFullYear()+1;
-  const vars:Record<string,string>={name:adminUser.user.user_metadata?.full_name||adminUser.user.user_metadata?.name||"Bridgefort Test Recipient",year:String(year)};
+  const vars:Record<string,string>={name:adminUser.user.user_metadata?.full_name||adminUser.user.user_metadata?.name||"Bridgefort Test Recipient",year:String(year),previous_year:String(year-1)};
   const replace=(value:string)=>Object.entries(vars).reduce((out,[key,val])=>out.replace(new RegExp("\\{\\{"+key+"\\}\\}","g"),escapeHtml(val)),value||"");
   const subject=replace(campaign.subject);
   const body=replace(campaign.body);
