@@ -85,14 +85,23 @@ export default function AdminEstateFeeLedger() {
     const [orderResult, feeResult, obligationResult] = await Promise.all([
       supabase.rpc('admin_list_estate_fee_orders'),
       supabase.from('estate_other_payments').select('id,estate_id,payment_name,amount,is_active').order('payment_name'),
-      supabase.from('estate_fee_obligations').select('id,user_id,order_id,estate_id,fee_name,amount_due,due_date,status,created_at,estate_fee_payments(id,user_id,amount,status,transfer_reference,transfer_date,receipt_path,submitted_at,admin_note)').order('created_at', { ascending: false }).limit(200),
+      supabase.from('estate_fee_obligations').select('id,user_id,order_id,estate_id,fee_name,amount_due,due_date,status,created_at').order('created_at', { ascending: false }).limit(200),
     ]);
     if (orderResult.error) console.warn('Estate fee customer orders could not be loaded:', orderResult.error.message);
     if (feeResult.error) console.warn('Estate fee definitions could not be loaded:', feeResult.error.message);
     if (obligationResult.error) console.warn('Estate fee ledger could not be loaded:', obligationResult.error.message);
+    const obligationRows = obligationResult.data || [];
+    const obligationIds = obligationRows.map((row) => row.id);
+    const { data: paymentRows, error: paymentError } = obligationIds.length
+      ? await supabase.from('estate_fee_payments').select('id,obligation_id,user_id,amount,status,transfer_reference,transfer_date,receipt_path,submitted_at,admin_note').in('obligation_id', obligationIds).order('created_at', { ascending: false })
+      : { data: [], error: null };
+    if (paymentError) console.warn('Estate fee payment history could not be loaded:', paymentError.message);
     setOrders((orderResult.data || []) as FeeOrder[]);
     setFees((feeResult.data || []) as FeeConfig[]);
-    setObligations((obligationResult.data || []) as unknown as FeeObligation[]);
+    setObligations(obligationRows.map((row) => ({
+      ...row,
+      estate_fee_payments: (paymentRows || []).filter((payment) => payment.obligation_id === row.id),
+    })) as FeeObligation[]);
     setLoading(false);
   }, []);
 
