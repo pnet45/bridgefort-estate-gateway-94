@@ -19,6 +19,8 @@ on:
       - 'supabase/migrations/20261227215100_estate_fee_per_plot_and_default_development_fee.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - 'supabase/tests/estate_fee_per_plot_behavior.sql'
+      - 'supabase/migrations/20261227230000_add_development_fee_email_automation.sql'
+      - 'supabase/tests/development_fee_email_automation.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   workflow_dispatch:
 
