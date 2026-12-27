@@ -24,8 +24,10 @@ Deno.serve(async(req)=>{
   const{data:authData,error:authError}=await authed.auth.getUser(token);
   const userId=authData?.user?.id;
   if(authError||!userId)return json({error:"Unauthorized"},401);
+  const{data:allowed,error:permissionError}=await authed.rpc("admin_has_permission",{_permission:"admin:view_email_center",_user_id:userId});
+  if(permissionError||allowed!==true)return json({error:"You do not have permission to test this email automation."},403);
   const{data:access,error:accessError}=await authed.from("crm_automation_campaigns").select("id").eq("campaign_key","annual_new_year_greeting").maybeSingle();
-  if(accessError||!access)return json({error:"You do not have permission to test this email automation."},403);
+  if(accessError||!access)return json({error:"Annual New Year email automation is not configured."},404);
   const service=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const{data:adminUser,error:userError}=await service.auth.admin.getUserById(userId);
   if(userError||!adminUser?.user?.email)return json({error:"Your account does not have a valid email address."},400);
