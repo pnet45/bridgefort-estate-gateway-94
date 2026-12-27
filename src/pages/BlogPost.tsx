@@ -275,7 +275,7 @@ const BlogPost = () => {
         name: 'Bridgefort Homes Development Ltd',
         logo: {
           '@type': 'ImageObject',
-          url: `${window.location.origin}/placeholder.svg`,
+          url: `${window.location.origin}/images/bridgefort-logo-2027.webp`,
         },
       },
       mainEntityOfPage: { '@type': 'WebPage', '@id': url },
