@@ -40,8 +40,10 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
   const body=replace(c.body,vars);
   const html=c.campaign_key==="birthday"
     ? bridgefortEmail(`<div style="text-align:center;padding:8px 0 18px"><div style="display:inline-block;padding:10px 18px;border-radius:999px;background:#f8f0dc;color:#8a6415;font-size:12px;font-weight:700;letter-spacing:1.5px">A SPECIAL DAY TO CELEBRATE YOU</div><h1 style="margin:20px 0 12px;color:#3b2057;font-size:30px">Happy Birthday, ${esc(name)}!</h1><div style="width:64px;height:3px;margin:0 auto 18px;background:#d5a52a"></div></div><div style="font-size:15px;line-height:1.8;color:#30283a">${body}</div><div style="margin-top:24px;padding:18px;border-radius:12px;background:#f4f0fa;border-left:4px solid #d5a52a;color:#3b2057"><strong>With warm wishes,</strong><br>Bridgefort Homes Family</div>`,{preheader:`Birthday wishes from everyone at Bridgefort Homes, ${name}.`,tagline:"CELEBRATING YOU",footerSlogan:"Bringing your dream home.",showCta:false})
-    : branded(`<p>Dear <strong>${esc(name)}</strong>,</p><p>${body}</p><p>Warm regards,<br><strong>Bridgefort Homes Family</strong></p>`,subject);
-  const text=(c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
+    : c.campaign_key==="development_fee_notice"
+      ? bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${body}</div>`,{preheader:"Important update regarding Development Fee and estate development activities.",tagline:"IMPORTANT CLIENT NOTICE",footerSlogan:"Bringing your dream home.",showCta:false})
+      : branded(`<p>Dear <strong>${esc(name)}</strong>,</p><p>${body}</p><p>Warm regards,<br><strong>Bridgefort Homes Family</strong></p>`,subject);
+  const text=c.campaign_key==="development_fee_notice" ? plainText(body) : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
   const now=new Date().toISOString();
   const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count").eq("event_key",eventKey).maybeSingle();
@@ -68,6 +70,60 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
 async function birthday(c:any){const n=lagos(),excluded=await excludedIds(),users=new Map((await allAuthUsers()).map((u:any)=>[u.id,u]));const{data:p,error}=await supabase.from("profiles").select("id,first_name,date_of_birth,is_active,birthday_reminder_sent_year").not("date_of_birth","is",null);if(error)throw error;let sent=0,failed=0,skipped=0;for(const x of p||[]){if(!x.id||excluded.has(x.id)||x.is_active===false||Number(x.birthday_reminder_sent_year)===n.year)continue;const d=String(x.date_of_birth).slice(5,10);if(d!==`${String(n.month).padStart(2,"0")}-${String(n.day).padStart(2,"0")}`)continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date()))continue;const name=x.first_name||u.user_metadata?.first_name||"Valued Client";const r=await send(c,u,name,{name,email:u.email,date:today(),login_url:LOGIN,website:WEBSITE});if(r.ok&&!r.skipped){sent++;const{error:markError}=await supabase.from("profiles").update({birthday_reminder_sent_year:n.year,updated_at:new Date().toISOString()}).eq("id",x.id);if(markError)throw markError}else if(r.skipped){skipped++}else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,skipped}}
 async function profileCompletion(c:any){const excluded=await excludedIds(),users=await emails();const threshold=Number(c.threshold_value)||80;const{data:p,error}=await supabase.from("profiles").select("id,first_name,profile_completion_percentage,is_active").lt("profile_completion_percentage",threshold).eq("is_active",true);if(error)throw error;let sent=0,failed=0;for(const x of p||[]){if(excluded.has(x.id))continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at)continue;const r=await send(c,u,x.first_name||"Valued Client",{name:x.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,completion_percentage:String(x.profile_completion_percentage??0)});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,threshold}}
 async function paymentReminder(c:any){const excluded=await excludedIds(),users=await emails();const cooldown=Number(c.cooldown_days)||7;const since=new Date(Date.now()-cooldown*86400000).toISOString();const{data:logs,error:le}=await supabase.from("email_logs").select("recipient_email,created_at,subject").gte("created_at",since).ilike("subject","%payment%");if(le)throw le;const recent=new Set((logs||[]).map((x:any)=>x.recipient_email));const{data:p,error}=await supabase.from("payments").select("user_id,property_id,total_amount,amount_paid,balance,status,reference").gt("balance",0);if(error)throw error;const{data:mp,error:me}=await supabase.from("my_properties").select("user_id,property_name,plot_id,balance").gt("balance",0);if(me)throw me;const prop=new Map((mp||[]).map((x:any)=>[x.user_id,x]));let sent=0,failed=0;for(const x of p||[]){if(!x.user_id||excluded.has(x.user_id)||Number(x.balance)<=0)continue;const u=users.get(x.user_id);if(!u?.email||!u.email_confirmed_at||u.deleted_at||recent.has(u.email))continue;const q=prop.get(x.user_id);const r=await send(c,u,u.user_metadata?.first_name||"Valued Client",{name:u.user_metadata?.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,balance:`₦${Number(x.balance).toLocaleString("en-NG")}`,amount_due:`₦${Number(x.balance).toLocaleString("en-NG")}`,property_name:q?.property_name||"Your Bridgefort property",plot_id:q?.plot_id||x.property_id||""});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed}}
+async function developmentFeeNotice(c:any){
+  const excluded=await excludedIds();
+  const [authUsers,profiles,obligations,payments,estates]=await Promise.all([
+    allAuthUsers(),
+    allRows("profiles","id,first_name,last_name,is_active"),
+    allRows("estate_fee_obligations","id,user_id,estate_id,fee_name,amount_due,status"),
+    allRows("estate_fee_payments","obligation_id,amount,status"),
+    allRows("estate","id,name")
+  ]);
+  const users=new Map(authUsers.map((u:any)=>[u.id,u]));
+  const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
+  const estateById=new Map(estates.map((e:any)=>[e.id,e.name]));
+  const paidByObligation=new Map<string,number>();
+  const pendingByObligation=new Set<string>();
+  for(const p of payments){
+    if(p.status==="approved")paidByObligation.set(p.obligation_id,(paidByObligation.get(p.obligation_id)||0)+Number(p.amount||0));
+    if(p.status==="pending")pendingByObligation.add(p.obligation_id);
+  }
+  const byUser=new Map<string,{name:string;user:any;estateNames:Set<string>;outstanding:number}>();
+  for(const o of obligations){
+    if(o.status!=="active"||String(o.fee_name||"").trim().toLowerCase()!=="development fee")continue;
+    const due=Number(o.amount_due||0);
+    const approved=paidByObligation.get(o.id)||0;
+    if(due<=0||due-approved<=0.005||pendingByObligation.has(o.id))continue;
+    if(!o.user_id||excluded.has(o.user_id))continue;
+    const u=users.get(o.user_id);
+    const p=profileById.get(o.user_id);
+    if(!u?.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date())||p?.is_active===false)continue;
+    const email=String(u.email).trim();
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+    const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Client";
+    const row=byUser.get(o.user_id)||{name,user:u,estateNames:new Set<string>(),outstanding:0};
+    const estateName=estateById.get(o.estate_id);
+    if(estateName)row.estateNames.add(String(estateName));
+    row.outstanding+=due-approved;
+    byUser.set(o.user_id,row);
+  }
+  const cooldown=Math.max(1,Number(c.cooldown_days)||30);
+  const since=new Date(Date.now()-cooldown*86400000).toISOString();
+  const {data:recent,error:recentError}=await supabase.from("email_logs").select("recipient_email,created_at,subject").gte("created_at",since).ilike("subject","%Development Fee%");
+  if(recentError)throw recentError;
+  const recentlySent=new Set((recent||[]).map((x:any)=>String(x.recipient_email||"").toLowerCase()));
+  let sent=0,failed=0,skipped=0;
+  for(const [userId,row] of byUser){
+    if(recentlySent.has(String(row.user.email).toLowerCase())){skipped++;continue;}
+    const estateName=Array.from(row.estateNames).sort().join(", ")||"your Bridgefort estate subscription";
+    const r=await send(c,row.user,row.name,{name:row.name,email:row.user.email,date:new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date()),estate_name:estateName});
+    if(r.ok&&!r.skipped)sent++;
+    else if(r.skipped)skipped++;
+    else failed++;
+  }
+  await record(c,sent,failed?"completed_with_errors":"completed");
+  return{campaign:c.campaign_key,sent,failed,skipped,eligible:byUser.size,cooldown_days:cooldown};
+}
 async function renewal(c:any){const excluded=await excludedIds(),users=await emails(),days=Number(c.threshold_value)||30;const limit=new Date(Date.now()+days*86400000).toISOString();const{data:p,error}=await supabase.from("profiles").select("id,first_name,registration_expires_at,renewal_reminder_sent_at,is_active").not("registration_expires_at","is",null).eq("is_active",true).lte("registration_expires_at",limit).gte("registration_expires_at",new Date().toISOString());if(error)throw error;let sent=0,failed=0;for(const x of p||[]){if(excluded.has(x.id))continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at)continue;if(x.renewal_reminder_sent_at&&new Date(x.renewal_reminder_sent_at)>new Date(Date.now()-Math.max(1,Number(c.cooldown_days)||7)*86400000))continue;const r=await send(c,u,x.first_name||"Valued Client",{name:x.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,expiry_date:formatDate(x.registration_expires_at)});if(r.ok){sent++;await supabase.from("profiles").update({renewal_reminder_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x.id)}else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,days}}
 async function allocationUpdate(c:any){
   const excluded=await excludedIds(),users=await emails();
@@ -207,4 +263,4 @@ async function annualNewYear(c:any,n:any){
     throw error;
   }
 }
-Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
+Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="development_fee_notice")results.push(await developmentFeeNotice(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
