@@ -33,9 +33,10 @@ create table if not exists public.estate_fee_payments (
   obligation_id uuid not null references public.estate_fee_obligations(id) on delete restrict,
   user_id uuid not null references auth.users(id) on delete restrict,
   amount numeric(14,2) not null check (amount > 0),
+  payment_method text not null default 'bank_transfer' check (payment_method in ('bank_transfer','pos','cash','cheque','online')),
   transfer_reference text not null check (length(trim(transfer_reference)) >= 3),
   transfer_date date not null check (transfer_date <= current_date + 1),
-  receipt_path text not null,
+  receipt_path text,
   status text not null default 'pending' check (status in ('pending','approved','rejected')),
   submitted_at timestamptz not null default now(),
   verified_by uuid references auth.users(id) on delete set null,
@@ -155,6 +156,8 @@ create policy "Clients submit own estate fee payments"
     and status = 'pending'
     and verified_by is null
     and verified_at is null
+    and payment_method = 'bank_transfer'
+    and receipt_path is not null
     and admin_note is null
   );
 
@@ -182,20 +185,21 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   v_obligation public.estate_fee_obligations%rowtype;
   v_reserved numeric(14,2);
   v_caller uuid := auth.uid();
+  v_is_finance_admin boolean;
 begin
-  if tg_op = 'INSERT' then
-    if v_caller is null or new.user_id <> v_caller then
-      raise exception using errcode = '42501', message = 'You may only submit a fee payment for your own account';
-    end if;
-    if new.status <> 'pending' or new.verified_by is not null or new.verified_at is not null or new.admin_note is not null then
-      raise exception using errcode = '42501', message = 'Customer submissions must start as pending';
-    end if;
+  v_is_finance_admin := v_caller is not null and (
+    public.user_has_permission(v_caller, 'admin:approve_payments')
+    or public.user_has_permission(v_caller, 'payment.approve')
+    or public.user_has_permission(v_caller, 'admin:all')
+    or public.is_global_admin(v_caller)
+  );
 
+  if tg_op = 'INSERT' then
     select * into v_obligation
     from public.estate_fee_obligations
     where id = new.obligation_id
@@ -205,14 +209,39 @@ begin
       raise exception using errcode = '42501', message = 'Active fee obligation not found for this customer';
     end if;
 
-    if new.receipt_path not like
-      new.user_id::text || '/' || v_obligation.order_id::text || '/estate-fees/' ||
-      v_obligation.id::text || '/%' then
-      raise exception using errcode = '22023', message = 'Receipt path does not match this fee obligation';
+    if length(trim(new.transfer_reference)) < 3 then
+      raise exception using errcode = '22023', message = 'A valid payment reference is required';
     end if;
 
-    if length(trim(new.transfer_reference)) < 3 then
-      raise exception using errcode = '22023', message = 'A valid bank transfer reference is required';
+    if new.status = 'pending' then
+      if v_caller is null or new.user_id <> v_caller then
+        raise exception using errcode = '42501', message = 'You may only submit a fee payment for your own account';
+      end if;
+      if new.payment_method <> 'bank_transfer' or new.verified_by is not null or new.verified_at is not null or new.admin_note is not null or new.receipt_path is null then
+        raise exception using errcode = '42501', message = 'Customer submissions must be bank transfers with receipt evidence and start as pending';
+      end if;
+    elsif new.status = 'approved' then
+      if not v_is_finance_admin or new.verified_by is distinct from v_caller or new.verified_at is null then
+        raise exception using errcode = '42501', message = 'Only authorised finance administrators can record verified payments';
+      end if;
+    else
+      raise exception using errcode = '42501', message = 'New fee payments must be pending customer evidence or approved finance records';
+    end if;
+
+    if new.receipt_path is not null then
+      if new.receipt_path not like
+        new.user_id::text || '/' || v_obligation.order_id::text || '/estate-fees/' ||
+        v_obligation.id::text || '/%' then
+        raise exception using errcode = '22023', message = 'Receipt path does not match this fee obligation';
+      end if;
+      if not exists (
+        select 1 from storage.objects
+        where bucket_id = 'bank-transfer-receipts' and name = new.receipt_path
+      ) then
+        raise exception using errcode = '22023', message = 'The uploaded receipt could not be found in private storage';
+      end if;
+    elsif new.status = 'pending' then
+      raise exception using errcode = '22023', message = 'Customer bank transfer receipt is required';
     end if;
 
     select coalesce(sum(amount), 0) into v_reserved
@@ -232,6 +261,7 @@ begin
     if new.obligation_id is distinct from old.obligation_id
       or new.user_id is distinct from old.user_id
       or new.amount is distinct from old.amount
+      or new.payment_method is distinct from old.payment_method
       or new.transfer_reference is distinct from old.transfer_reference
       or new.transfer_date is distinct from old.transfer_date
       or new.receipt_path is distinct from old.receipt_path
@@ -241,12 +271,7 @@ begin
     if old.status <> 'pending' or new.status not in ('approved','rejected') then
       raise exception using errcode = '55000', message = 'Only pending fee payments can be verified';
     end if;
-    if v_caller is null or not (
-      public.user_has_permission(v_caller, 'admin:approve_payments')
-      or public.user_has_permission(v_caller, 'payment.approve')
-      or public.user_has_permission(v_caller, 'admin:all')
-      or public.is_global_admin(v_caller)
-    ) then
+    if not v_is_finance_admin then
       raise exception using errcode = '42501', message = 'Not authorised to verify fee payments';
     end if;
     if new.verified_by is distinct from v_caller or new.verified_at is null then
@@ -257,7 +282,7 @@ begin
 
   return new;
 end;
-$$;
+$;
 
 revoke all on function private.validate_estate_fee_payment() from public, anon, authenticated;
 
@@ -273,7 +298,7 @@ begin
     previous_status, new_status, amount, note
   ) values (
     new.id, new.obligation_id, new.user_id, auth.uid(),
-    case when tg_op = 'INSERT' then 'submitted' else new.status end,
+    case when tg_op = 'INSERT' and new.status = 'pending' then 'submitted' else new.status end,
     case when tg_op = 'INSERT' then null else old.status end,
     new.status, new.amount, new.admin_note
   );
@@ -353,7 +378,7 @@ begin
     left join public.estate e on e.id = es.estate_id
     where es.order_id is not null
       and es.estate_id is not null
-      and (coalesce(o.amount_paid, 0) > 0 or lower(coalesce(o.payment_status,'')) in ('paid','completed','awaiting_approval'))
+      and (coalesce(o.amount_paid, 0) > 0 or lower(coalesce(o.payment_status,'')) in ('paid','completed'))
       and lower(coalesce(o.payment_status,'')) not in ('cancelled','rejected')
     order by o.id, es.created_at desc
   ) q
@@ -395,7 +420,7 @@ begin
 
   select * into v_order from public.orders where id = _order_id for update;
   if not found or lower(coalesce(v_order.payment_status,'')) in ('cancelled','rejected')
-    or (coalesce(v_order.amount_paid,0) <= 0 and lower(coalesce(v_order.payment_status,'')) not in ('paid','completed','awaiting_approval')) then
+    or (coalesce(v_order.amount_paid,0) <= 0 and lower(coalesce(v_order.payment_status,'')) not in ('paid','completed')) then
     raise exception using errcode = '55000', message = 'An active customer property order is required';
   end if;
 
@@ -434,6 +459,64 @@ exception
     raise exception using errcode = '23505', message = 'This active fee is already assigned to the selected order';
 end;
 $$;
+
+create or replace function public.admin_record_estate_fee_payment(
+  _obligation_id uuid,
+  _amount numeric,
+  _method text,
+  _reference text,
+  _payment_date date,
+  _notes text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  caller uuid := auth.uid();
+  v_obligation public.estate_fee_obligations%rowtype;
+  v_payment public.estate_fee_payments%rowtype;
+begin
+  if caller is null or not (
+    public.user_has_permission(caller, 'admin:approve_payments')
+    or public.user_has_permission(caller, 'payment.approve')
+    or public.user_has_permission(caller, 'admin:all')
+    or public.is_global_admin(caller)
+  ) then
+    raise exception using errcode = '42501', message = 'Not authorised to record estate fee payments';
+  end if;
+  if _amount is null or _amount <= 0
+    or lower(coalesce(_method,'')) not in ('bank_transfer','pos','cash','cheque','online')
+    or length(trim(coalesce(_reference,''))) < 3
+    or _payment_date is null or _payment_date > current_date + 1 then
+    raise exception using errcode = '22023', message = 'Enter a valid amount, payment method, reference and date';
+  end if;
+
+  select * into v_obligation
+  from public.estate_fee_obligations
+  where id = _obligation_id
+  for update;
+  if not found or v_obligation.status <> 'active' then
+    raise exception using errcode = 'P0002', message = 'Active estate fee obligation was not found';
+  end if;
+
+  insert into public.estate_fee_payments(
+    obligation_id, user_id, amount, payment_method, transfer_reference,
+    transfer_date, status, verified_by, verified_at, admin_note
+  ) values (
+    v_obligation.id, v_obligation.user_id, round(_amount,2), lower(_method),
+    trim(_reference), _payment_date, 'approved', caller, now(),
+    nullif(trim(coalesce(_notes,'')), '')
+  ) returning * into v_payment;
+
+  return jsonb_build_object(
+    'success', true, 'payment_id', v_payment.id,
+    'amount', v_payment.amount, 'status', v_payment.status,
+    'payment_method', v_payment.payment_method
+  );
+end;
+$;
 
 create or replace function public.admin_decide_estate_fee_payment(
   _payment_id uuid,
@@ -487,13 +570,15 @@ $$;
 revoke all on function public.admin_list_estate_fee_orders() from public, anon;
 revoke all on function public.admin_create_estate_fee_obligation(uuid,uuid,numeric,date,text) from public, anon;
 revoke all on function public.admin_decide_estate_fee_payment(uuid,text,text) from public, anon;
+revoke all on function public.admin_record_estate_fee_payment(uuid,numeric,text,text,date,text) from public, anon;
 grant execute on function public.admin_list_estate_fee_orders() to authenticated;
 grant execute on function public.admin_create_estate_fee_obligation(uuid,uuid,numeric,date,text) to authenticated;
 grant execute on function public.admin_decide_estate_fee_payment(uuid,text,text) to authenticated;
+grant execute on function public.admin_record_estate_fee_payment(uuid,numeric,text,text,date,text) to authenticated;
 
 comment on table public.estate_fee_obligations is
   'Order-scoped snapshots of estate development fees and levies assigned by authorised finance administrators. No historical obligations are auto-created.';
 comment on table public.estate_fee_payments is
-  'Customer-submitted bank transfer evidence for an estate fee obligation. Only verified approved payments count as paid.';
+  'Customer-submitted bank transfer evidence and finance-recorded payments for an estate fee obligation. Only approved payments count as paid.';
 comment on table public.estate_fee_payment_events is
   'Append-only audit history for estate fee payment submissions and administrator decisions.';
