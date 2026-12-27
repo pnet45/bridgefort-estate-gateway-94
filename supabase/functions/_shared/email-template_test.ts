@@ -1,7 +1,7 @@
 import { bridgefortEmail } from "./email-template.ts";
 
 Deno.test("shared email template includes the new centered Bridgefort logo", () => {
-  const html = bridgefortEmail("<p>Test message</p>", { showCta: false });
+  const html = bridgefortEmail("<p>Test message</p>");
   if (!html.includes('src="https://www.bridgeforthomes.com/images/bridgefort-logo-2027.webp"')) {
     throw new Error("New Bridgefort logo is missing from the shared email header");
   }

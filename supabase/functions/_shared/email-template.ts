@@ -39,10 +39,10 @@ export function bridgefortEmail(
 <style>
 @media only screen and (max-width:680px){
   .bf-shell{width:100%!important;border-radius:0!important}
-  .bf-content{padding:26px 20px!important}
+  .bf-content{padding:24px 18px!important}\n  .bf-message-card{padding:22px 18px!important;border-radius:12px!important}
   .bf-header{padding:14px 18px 10px!important}
   .bf-footer{padding:24px 18px!important}
-  .bf-cta{display:block!important;width:auto!important}
+  .bf-cta{display:block!important;width:auto!important}\n  .bf-cta a{display:block!important}\n  .bf-content a{overflow-wrap:anywhere!important}
 }
 </style>
 </head>
@@ -88,7 +88,7 @@ ${PHONE_1} &nbsp;|&nbsp; ${PHONE_2}
 export const bridgefortTextFooter = `
 ---
 Bridgefort Homes Development Ltd.
-Bringing your dream home!
+Bringing your dreams home.
 www.bridgeforthomes.com
 info@bridgeforthomes.com | sales@bridgeforthomes.com
 +234 803 062 4059 | +234 807 071 0688
