@@ -11,6 +11,7 @@ select (public.admin_create_estate_fee_obligation(
   null,
   'Test development levy'
 )->>'id') as obligation_id \gset
+select set_config('test.estate_fee_obligation_id', :'obligation_id', false);
 
 do $$
 begin
@@ -87,7 +88,7 @@ begin
       'bank_transfer',
       'CLIENT-REF-002',
       current_date,
-      '00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000011/estate-fees/' || :'obligation_id' || '/receipt.pdf',
+      '00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000011/estate-fees/' || current_setting('test.estate_fee_obligation_id') || '/receipt.pdf',
       'pending'
     );
     raise exception 'Overpayment should have been rejected';
@@ -99,13 +100,13 @@ begin
     insert into public.estate_fee_payments(
       obligation_id,user_id,amount,payment_method,transfer_reference,transfer_date,receipt_path,status
     ) values (
-      :'obligation_id',
+      current_setting('test.estate_fee_obligation_id'),
       '00000000-0000-0000-0000-000000000001',
       1,
       'bank_transfer',
       'CLIENT-REF-001',
       current_date,
-      '00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000011/estate-fees/' || :'obligation_id' || '/receipt.pdf',
+      '00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000011/estate-fees/' || current_setting('test.estate_fee_obligation_id') || '/receipt.pdf',
       'pending'
     );
     raise exception 'Duplicate transfer reference should have been rejected';
