@@ -12,12 +12,13 @@ The estate fee ledger tracks development fees and estate levies separately from 
 4. Confirm the actual amount due for that order. The configured amount is a suggestion only; the workflow does not infer per-plot multiplication or automatically charge customers.
 5. Assign the fee. This creates an order-scoped obligation snapshot; later changes to the fee catalogue do not rewrite existing customer obligations.
 6. Review customer bank transfer submissions, open the private receipt, and approve or reject the evidence. Add a verification or rejection note where useful.
+7. For payments received and verified outside the customer submission flow (for example, cash, POS, cheque or a separately confirmed bank transfer), use **Record verified payment** inside the obligation history. Enter the payment method, reference and date. This records the amount as approved immediately, so use it only after confirming the funds were received.
 
 Only approved payments reduce the customer's fee balance. Pending evidence is shown separately and reserves the amount against duplicate/overpayment submissions. Rejected submissions remain in the history and release the reserved amount for a corrected resubmission.
 
 ## Customer workflow
 
-The client dashboard shows active fees assigned to each property order, the total amount due, approved amount paid, pending verification amount, and amount still available to pay. Customers submit the amount, bank reference, transfer date, and a JPG, PNG, WebP, or PDF receipt (maximum 5 MB).
+The client dashboard shows active fees assigned to each property order, the total amount due, approved amount paid, pending verification amount, and amount still available to pay. Customers submit the amount, bank reference, transfer date, and a JPG, PNG, WebP, or PDF receipt (maximum 5 MB). Finance-recorded payments also appear in the customer's history with their method and reference; a separate uploaded receipt is optional for those records.
 
 A submitted transfer is not treated as paid until an authorised finance administrator verifies it. The receipt is stored in the existing private `bank-transfer-receipts` bucket under a customer/order/fee-scoped path.
 
