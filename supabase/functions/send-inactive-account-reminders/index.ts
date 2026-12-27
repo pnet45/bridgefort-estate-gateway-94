@@ -180,7 +180,7 @@ async function annualNewYear(c:any,n:any){
     await record(c,queued,noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery");
     return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery"};
   }catch(error){
-    await supabase.from("new_year_email_runs").update({status:"completed_with_errors",lock_until:null,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await supabase.from("new_year_email_runs").update({status:"pending",lock_until:null,updated_at:new Date().toISOString()}).eq("run_year",year);
     throw error;
   }
 }
