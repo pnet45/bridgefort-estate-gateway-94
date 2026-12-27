@@ -185,7 +185,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_obligation public.estate_fee_obligations%rowtype;
   v_reserved numeric(14,2);
@@ -282,7 +282,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function private.validate_estate_fee_payment() from public, anon, authenticated;
 
@@ -472,7 +472,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   caller uuid := auth.uid();
   v_obligation public.estate_fee_obligations%rowtype;
@@ -516,7 +516,7 @@ begin
     'payment_method', v_payment.payment_method
   );
 end;
-$;
+$$;
 
 create or replace function public.admin_decide_estate_fee_payment(
   _payment_id uuid,
