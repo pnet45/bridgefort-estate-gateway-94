@@ -111,7 +111,7 @@ async function allRows(table:string,columns:string){
   }
   return rows;
 }
-function plainText(html:string){return html.replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\\s+/g," ").trim()}
+function plainText(html:string){return html.replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/  +/g," ").trim()}
 async function annualNewYear(c:any,n:any){
   if(n.month!==1||n.day!==1||(n.hour*60+n.minute)<360)return{campaign:c.campaign_key,status:"not_due"};
   const year=n.year;
