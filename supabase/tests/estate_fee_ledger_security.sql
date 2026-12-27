@@ -1,4 +1,4 @@
--- Run after 20261227204000_estate_development_fee_ledger.sql in a disposable test database.
+-- Run after the estate fee ledger and private RPC boundary migrations in a disposable test database.
 -- Catalog-only checks: no production rows are inserted or modified.
 do $$
 begin
