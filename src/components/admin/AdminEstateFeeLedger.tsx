@@ -58,8 +58,8 @@ type FeeObligation = {
 };
 
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(value || 0);
-const isPerPlotFee = (name: string) => lowerFeeName(name) === 'development fee' || /registered survey|deed of assignment/i.test(name);
 const lowerFeeName = (name: string) => name.trim().toLowerCase();
+const isPerPlotFee = (name: string) => lowerFeeName(name) === 'development fee' || /registered survey|deed of assignment/i.test(name);
 const canVerify = (permissions: string[], globalAdmin: boolean) => globalAdmin || permissions.includes('admin:approve_payments') || permissions.includes('payment.approve') || permissions.includes('admin:all');
 
 export default function AdminEstateFeeLedger() {
