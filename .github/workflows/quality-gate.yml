@@ -97,9 +97,10 @@ jobs:
       - name: Type-check BMC KYC approval email function
         run: deno check supabase/functions/send-bmc-kyc-approval-email/index.ts
 
-      - name: Type-check annual New Year email automation functions
+      - name: Type-check annual and Development Fee email automation functions
         run: |
           deno check supabase/functions/send-new-year-email-test/index.ts
+          deno check supabase/functions/send-development-fee-notice-test/index.ts
           deno check supabase/functions/send-inactive-account-reminders/index.ts
           deno check supabase/functions/retry-email-delivery/index.ts
 

@@ -116,3 +116,26 @@ values
   ('00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000010','Development Levy',1000,true),
   ('00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000010','Registered Survey',125000,true),
   ('00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000010','Seal and Registered Deed of Assignment',250000,true);
+
+-- Minimal CRM campaign table used to verify the email automation migration.
+create table public.crm_automation_campaigns (
+  id uuid primary key default gen_random_uuid(),
+  campaign_key text not null unique,
+  name text not null,
+  description text,
+  category text not null default 'engagement',
+  enabled boolean not null default false,
+  schedule_time time not null default '08:00',
+  timezone text not null default 'Africa/Lagos',
+  cooldown_days integer not null default 365 check (cooldown_days >= 1),
+  threshold_value integer,
+  subject text not null,
+  body text not null,
+  audience_rules jsonb not null default '{}'::jsonb,
+  last_run_at timestamptz,
+  last_run_status text,
+  last_run_count integer not null default 0,
+  updated_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
