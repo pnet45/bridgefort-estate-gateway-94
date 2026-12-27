@@ -19,7 +19,8 @@ create table net.test_http_requests (
   id bigint generated always as identity primary key,
   request_url text not null,
   request_body jsonb not null,
-  request_headers jsonb not null
+  request_headers jsonb not null,
+  timeout_milliseconds integer not null
 );
 create or replace function net.http_post(
   url text,
@@ -34,8 +35,8 @@ as $$
 declare
   request_id bigint;
 begin
-  insert into net.test_http_requests(request_url, request_body, request_headers)
-  values ($1, $2, $4)
+  insert into net.test_http_requests(request_url, request_body, request_headers, timeout_milliseconds)
+  values ($1, $2, $4, $5)
   returning id into request_id;
   return request_id;
 end;
