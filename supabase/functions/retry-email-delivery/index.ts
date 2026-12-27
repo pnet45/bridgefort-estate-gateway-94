@@ -155,9 +155,17 @@ Deno.serve(async (req) => {
     .select("run_year").eq("status", "queued").lte("run_year", lagosYear);
   for (const run of annualRuns ?? []) {
     const prefix = `annual_new_year_greeting:${run.run_year}:`;
-    const { data: annualEvents, error: annualEventsError } = await supabase.from("email_delivery_events")
-      .select("status,retryable,attempt_count").like("event_key", prefix + "%").limit(10000);
-    if (annualEventsError || !annualEvents?.length) continue;
+    const annualEvents: any[] = [];
+    let annualEventsError: any = null;
+    for (let offset = 0; offset < 100000; offset += 1000) {
+      const { data, error } = await supabase.from("email_delivery_events")
+        .select("status,retryable,attempt_count").like("event_key", prefix + "%")
+        .range(offset, offset + 999);
+      if (error) { annualEventsError = error; break; }
+      annualEvents.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+    }
+    if (annualEventsError || !annualEvents.length) continue;
     const pending = annualEvents.some((event: any) =>
       event.status === "queued" || event.status === "sending" ||
       (event.status === "failed" && event.retryable && Number(event.attempt_count || 0) < 3)
