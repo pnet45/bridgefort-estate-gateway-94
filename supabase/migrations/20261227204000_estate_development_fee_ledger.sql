@@ -131,6 +131,9 @@ revoke all on table public.estate_fee_obligations, public.estate_fee_payments, p
 grant select on table public.estate_fee_obligations, public.estate_fee_payments, public.estate_fee_payment_events to authenticated;
 grant insert on table public.estate_fee_payments to authenticated;
 
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
 create or replace function private.validate_estate_fee_payment()
 returns trigger
 language plpgsql
