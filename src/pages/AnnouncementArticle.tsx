@@ -145,7 +145,7 @@ const AnnouncementArticle = () => {
         name: 'Bridgefort Homes Development Ltd',
         logo: {
           '@type': 'ImageObject',
-          url: 'https://www.bridgeforthomes.com/lovable-uploads/PropertyHero.png',
+          url: 'https://www.bridgeforthomes.com/images/bridgefort-logo-2027.webp',
         },
       },
       mainEntityOfPage: {
