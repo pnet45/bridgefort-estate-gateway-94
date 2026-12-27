@@ -31,6 +31,21 @@ const PropertiesTab = () => {
     if (allocationError) { console.warn('Allocation records could not be loaded:', allocationError.message); }
     setProperties(data || []);
     setAllocations(allocationData || []);
+    const orderIds = (data || []).map((item: any) => item.order_id).filter(Boolean);
+    if (orderIds.length) {
+      const { data: docRows, error: docError } = await supabase
+        .from('estate_documentation_payments')
+        .select('id, order_id, amount, status, created_at, is_bundle, plot_count')
+        .in('order_id', orderIds);
+      if (docError) {
+        console.warn('Documentation payment summary could not be loaded:', docError.message);
+        setDocumentationPayments([]);
+      } else {
+        setDocumentationPayments(docRows || []);
+      }
+    } else {
+      setDocumentationPayments([]);
+    }
     const entries = await Promise.all((data || []).map(async (p: any) => {
       const [{ data: events }, { data: schedule }] = await Promise.all([
         supabase.rpc('get_my_property_payment_timeline', { _order_id: p.order_id }),
