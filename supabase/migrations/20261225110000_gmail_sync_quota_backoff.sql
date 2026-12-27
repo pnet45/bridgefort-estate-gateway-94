@@ -242,22 +242,10 @@ begin
 end;
 $function$;
 
--- Retire only the known obsolete unscoped job. Run this as the migration
--- owner so pg_cron ownership checks do not depend on the old job's role.
-do $retire_legacy_gmail_cron$
-declare
-  v_job record;
-begin
-  if to_regclass('cron.job') is not null then
-    for v_job in execute
-      'select jobid from cron.job where jobname = $1'
-      using 'gmail-sync-every-120-seconds'
-    loop
-      execute 'select cron.unschedule($1)' using v_job.jobid;
-    end loop;
-  end if;
-end;
-$retire_legacy_gmail_cron$;
+-- The obsolete unscoped job is intentionally left untouched here.
+-- Its owner is supabase_read_only_user and this migration role cannot
+-- unschedule it. Do not attempt to modify pg_cron ownership or privileges
+-- from this migration; the active mailbox-aware scheduler remains in place.
 
 
 -- Attachment authorization is a separate release boundary: row-level access
