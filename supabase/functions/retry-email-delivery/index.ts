@@ -141,11 +141,38 @@ Deno.serve(async (req) => {
       }
       await supabase.from("email_delivery_events").update({
         status: "failed",
+        retryable: nextAttempt < 3,
         error_message: message.slice(0, 2000),
         updated_at: new Date().toISOString(),
       }).eq("id", event.id);
       failed++;
     }
+  }
+
+  // Close annual New Year runs only after every queued delivery has reached a terminal state.
+  const lagosYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric" }).format(new Date()));
+  const { data: annualRuns } = await supabase.from("new_year_email_runs")
+    .select("run_year").eq("status", "queued").lte("run_year", lagosYear);
+  for (const run of annualRuns ?? []) {
+    const prefix = `annual_new_year_greeting:${run.run_year}:`;
+    const { data: annualEvents, error: annualEventsError } = await supabase.from("email_delivery_events")
+      .select("status,retryable,attempt_count").like("event_key", prefix + "%").limit(10000);
+    if (annualEventsError || !annualEvents?.length) continue;
+    const pending = annualEvents.some((event: any) =>
+      event.status === "queued" || event.status === "sending" ||
+      (event.status === "failed" && event.retryable && Number(event.attempt_count || 0) < 3)
+    );
+    if (pending) continue;
+    const sentCount = annualEvents.filter((event: any) => event.status === "sent").length;
+    const failedCount = annualEvents.filter((event: any) => event.status !== "sent").length;
+    const finalStatus = failedCount ? "completed_with_errors" : "completed";
+    await supabase.from("new_year_email_runs").update({
+      status: finalStatus, completed_at: new Date().toISOString(), lock_until: null,
+      sent_count: sentCount, failed_count: failedCount, updated_at: new Date().toISOString(),
+    }).eq("run_year", run.run_year);
+    await supabase.from("crm_automation_campaigns").update({
+      last_run_status: finalStatus, last_run_count: sentCount, updated_at: new Date().toISOString(),
+    }).eq("campaign_key", "annual_new_year_greeting");
   }
 
   return json({
