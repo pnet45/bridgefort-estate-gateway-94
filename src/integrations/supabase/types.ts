@@ -3342,7 +3342,8 @@ export type Database = {
           created_at: string
           id: string
           obligation_id: string
-          receipt_path: string
+          payment_method: string
+          receipt_path: string | null
           status: string
           submitted_at: string
           transfer_date: string
@@ -3358,7 +3359,8 @@ export type Database = {
           created_at?: string
           id?: string
           obligation_id: string
-          receipt_path: string
+          payment_method?: string
+          receipt_path?: string | null
           status?: string
           submitted_at?: string
           transfer_date: string
@@ -3374,7 +3376,8 @@ export type Database = {
           created_at?: string
           id?: string
           obligation_id?: string
-          receipt_path?: string
+          payment_method?: string
+          receipt_path?: string | null
           status?: string
           submitted_at?: string
           transfer_date?: string
@@ -7855,6 +7858,10 @@ export type Database = {
       }
       admin_create_estate_fee_obligation: {
         Args: { _amount: number; _due_date?: string | null; _fee_id: string; _notes?: string | null; _order_id: string }
+        Returns: Json
+      }
+      admin_record_estate_fee_payment: {
+        Args: { _amount: number; _method: string; _notes?: string | null; _obligation_id: string; _payment_date: string; _reference: string }
         Returns: Json
       }
       admin_decide_estate_fee_payment: {
