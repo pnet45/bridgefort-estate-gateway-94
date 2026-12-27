@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { bridgefortEmail } from "../_shared/email-template.ts";
-import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const resend=new Resend(Deno.env.get("RESEND_API_KEY")!);
