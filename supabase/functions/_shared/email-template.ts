@@ -18,12 +18,12 @@ const extractBody = (html: string) => {
 
 export function bridgefortEmail(
   contentHtml: string,
-  options: { preheader?: string; ctaLabel?: string; ctaUrl?: string } = {},
+  options: { preheader?: string; ctaLabel?: string; ctaUrl?: string; tagline?: string; footerSlogan?: string } = {},
 ) {
   const body = extractBody(contentHtml);
   const preheader = escapeHtml(options.preheader || "Bridgefort Homes Development Ltd.");
   const ctaLabel = escapeHtml(options.ctaLabel || "Visit Bridgefort Homes");
-  const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);
+  const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);\n  const tagline = escapeHtml(options.tagline || "BRINGING YOUR DREAM HOME");\n  const footerSlogan = escapeHtml(options.footerSlogan || "Bringing your dream home!");
   const hasExistingButton = /display\\s*:\\s*inline-block[\\s\\S]{0,500}background\\s*:/i.test(body);
 
   return `<!doctype html>
@@ -51,7 +51,7 @@ export function bridgefortEmail(
 <tr><td class="bf-header" style="background:#5b2a86;padding:30px 28px;text-align:center;">
 <div style="font-size:27px;line-height:1.15;font-weight:800;color:#fff;">Bridgefort Homes</div>
 <div style="margin-top:7px;font-size:13px;color:#eadcf6;letter-spacing:.3px;">Development Ltd.</div>
-<div style="margin-top:18px;display:inline-block;padding:7px 14px;border:1px solid #caa8e8;border-radius:30px;color:#fff;font-size:12px;font-weight:700;">BRINGING YOUR DREAM HOME</div>
+<div style="margin-top:18px;display:inline-block;padding:7px 14px;border:1px solid #caa8e8;border-radius:30px;color:#fff;font-size:12px;font-weight:700;">${tagline}</div>
 </td></tr>
 <tr><td class="bf-content" style="padding:34px 30px 18px;">
 ${body}
@@ -60,7 +60,7 @@ ${hasExistingButton ? "" : `<table role="presentation" cellspacing="0" cellpaddi
 </td></tr>
 <tr><td class="bf-footer" style="background:#3b2057;padding:26px 24px;text-align:center;color:#fff;">
 <div style="font-size:16px;font-weight:800;">Bridgefort Homes Development Ltd.</div>
-<div style="margin-top:5px;font-size:13px;color:#e9ddf3;">Bringing your dream home!</div>
+<div style="margin-top:5px;font-size:13px;color:#e9ddf3;">${footerSlogan}</div>
 <div style="margin-top:15px;font-size:12px;line-height:1.8;color:#e9ddf3;">
 <a href="${WEBSITE}" style="color:#fff;text-decoration:underline;">www.bridgeforthomes.com</a><br>
 <a href="mailto:${CONTACT_EMAIL}" style="color:#fff;text-decoration:none;">${CONTACT_EMAIL}</a> &nbsp;|&nbsp;
