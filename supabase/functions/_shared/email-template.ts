@@ -39,7 +39,7 @@ export function bridgefortEmail(
 @media only screen and (max-width:680px){
   .bf-shell{width:100%!important;border-radius:0!important}
   .bf-content{padding:26px 20px!important}
-  .bf-header{padding:26px 20px!important}
+  .bf-header{padding:14px 18px 10px!important}
   .bf-footer{padding:24px 18px!important}
   .bf-cta{display:block!important;width:auto!important}
 }
