@@ -132,19 +132,19 @@ async function annualNewYear(c:any,n:any){
       const p=profileById.get(u.id);
       if(p?.is_active===false)continue;
       const email=String(u.email).trim().toLowerCase();
-      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
       const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Bridgefort Member";
       recipients.set(email,{email,name,userId:u.id});
     }
     for(const lead of leads){
       const email=String(lead.email||"").trim().toLowerCase();
-      if(!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      if(!email||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
       if(!recipients.has(email))recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
     }
     for(const sub of subscribers){
       if(sub.is_active===false)continue;
       const email=String(sub.email||"").trim().toLowerCase();
-      if(!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+      if(!email||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
       if(!recipients.has(email))recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
     }
 
