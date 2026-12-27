@@ -118,7 +118,6 @@ async function annualNewYear(c:any,n:any){
   const{data:claimed,error:claimError}=await supabase.rpc("claim_new_year_email_run",{p_year:year});
   if(claimError)throw claimError;
   if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_queued_or_completed"};
-  let queued=0,skipped=0;
   try{
     const [authUsers,profiles,leads,subscribers]=await Promise.all([
       allAuthUsers(),
@@ -148,34 +147,56 @@ async function annualNewYear(c:any,n:any){
       if(!email||! /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
       if(!recipients.has(email))recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
     }
+
+    const preferenceAllowed=new Map<string,boolean>();
+    const accountRecipients=[...recipients.values()].filter((recipient)=>recipient.userId);
+    for(let offset=0;offset<accountRecipients.length;offset+=50){
+      const batch=accountRecipients.slice(offset,offset+50);
+      const preferences=await Promise.all(batch.map(async(recipient)=>{
+        const{data:allowed,error}=await supabase.rpc("email_preference_enabled",{p_user_id:recipient.userId,p_category:"marketing"});
+        if(error)throw error;
+        return[recipient.email,allowed!==false] as const;
+      }));
+      preferences.forEach(([email,allowed])=>preferenceAllowed.set(email,allowed));
+    }
+
+    const prefix="annual_new_year_greeting:"+year+":";
+    const existingEvents:any[]=[];
+    for(let offset=0;offset<100000;offset+=1000){
+      const{data,error}=await supabase.from("email_delivery_events").select("event_key,status,attempt_count,retryable").like("event_key",prefix+"%").range(offset,offset+999);
+      if(error)throw error;
+      existingEvents.push(...(data||[]));
+      if(!data||data.length<1000)break;
+    }
+    const existingByKey=new Map(existingEvents.map((event:any)=>[event.event_key,event]));
     const subject=replace(c.subject,{year:String(year)});
+    const queueRows:any[]=[];
+    let skipped=0,alreadyQueued=0;
     for(const recipient of recipients.values()){
-      if(recipient.userId){
-        const{data:allowed,error:preferenceError}=await supabase.rpc("email_preference_enabled",{p_user_id:recipient.userId,p_category:"marketing"});
-        if(preferenceError)throw preferenceError;
-        if(allowed===false){skipped++;continue}
-      }
-      const eventKey="annual_new_year_greeting:"+year+":"+recipient.email;
-      const{data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
-      if(existingError)throw existingError;
+      if(recipient.userId&&preferenceAllowed.get(recipient.email)===false){skipped++;continue}
+      const eventKey=prefix+recipient.email;
+      const existing:any=existingByKey.get(eventKey);
       if(existing?.status==="sent"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}
-      if(existing?.status==="queued"||existing?.status==="sending"){queued++;continue}
+      if(existing?.status==="queued"||existing?.status==="sending"){alreadyQueued++;continue}
       const vars={name:recipient.name,year:String(year),previous_year:String(year-1)};
       const personalized=replace(c.body,vars);
       const html=bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${personalized}</div>`,{preheader:"A message of appreciation and new year wishes from Bridgefort Homes",tagline:"BRINGING YOUR DREAMS HOME",footerSlogan:"Bringing your dreams home."});
       const textBody=plainText(personalized);
       const now=new Date().toISOString();
-      const{error:queueError}=await supabase.from("email_delivery_events").upsert({
+      queueRows.push({
         event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
         subject,provider:"resend",sender_email:"info@bridgeforthomes.com",sender_name:"Bridgefort Homes Development Ltd.",
         template_key:"annual_new_year_greeting",source_function:"send-inactive-account-reminders",source_reference:eventKey,
         status:"queued",attempt_count:Number(existing?.attempt_count||0),metadata:{year,timezone:"Africa/Lagos"},retryable:true,
         payload:{from:FROM,to:[recipient.email],subject,html,text:textBody},queued_at:now,updated_at:now
-      },{onConflict:"event_key"});
-      if(queueError)throw queueError;
-      queued++;
+      });
     }
-    const noDeliveries = queued === 0;
+    for(let offset=0;offset<queueRows.length;offset+=500){
+      const{error}=await supabase.from("email_delivery_events").upsert(queueRows.slice(offset,offset+500),{onConflict:"event_key"});
+      if(error)throw error;
+    }
+    const queued=alreadyQueued+queueRows.length;
+    const noDeliveries=queued===0;
     await supabase.from("new_year_email_runs").update({status:noDeliveries?"completed":"queued",completed_at:noDeliveries?new Date().toISOString():null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
     await record(c,queued,noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery");
     return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery"};
