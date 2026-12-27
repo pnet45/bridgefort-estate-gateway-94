@@ -175,9 +175,10 @@ async function annualNewYear(c:any,n:any){
       if(queueError)throw queueError;
       queued++;
     }
-    await supabase.from("new_year_email_runs").update({status:"queued",completed_at:null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
-    await record(c,queued,"queued_for_delivery");
-    return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:"queued_for_delivery"};
+    const noDeliveries = queued === 0;
+    await supabase.from("new_year_email_runs").update({status:noDeliveries?"completed":"queued",completed_at:noDeliveries?new Date().toISOString():null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await record(c,queued,noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery");
+    return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery"};
   }catch(error){
     await supabase.from("new_year_email_runs").update({status:"completed_with_errors",lock_until:null,updated_at:new Date().toISOString()}).eq("run_year",year);
     throw error;
