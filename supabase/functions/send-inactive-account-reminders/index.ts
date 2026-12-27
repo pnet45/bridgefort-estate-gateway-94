@@ -99,7 +99,7 @@ async function developmentFeeNotice(c:any){
     const p=profileById.get(o.user_id);
     if(!u?.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date())||p?.is_active===false)continue;
     const email=String(u.email).trim();
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))continue;
+    if(email.split("@").length!==2||!email.includes(".")||email.includes(" "))continue;
     const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Client";
     const row=byUser.get(o.user_id)||{name,user:u,estateNames:new Set<string>(),outstanding:0};
     const estateName=estateById.get(o.estate_id);
