@@ -72,6 +72,49 @@ alter table public.estate_fee_obligations enable row level security;
 alter table public.estate_fee_payments enable row level security;
 alter table public.estate_fee_payment_events enable row level security;
 
+-- Let authorised finance reviewers read the fee definitions needed by the ledger.
+drop policy if exists "Estate fee ledger finance can view fee definitions" on public.estate_other_payments;
+create policy "Estate fee ledger finance can view fee definitions"
+  on public.estate_other_payments for select to authenticated
+  using (
+    public.user_has_permission((select auth.uid()), 'admin:approve_payments')
+    or public.user_has_permission((select auth.uid()), 'payment.approve')
+    or public.user_has_permission((select auth.uid()), 'admin:all')
+    or public.is_global_admin((select auth.uid()))
+  );
+
+drop policy if exists "estate_other_payments_finance_manage" on public.estate_other_payments;
+create policy "estate_other_payments_finance_manage"
+  on public.estate_other_payments for all to authenticated
+  using (
+    public.user_has_permission((select auth.uid()), 'payment.approve')
+    or public.user_has_permission((select auth.uid()), 'admin:approve_payments')
+    or public.user_has_permission((select auth.uid()), 'admin:all')
+    or public.is_global_admin((select auth.uid()))
+  )
+  with check (
+    public.user_has_permission((select auth.uid()), 'payment.approve')
+    or public.user_has_permission((select auth.uid()), 'admin:approve_payments')
+    or public.user_has_permission((select auth.uid()), 'admin:all')
+    or public.is_global_admin((select auth.uid()))
+  );
+
+-- Fee receipt objects remain private; customers can upload/read only their own
+-- user-scoped paths under the existing bank-transfer-receipts bucket.
+drop policy if exists "Finance admins read estate fee receipts" on storage.objects;
+create policy "Finance admins read estate fee receipts"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'bank-transfer-receipts'
+    and (storage.foldername(name))[3] = 'estate-fees'
+    and (
+      public.user_has_permission(auth.uid(), 'admin:approve_payments')
+      or public.user_has_permission(auth.uid(), 'payment.approve')
+      or public.user_has_permission(auth.uid(), 'admin:all')
+      or public.is_global_admin(auth.uid())
+    )
+  );
+
 drop policy if exists "Clients read own estate fee obligations" on public.estate_fee_obligations;
 create policy "Clients read own estate fee obligations"
   on public.estate_fee_obligations for select to authenticated
