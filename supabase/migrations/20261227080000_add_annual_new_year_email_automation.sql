@@ -5,7 +5,7 @@
 create table if not exists public.new_year_email_runs (
   run_year integer primary key check (run_year between 2020 and 2200),
   status text not null default 'pending'
-    check (status in ('pending','running','completed','completed_with_errors')),
+    check (status in ('pending','running','queued','completed','completed_with_errors')),
   started_at timestamptz,
   completed_at timestamptz,
   lock_until timestamptz,
@@ -46,7 +46,7 @@ begin
          lock_until = now() + interval '90 minutes',
          updated_at = now()
    where run_year = p_year
-     and status <> 'completed'
+     and status not in ('completed','queued')
      and (lock_until is null or lock_until < now());
 
   get diagnostics affected = row_count;
