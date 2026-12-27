@@ -3280,6 +3280,9 @@ export type Database = {
       estate_fee_obligations: {
         Row: {
           amount_due: number
+          unit_amount: number | null
+          plot_count: number | null
+          is_per_plot: boolean | null
           created_at: string
           created_by: string
           currency: string
@@ -3297,6 +3300,9 @@ export type Database = {
         }
         Insert: {
           amount_due: number
+          unit_amount?: number | null
+          plot_count?: number | null
+          is_per_plot?: boolean | null
           created_at?: string
           created_by: string
           currency?: string
@@ -3314,6 +3320,9 @@ export type Database = {
         }
         Update: {
           amount_due?: number
+          unit_amount?: number | null
+          plot_count?: number | null
+          is_per_plot?: boolean | null
           created_at?: string
           created_by?: string
           currency?: string
@@ -7852,6 +7861,7 @@ export type Database = {
           order_id: string
           payment_status: string
           property_summary: string
+          plot_count: number | null
           total_amount: number
           user_id: string
         }[]

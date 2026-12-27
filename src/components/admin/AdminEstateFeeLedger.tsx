@@ -25,6 +25,7 @@ type FeeOrder = {
   amount_paid: number;
   payment_status: string;
   property_summary: string;
+  plot_count: number | null;
 };
 
 type FeeConfig = { id: string; estate_id: string; payment_name: string; amount: number; is_active: boolean | null };
@@ -47,6 +48,9 @@ type FeeObligation = {
   estate_id: string;
   fee_name: string;
   amount_due: number;
+  unit_amount: number | null;
+  plot_count: number | null;
+  is_per_plot: boolean | null;
   due_date: string | null;
   status: string;
   created_at: string;
@@ -54,6 +58,8 @@ type FeeObligation = {
 };
 
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(value || 0);
+const lowerFeeName = (name: string) => name.trim().toLowerCase();
+const isPerPlotFee = (name: string) => lowerFeeName(name) === 'development fee' || /registered survey|deed of assignment/i.test(name);
 const canVerify = (permissions: string[], globalAdmin: boolean) => globalAdmin || permissions.includes('admin:approve_payments') || permissions.includes('payment.approve') || permissions.includes('admin:all');
 
 export default function AdminEstateFeeLedger() {
@@ -92,7 +98,7 @@ export default function AdminEstateFeeLedger() {
     const [orderResult, feeResult, obligationResult] = await Promise.all([
       supabase.rpc('admin_list_estate_fee_orders'),
       supabase.from('estate_other_payments').select('id,estate_id,payment_name,amount,is_active').order('payment_name'),
-      supabase.from('estate_fee_obligations').select('id,user_id,order_id,estate_id,fee_name,amount_due,due_date,status,created_at').order('created_at', { ascending: false }).limit(200),
+      supabase.from('estate_fee_obligations').select('id,user_id,order_id,estate_id,fee_name,amount_due,unit_amount,plot_count,is_per_plot,due_date,status,created_at').order('created_at', { ascending: false }).limit(200),
     ]);
     if (orderResult.error) console.warn('Estate fee customer orders could not be loaded:', orderResult.error.message);
     if (feeResult.error) console.warn('Estate fee definitions could not be loaded:', feeResult.error.message);
@@ -117,6 +123,8 @@ export default function AdminEstateFeeLedger() {
   const selectedOrder = orders.find((order) => order.order_id === orderId);
   const selectedFee = fees.find((fee) => fee.id === feeId);
   const availableFees = fees.filter((fee) => fee.is_active !== false && (!selectedOrder || fee.estate_id === selectedOrder.estate_id));
+  const selectedFeeIsPerPlot = Boolean(selectedFee && isPerPlotFee(selectedFee.payment_name));
+  const calculatedAmount = Number(amount || 0) * (selectedFeeIsPerPlot ? Number(selectedOrder?.plot_count || 0) : 1);
 
   useEffect(() => {
     if (selectedFee) setAmount(String(selectedFee.amount || ''));
@@ -222,13 +230,13 @@ export default function AdminEstateFeeLedger() {
           {mayManage && <section className="mt-5 rounded-xl border border-border/70 bg-muted/25 p-3 sm:p-4">
             <div className="mb-3 flex items-center gap-2"><Plus className="h-4 w-4 text-primary"/><h3 className="text-sm font-semibold">Assign a fee to a customer</h3></div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="space-y-1.5"><Label>Customer order *</Label><Select value={orderId} onValueChange={(value) => { setOrderId(value); setFeeId(''); setAmount(''); }}><SelectTrigger><SelectValue placeholder="Select customer / property order"/></SelectTrigger><SelectContent>{orders.map((order) => <SelectItem key={order.order_id} value={order.order_id}>{order.customer_name} · {order.estate_name} · {order.property_summary} · #{order.order_id.slice(0,8)}</SelectItem>)}</SelectContent></Select></div>
+              <div className="space-y-1.5"><Label>Customer order *</Label><Select value={orderId} onValueChange={(value) => { setOrderId(value); setFeeId(''); setAmount(''); }}><SelectTrigger><SelectValue placeholder="Select customer / property order"/></SelectTrigger><SelectContent>{orders.map((order) => <SelectItem key={order.order_id} value={order.order_id}>{order.customer_name} · {order.estate_name} · {order.plot_count || 'Quantity unavailable'} plots · {order.property_summary} · #{order.order_id.slice(0,8)}</SelectItem>)}</SelectContent></Select></div>
               <div className="space-y-1.5"><Label>Fee / levy *</Label><Select value={feeId} onValueChange={setFeeId}><SelectTrigger><SelectValue placeholder={selectedOrder ? 'Select a fee for this estate' : 'Select an order first'}/></SelectTrigger><SelectContent>{availableFees.map((fee) => <SelectItem key={fee.id} value={fee.id}>{fee.payment_name} · {money(fee.amount)}</SelectItem>)}</SelectContent></Select></div>
-              <div className="space-y-1.5"><Label>Amount due (₦) *</Label><Input type="number" min="1" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Confirm the amount for this order"/></div>
+              <div className="space-y-1.5"><Label>{selectedFeeIsPerPlot ? 'Rate per plot (₦) *' : 'Order amount (₦) *'}</Label><Input type="number" min="1" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={selectedFeeIsPerPlot ? 'Finance-configured rate per plot' : 'Confirm the amount for this order'}/>{selectedFeeIsPerPlot && <p className="text-xs text-muted-foreground">Calculated total: <strong>{money(calculatedAmount)}</strong> ({money(Number(amount || 0))} × {selectedOrder?.plot_count || 0} plots)</p>}</div>
               <div className="space-y-1.5"><Label>Due date</Label><Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)}/></div>
               <div className="space-y-1.5 md:col-span-2"><Label>Internal / customer note</Label><Textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Optional clarification for this fee assignment"/></div>
             </div>
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-muted-foreground">The fee definition provides a suggested amount. Confirm the actual amount before assigning; the system does not assume per-plot pricing.</p><Button onClick={assignFee} disabled={saving || !orderId || !feeId || Number(amount) <= 0}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Plus className="mr-2 h-4 w-4"/>}Assign fee</Button></div>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-muted-foreground">The configured fee amount is the per-plot rate for Development Fee, Registered Survey and Deed of Assignment. The database calculates the total using the order’s verified plot quantity. Other fee types remain order-level amounts.</p><Button onClick={assignFee} disabled={saving || !orderId || !feeId || Number(amount) <= 0 || (selectedFeeIsPerPlot && !(Number(selectedOrder?.plot_count) > 0))}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : <Plus className="mr-2 h-4 w-4"/>}Assign fee</Button></div>
           </section>}
 
           <section className="mt-5">
@@ -266,6 +274,7 @@ export default function AdminEstateFeeLedger() {
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <p className="font-semibold">{obligation.fee_name}</p>
+                          {obligation.is_per_plot && <p className="text-xs text-muted-foreground">{money(Number(obligation.unit_amount || 0))} × {obligation.plot_count} plots</p>}
                           <p className="text-xs text-muted-foreground">
                             {order?.customer_name || 'Customer'} · {order?.estate_name || 'Estate'} · Order #{obligation.order_id.slice(0, 8)}
                           </p>

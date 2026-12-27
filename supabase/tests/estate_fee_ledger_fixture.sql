@@ -78,11 +78,14 @@ create table public.estate_subscriptions (
   created_at timestamptz not null default now()
 );
 create table public.estate_other_payments (
-  id uuid primary key,
+  id uuid primary key default gen_random_uuid(),
   estate_id uuid not null references public.estate(id),
   payment_name text not null,
   amount numeric not null,
-  is_active boolean default true
+  description text,
+  is_active boolean default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 alter table public.estate_other_payments enable row level security;
 
@@ -100,7 +103,7 @@ insert into public.estate(id,name) values
 
 insert into public.orders(id,user_id,customer_email,customer_name,total_amount,payment_reference,payment_status,items,amount_paid)
 values
-  ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','client1@example.test','Client One',1000000,'ORDER-CLIENT-1','paid','[{"property_name":"Test Estate","quantity":1,"plot_id":"A-01"}]'::jsonb,1000000),
+  ('00000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','client1@example.test','Client One',1000000,'ORDER-CLIENT-1','paid','[{"property_name":"Test Estate","quantity":3,"plot_id":"A-01"}]'::jsonb,1000000),
   ('00000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000002','client2@example.test','Client Two',1000000,'ORDER-CLIENT-2','paid','[{"property_name":"Test Estate","quantity":1,"plot_id":"A-02"}]'::jsonb,1000000);
 
 insert into public.estate_subscriptions(id,estate_id,estate_name,user_id,order_id)
@@ -109,4 +112,7 @@ values
   ('00000000-0000-0000-0000-000000000022','00000000-0000-0000-0000-000000000010','Test Estate','00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000012');
 
 insert into public.estate_other_payments(id,estate_id,payment_name,amount,is_active)
-values ('00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000010','Development Levy',1000,true);
+values
+  ('00000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000010','Development Levy',1000,true),
+  ('00000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000010','Registered Survey',125000,true),
+  ('00000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000010','Seal and Registered Deed of Assignment',250000,true);
