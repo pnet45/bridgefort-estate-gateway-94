@@ -159,7 +159,7 @@ async function annualNewYear(c:any,n:any){
       const eventKey="annual_new_year_greeting:"+year+":"+recipient.email;
       const{data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
       if(existingError)throw existingError;
-      if(existing?.status==="sent"||existing?.status==="queued"||existing?.status==="sending"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}
+      if(existing?.status==="sent"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}\n      if(existing?.status==="queued"||existing?.status==="sending"){queued++;continue}
       const vars={name:recipient.name,year:String(year)};
       const personalized=replace(c.body,vars);
       const html=bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${personalized}</div>`,{preheader:"A message of appreciation and new year wishes from Bridgefort Homes",tagline:"BRINGING YOUR DREAMS HOME",footerSlogan:"Bringing your dreams home."});
