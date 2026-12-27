@@ -26,7 +26,8 @@ export function bridgefortEmail(
   const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);
   const tagline = escapeHtml(options.tagline || "BRINGING YOUR DREAMS HOME");
   const footerSlogan = escapeHtml(options.footerSlogan || "Bringing your dreams home.");
-  const hasExistingButton = /display\\s*:\\s*inline-block[\\s\\S]{0,500}background\\s*:/i.test(body);\n  const showCta = options.showCta !== false;
+  const hasExistingButton = /display\s*:\s*inline-block[\s\S]{0,500}background\s*:/i.test(body);
+  const showCta = options.showCta !== false;
 
   return `<!doctype html>
 <html lang="en">
