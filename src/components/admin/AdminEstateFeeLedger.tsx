@@ -242,7 +242,126 @@ export default function AdminEstateFeeLedger() {
       <Card className="overflow-hidden rounded-2xl border border-border/70 bg-card">
         <CardHeader className="border-b border-border/60 bg-muted/30"><CardTitle className="flex items-center gap-2 text-base"><ReceiptText className="h-5 w-5"/> Assigned fees and payment history</CardTitle></CardHeader>
         <CardContent className="p-3 sm:p-5">
-          {loading ? <div className="py-6 text-center text-sm text-muted-foreground">Loading…</div> : obligations.length === 0 ? <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">No development fee or levy obligations have been assigned yet.</div> : <div className="space-y-2">{obligations.map((obligation) => { const approved = obligation.estate_fee_payments.filter((p) => p.status === 'approved').reduce((sum,p) => sum + Number(p.amount || 0),0); const pending = obligation.estate_fee_payments.filter((p) => p.status === 'pending').reduce((sum,p) => sum + Number(p.amount || 0),0); const outstanding = Math.max(0,Number(obligation.amount_due)-approved); const order = orders.find((o) => o.order_id === obligation.order_id); return <details key={obligation.id} className="rounded-xl border border-border/70 bg-muted/20 p-3"><summary className="cursor-pointer list-none"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="font-semibold">{obligation.fee_name}</p><p className="text-xs text-muted-foreground">{order?.customer_name || 'Customer'} · {order?.estate_name || 'Estate'} · Order #{obligation.order_id.slice(0,8)}</p></div><div className="grid grid-cols-3 gap-2 text-right text-xs sm:min-w-[340px]"><div><p className="text-muted-foreground">Due</p><p className="font-semibold">{money(obligation.amount_due)}</p></div><div><p className="text-muted-foreground">Paid</p><p className="font-semibold text-emerald-700 dark:text-emerald-300">{money(approved)}</p></div><div><p className="text-muted-foreground">Balance</p><p className="font-semibold">{money(outstanding)}</p></div></div></div></summary><div className="mt-3 border-t border-border/60 pt-3"><div className="mb-2 flex flex-wrap gap-2 text-xs"><Badge variant={obligation.status === 'active' ? 'secondary' : 'outline'}>{obligation.status}</Badge>{pending > 0 && <Badge variant="outline">Pending evidence: {money(pending)}</Badge>}{obligation.due_date && <span className="text-muted-foreground">Due {new Date(obligation.due_date).toLocaleDateString('en-NG')}</span>}</div>{obligation.estate_fee_payments.length === 0 ? <p className="text-xs text-muted-foreground">No payment submissions yet.</p> : <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead>Reference</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead>Evidence</TableHead><TableHead>Admin note</TableHead></TableRow></TableHeader><TableBody>{obligation.estate_fee_payments.map((payment) => <TableRow key={payment.id}><TableCell className="whitespace-nowrap text-xs">{new Date(payment.submitted_at).toLocaleDateString('en-NG')}</TableCell><TableCell className="text-xs">{payment.payment_method.replace('_',' ')}</TableCell><TableCell className="text-xs">{payment.transfer_reference}</TableCell><TableCell className="whitespace-nowrap text-xs">{money(payment.amount)}</TableCell><TableCell><Badge variant={payment.status === 'approved' ? 'default' : payment.status === 'rejected' ? 'destructive' : 'secondary'}>{payment.status}</Badge></TableCell><TableCell>{payment.receipt_path ? <Button size="sm" variant="ghost" onClick={() => openReceipt(payment)} disabled={!mayManage || receiptId === payment.id}>{receiptId === payment.id ? <Loader2 className="h-4 w-4 animate-spin"/> : <FileCheck2 className="h-4 w-4"/>}</Button> : <span className="text-xs text-muted-foreground">No file</span>}</TableCell><TableCell className="max-w-[180px] text-xs text-muted-foreground">{payment.admin_note || '—'}</TableCell></TableRow>)}</TableBody></Table></div>}</div>{mayManage && <div className="mt-3 border-t border-border/60 pt-3"><Button size="sm" variant="outline" onClick={() => { setRecordingObligationId(recordingObligationId === obligation.id ? null : obligation.id); setRecordAmount(''); setRecordReference(''); setRecordNote(''); }}><Plus className="mr-1 h-4 w-4"/>Record verified payment</Button>{recordingObligationId === obligation.id && <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-2"><div className="space-y-1"><Label>Amount (₦)</Label><Input type="number" min="1" step="0.01" value={recordAmount} onChange={(event) => setRecordAmount(event.target.value)} placeholder="Amount received"/></div><div className="space-y-1"><Label>Payment method</Label><Select value={recordMethod} onValueChange={setRecordMethod}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="bank_transfer">Bank transfer</SelectItem><SelectItem value="pos">POS</SelectItem><SelectItem value="cash">Cash</SelectItem><SelectItem value="cheque">Cheque</SelectItem><SelectItem value="online">Online</SelectItem></SelectContent></Select></div><div className="space-y-1"><Label>Payment reference</Label><Input value={recordReference} onChange={(event) => setRecordReference(event.target.value)} placeholder="Bank / receipt reference"/></div><div className="space-y-1"><Label>Payment date</Label><Input type="date" value={recordDate} onChange={(event) => setRecordDate(event.target.value)}/></div><div className="space-y-1 sm:col-span-2"><Label>Verification note</Label><Input value={recordNote} onChange={(event) => setRecordNote(event.target.value)} placeholder="Optional: receipt number, teller or verification detail"/></div><div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2"><p className="text-[11px] text-muted-foreground">Use only after confirming funds were received. This records the payment as approved immediately.</p><Button size="sm" onClick={() => recordPayment(obligation)} disabled={decisionId === obligation.id || !recordAmount || !recordReference.trim()}>{decisionId === obligation.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin"/> : <CheckCircle2 className="mr-1 h-4 w-4"/>}Save verified payment</Button></div></div>}</div>}</div></details>; })}</div>}
+          {loading ? (
+            <div className="py-6 text-center text-sm text-muted-foreground">Loading…</div>
+          ) : obligations.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              No development fee or levy obligations have been assigned yet.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {obligations.map((obligation) => {
+                const approved = obligation.estate_fee_payments
+                  .filter((payment) => payment.status === 'approved')
+                  .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+                const pending = obligation.estate_fee_payments
+                  .filter((payment) => payment.status === 'pending')
+                  .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+                const outstanding = Math.max(0, Number(obligation.amount_due) - approved);
+                const order = orders.find((item) => item.order_id === obligation.order_id);
+
+                return (
+                  <details key={obligation.id} className="rounded-xl border border-border/70 bg-muted/20 p-3">
+                    <summary className="cursor-pointer list-none">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="font-semibold">{obligation.fee_name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {order?.customer_name || 'Customer'} · {order?.estate_name || 'Estate'} · Order #{obligation.order_id.slice(0, 8)}
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-right text-xs sm:min-w-[340px]">
+                          <div><p className="text-muted-foreground">Due</p><p className="font-semibold">{money(obligation.amount_due)}</p></div>
+                          <div><p className="text-muted-foreground">Paid</p><p className="font-semibold text-emerald-700 dark:text-emerald-300">{money(approved)}</p></div>
+                          <div><p className="text-muted-foreground">Balance</p><p className="font-semibold">{money(outstanding)}</p></div>
+                        </div>
+                      </div>
+                    </summary>
+
+                    <div className="mt-3 border-t border-border/60 pt-3">
+                      <div className="mb-2 flex flex-wrap gap-2 text-xs">
+                        <Badge variant={obligation.status === 'active' ? 'secondary' : 'outline'}>{obligation.status}</Badge>
+                        {pending > 0 && <Badge variant="outline">Pending evidence: {money(pending)}</Badge>}
+                        {obligation.due_date && <span className="text-muted-foreground">Due {new Date(obligation.due_date).toLocaleDateString('en-NG')}</span>}
+                      </div>
+
+                      {obligation.estate_fee_payments.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No payment submissions yet.</p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead>Reference</TableHead>
+                                <TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead>Evidence</TableHead><TableHead>Admin note</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {obligation.estate_fee_payments.map((payment) => (
+                                <TableRow key={payment.id}>
+                                  <TableCell className="whitespace-nowrap text-xs">{new Date(payment.submitted_at).toLocaleDateString('en-NG')}</TableCell>
+                                  <TableCell className="text-xs">{payment.payment_method.replace('_', ' ')}</TableCell>
+                                  <TableCell className="text-xs">{payment.transfer_reference}</TableCell>
+                                  <TableCell className="whitespace-nowrap text-xs">{money(payment.amount)}</TableCell>
+                                  <TableCell><Badge variant={payment.status === 'approved' ? 'default' : payment.status === 'rejected' ? 'destructive' : 'secondary'}>{payment.status}</Badge></TableCell>
+                                  <TableCell>
+                                    {payment.receipt_path ? (
+                                      <Button size="sm" variant="ghost" onClick={() => openReceipt(payment)} disabled={!mayManage || receiptId === payment.id}>
+                                        {receiptId === payment.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
+                                      </Button>
+                                    ) : <span className="text-xs text-muted-foreground">No file</span>}
+                                  </TableCell>
+                                  <TableCell className="max-w-[180px] text-xs text-muted-foreground">{payment.admin_note || '—'}</TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+
+                      {mayManage && (
+                        <div className="mt-3 border-t border-border/60 pt-3">
+                          <Button size="sm" variant="outline" onClick={() => {
+                            setRecordingObligationId(recordingObligationId === obligation.id ? null : obligation.id);
+                            setRecordAmount('');
+                            setRecordReference('');
+                            setRecordNote('');
+                          }}>
+                            <Plus className="mr-1 h-4 w-4" />Record verified payment
+                          </Button>
+                          {recordingObligationId === obligation.id && (
+                            <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 sm:grid-cols-2">
+                              <div className="space-y-1"><Label>Amount (₦)</Label><Input type="number" min="1" step="0.01" value={recordAmount} onChange={(event) => setRecordAmount(event.target.value)} placeholder="Amount received" /></div>
+                              <div className="space-y-1">
+                                <Label>Payment method</Label>
+                                <Select value={recordMethod} onValueChange={setRecordMethod}>
+                                  <SelectTrigger><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="bank_transfer">Bank transfer</SelectItem><SelectItem value="pos">POS</SelectItem>
+                                    <SelectItem value="cash">Cash</SelectItem><SelectItem value="cheque">Cheque</SelectItem><SelectItem value="online">Online</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-1"><Label>Payment reference</Label><Input value={recordReference} onChange={(event) => setRecordReference(event.target.value)} placeholder="Bank / receipt reference" /></div>
+                              <div className="space-y-1"><Label>Payment date</Label><Input type="date" value={recordDate} onChange={(event) => setRecordDate(event.target.value)} /></div>
+                              <div className="space-y-1 sm:col-span-2"><Label>Verification note</Label><Input value={recordNote} onChange={(event) => setRecordNote(event.target.value)} placeholder="Optional: receipt number, teller or verification detail" /></div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2">
+                                <p className="text-[11px] text-muted-foreground">Use only after confirming funds were received. This records the payment as approved immediately.</p>
+                                <Button size="sm" onClick={() => recordPayment(obligation)} disabled={decisionId === obligation.id || !recordAmount || !recordReference.trim()}>
+                                  {decisionId === obligation.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />}
+                                  Save verified payment
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
       <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-900/50 dark:bg-sky-950/20 dark:text-sky-200"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0"/>Only approved payments reduce the outstanding fee. Pending transfer evidence is reserved against overpayment but is not shown as paid until finance verifies receipt in Bridgefort’s company account.</div>
