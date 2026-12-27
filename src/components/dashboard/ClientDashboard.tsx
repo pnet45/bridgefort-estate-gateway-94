@@ -93,31 +93,31 @@ const ClientDashboard = () => {
   };
 
   return (
-    <div className="container-custom py-8">
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="flex flex-wrap h-auto gap-1 p-1 bg-muted/50 rounded-lg mb-4">
-          <TabsTrigger value="overview" className="text-xs md:text-sm">Overview</TabsTrigger>
-          <TabsTrigger value="properties" className="text-xs md:text-sm">Properties</TabsTrigger>
-          <TabsTrigger value="documentation" className="text-xs md:text-sm">Documentation</TabsTrigger>
-          <TabsTrigger value="agrovest" className="text-xs md:text-sm">Agrovest</TabsTrigger>
-          <TabsTrigger value="orders" className="text-xs md:text-sm">Orders</TabsTrigger>
-          <TabsTrigger value="inspections" className="text-xs md:text-sm">Inspections</TabsTrigger>
-          <TabsTrigger value="payments" className="text-xs md:text-sm">Payments</TabsTrigger>
-          <TabsTrigger value="email-preferences" className="text-xs md:text-sm">Email Preferences</TabsTrigger>
-          {canCreatePosts && <TabsTrigger value="blog" className="text-xs md:text-sm">Blog Posts</TabsTrigger>}
+    <div className="container-custom w-full min-w-0 max-w-screen-2xl px-3 py-5 sm:px-5 md:py-8">
+      <Tabs defaultValue="overview" className="w-full min-w-0">
+        <TabsList className="flex h-auto w-full max-w-full gap-1.5 overflow-x-auto overscroll-x-contain rounded-2xl border border-border/70 bg-muted/70 p-1.5 mb-4 shadow-inner [scrollbar-width:thin]">
+          <TabsTrigger value="overview" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Overview</TabsTrigger>
+          <TabsTrigger value="properties" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Properties</TabsTrigger>
+          <TabsTrigger value="documentation" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Documentation</TabsTrigger>
+          <TabsTrigger value="agrovest" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Agrovest</TabsTrigger>
+          <TabsTrigger value="orders" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Orders</TabsTrigger>
+          <TabsTrigger value="inspections" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Inspections</TabsTrigger>
+          <TabsTrigger value="payments" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Payments</TabsTrigger>
+          <TabsTrigger value="email-preferences" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Email Preferences</TabsTrigger>
+          {canCreatePosts && <TabsTrigger value="blog" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Blog Posts</TabsTrigger>}
           {isAdmin && (
             <>
-              <TabsTrigger value="training" className="text-xs md:text-sm">Training</TabsTrigger>
-              <TabsTrigger value="attendance" className="text-xs md:text-sm">Attendance</TabsTrigger>
-              <TabsTrigger value="analytics" className="text-xs md:text-sm">Analytics</TabsTrigger>
-              <TabsTrigger value="profiles" className="text-xs md:text-sm">Profiles</TabsTrigger>
-              <TabsTrigger value="leaderboard" className="text-xs md:text-sm">Leaderboard</TabsTrigger>
-              <TabsTrigger value="users" className="text-xs md:text-sm">Users</TabsTrigger>
+              <TabsTrigger value="training" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Training</TabsTrigger>
+              <TabsTrigger value="attendance" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Attendance</TabsTrigger>
+              <TabsTrigger value="analytics" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Analytics</TabsTrigger>
+              <TabsTrigger value="profiles" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Profiles</TabsTrigger>
+              <TabsTrigger value="leaderboard" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Leaderboard</TabsTrigger>
+              <TabsTrigger value="users" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Users</TabsTrigger>
             </>
           )}
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
           <OverviewTab inspections={inspections} fetchUserData={fetchUserData} />
         </TabsContent>
 
