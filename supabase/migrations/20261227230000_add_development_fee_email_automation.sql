@@ -16,7 +16,7 @@ values (
   'Africa/Lagos',
   30,
   0,
-  'URGENT NOTICE: Development Levy, Documentation Fees & Estate Development Activities',
+  'URGENT NOTICE: Development Fee (Development Levy), Documentation Fees & Estate Development Activities',
   '<div style="margin:0 0 22px;padding:20px 22px;border-radius:14px;background:#f5effa;border:1px solid #e8dcf1;border-top:4px solid #d5a52a;box-shadow:0 4px 12px rgba(59,32,87,.08)">
   <p style="margin:0;color:#8a6415;font-size:11px;font-weight:800;letter-spacing:1.4px">FROM: THE OFFICE OF THE MANAGING DIRECTOR / CHIEF EXECUTIVE OFFICER</p>
   <p style="margin:10px 0 0;color:#4a3a55;font-size:13px"><strong>DATE:</strong> {{date}}<br><strong>TO:</strong> ALL CLIENTS AND SUBSCRIBERS<br><strong>SUBJECT:</strong> URGENT NOTICE ON PAYMENT OF DEVELOPMENT LEVY, DOCUMENTATION FEES AND COMMENCEMENT OF DEVELOPMENT ACTIVITIES</p>
