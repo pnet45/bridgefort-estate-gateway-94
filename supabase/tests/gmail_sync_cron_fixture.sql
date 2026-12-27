@@ -14,6 +14,15 @@ values
   ('gmail_sync_service_role_key', 'test-cron-token'),
   ('gmail_sync_gateway_api_key', 'test-publishable-key');
 
+create schema if not exists bridgefort_private;
+create table if not exists bridgefort_private.gmail_sync_throttle (
+  owner_user_id uuid not null,
+  google_account_email text not null,
+  cooldown_until timestamptz,
+  lock_until timestamptz,
+  primary key (owner_user_id, google_account_email)
+);
+
 create schema if not exists net;
 create table net.test_http_requests (
   id bigint generated always as identity primary key,
