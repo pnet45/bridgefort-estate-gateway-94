@@ -8,7 +8,7 @@ on:
       - 'supabase/migrations/20261227205157_harden_estate_fee_admin_rpc_boundary.sql'
       - 'supabase/migrations/20261227215100_estate_fee_per_plot_and_default_development_fee.sql'
       - 'supabase/tests/estate_fee_per_plot_behavior.sql'
-      - 'supabase/migrations/20261227230000_add_development_fee_email_automation.sql'
+      - 'supabase/migrations/20261227221921_add_development_fee_email_automation.sql'
       - 'supabase/tests/development_fee_email_automation.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
@@ -19,7 +19,7 @@ on:
       - 'supabase/migrations/20261227215100_estate_fee_per_plot_and_default_development_fee.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - 'supabase/tests/estate_fee_per_plot_behavior.sql'
-      - 'supabase/migrations/20261227230000_add_development_fee_email_automation.sql'
+      - 'supabase/migrations/20261227221921_add_development_fee_email_automation.sql'
       - 'supabase/tests/development_fee_email_automation.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   workflow_dispatch:
@@ -80,7 +80,7 @@ jobs:
       - name: Seed Development Fee email automation in disposable PostgreSQL
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227230000_add_development_fee_email_automation.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227221921_add_development_fee_email_automation.sql
       - name: Verify Development Fee notice content and recipient safeguards
         env:
           PGPASSWORD: postgres
