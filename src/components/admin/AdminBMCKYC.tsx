@@ -109,7 +109,7 @@ export default function AdminBMCKYC() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                  {Object.entries(row.identity_data || {}).map(([key,value]) => <div key={key} className="rounded-lg bg-muted/40 p-3"><p className="text-xs capitalize text-muted-foreground">{key.replaceAll('_',' ')}</p><p className="mt-1 break-words font-medium">{String(value ?? '—')}</p></div>)}
+                  {Object.entries(row.identity_data || {}).map(([key,value]) => <div key={key} className="rounded-lg bg-muted/40 p-3"><p className="text-xs capitalize text-muted-foreground">{key.replace(/_/g,' ')}</p><p className="mt-1 break-words font-medium">{String(value ?? '—')}</p></div>)}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(signedDocuments[row.kyc_id] || []).map(doc => <a key={doc.key} href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted"><FileText className="h-4 w-4" /> {doc.name}</a>)}

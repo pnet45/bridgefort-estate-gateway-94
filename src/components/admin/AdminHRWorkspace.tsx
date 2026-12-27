@@ -16,6 +16,7 @@ type Task = { id: string; title: string; department: string; priority: string; s
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900';
 const labelClass = 'mb-1 block text-xs font-semibold text-slate-700';
 const emptyStaff = { user_id: '', first_name: '', last_name: '', email: '', department: 'Administration', job_title: '', role_name: '', reports_to: '', employment_status: 'active' };
+type StaffForm = typeof emptyStaff & { id?: string };
 const emptyTask = { title: '', description: '', department: 'Administration', priority: 'normal', due_date: '', assigned_to: '' };
 
 const AdminHRWorkspace: React.FC = () => {
@@ -24,7 +25,7 @@ const AdminHRWorkspace: React.FC = () => {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [staffForm, setStaffForm] = useState({ ...emptyStaff });
+  const [staffForm, setStaffForm] = useState<StaffForm>({ ...emptyStaff });
   const [taskForm, setTaskForm] = useState({ ...emptyTask });
   const [savingStaff, setSavingStaff] = useState(false);
   const [savingTask, setSavingTask] = useState(false);
@@ -67,16 +68,17 @@ const AdminHRWorkspace: React.FC = () => {
     }
     setSavingStaff(true);
     const account = accounts.find(a => a.id === staffForm.user_id);
-    const payload = { ...staffForm, user_id: staffForm.user_id || null, email: staffForm.email.trim() || account?.email || null, reports_to: staffForm.reports_to || null, created_by: user?.id || null };
-    const result = staffForm.id
-      ? await db.from('hr_staff_directory').update(payload).eq('id', staffForm.id)
+    const { id: staffRecordId, ...staffFields } = staffForm;
+    const payload = { ...staffFields, user_id: staffForm.user_id || null, email: staffForm.email.trim() || account?.email || null, reports_to: staffForm.reports_to || null, created_by: user?.id || null };
+    const result = staffRecordId
+      ? await db.from('hr_staff_directory').update(payload).eq('id', staffRecordId)
       : await db.from('hr_staff_directory').insert(payload);
     setSavingStaff(false);
     if (result.error) { toast({ title: 'Staff record not saved', description: result.error.message, variant: 'destructive' }); return; }
     toast({ title: 'Staff directory updated' }); setStaffForm({ ...emptyStaff }); await load();
   };
 
-  const editStaff = (person: Staff) => setStaffForm({ user_id: person.user_id || '', first_name: person.first_name, last_name: person.last_name, email: person.email || '', department: person.department || 'Administration', job_title: person.job_title || '', role_name: person.role_name || '', reports_to: person.reports_to || '', employment_status: person.employment_status || 'active', id: person.id } as any);
+  const editStaff = (person: Staff) => setStaffForm({ user_id: person.user_id || '', first_name: person.first_name, last_name: person.last_name, email: person.email || '', department: person.department || 'Administration', job_title: person.job_title || '', role_name: person.role_name || '', reports_to: person.reports_to || '', employment_status: person.employment_status || 'active', id: person.id });
 
   const saveTask = async (event: React.FormEvent) => {
     event.preventDefault();

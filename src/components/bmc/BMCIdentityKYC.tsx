@@ -86,8 +86,9 @@ export default function BMCIdentityKYC() {
       setForm(current => ({ ...current, ...(existing.identity_data || {}) }));
       const saved = existing.documents || {};
       setDocuments(Object.fromEntries(Object.entries(saved).map(([key, value]) => {
-        const item = value as Record<string, string>;
-        return [key, { path: item.path || item.url || item, name: item.name || key, type: item.type || '' }];
+        const item = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+        const path = typeof item.path === 'string' ? item.path : typeof item.url === 'string' ? item.url : typeof value === 'string' ? value : '';
+        return [key, { path, name: typeof item.name === 'string' ? item.name : key, type: typeof item.type === 'string' ? item.type : '' }];
       })));
     } else {
       setForm(current => ({

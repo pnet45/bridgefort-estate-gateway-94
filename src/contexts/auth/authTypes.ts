@@ -25,6 +25,14 @@ export interface UserProfile {
   team_size?: number;
   is_active?: boolean;
   date_of_birth?: string;
+  nationality?: string | null;
+  current_residence?: string | null;
+  id_type?: string | null;
+  id_number?: string | null;
+  id_country_of_issue?: string | null;
+  id_date_of_issue?: string | null;
+  id_expiry?: string | null;
+  id_issuing_authority?: string | null;
   gender?: string;
   marital_status?: string;
   occupation?: string;

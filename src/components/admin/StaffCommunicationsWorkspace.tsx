@@ -1258,7 +1258,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                 <label key={person.user_id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-800">
                   <input type="checkbox" checked={selectedPeople.includes(person.user_id)} onChange={e => setSelectedPeople(current => e.target.checked ? [...current, person.user_id] : current.filter(id => id !== person.user_id))} />
                   <Avatar className="h-8 w-8"><AvatarImage src={person.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[10px]">{initials(person)}</AvatarFallback></Avatar>
-                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replaceAll('_', ' ')}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replace(/_/g, ' ')}</span></span>
                   {presence[person.user_id] && <Badge className="bg-emerald-500/15 text-emerald-300">Online</Badge>}
                 </label>
               ))}
@@ -1362,7 +1362,7 @@ const StaffCommunicationsWorkspace: React.FC = () => {
                 <label key={person.user_id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-slate-800">
                   <input type="checkbox" checked={selectedPeople.includes(person.user_id)} onChange={e => setSelectedPeople(current => e.target.checked ? [...current, person.user_id] : current.filter(id => id !== person.user_id))} />
                   <Avatar className="h-8 w-8"><AvatarImage src={person.profile_picture_url || ''} /><AvatarFallback className="bg-slate-700 text-[10px]">{initials(person)}</AvatarFallback></Avatar>
-                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replaceAll('_', ' ')}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm">{displayName(person)}</span><span className="block text-[10px] text-slate-500">{person.role_name.replace(/_/g, ' ')}</span></span>
                   {presence[person.user_id] && <Badge className="bg-emerald-500/15 text-emerald-300">Online</Badge>}
                 </label>
               ))}

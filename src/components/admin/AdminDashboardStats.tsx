@@ -15,6 +15,7 @@ interface Stats {
 }
 
 type StatKey = keyof Stats;
+type MetricStatKey = Exclude<StatKey, 'totalRevenue' | 'totalOrders'>;
 
 const INITIAL_STATS: Stats = {
   totalUsers: 0,
@@ -73,7 +74,7 @@ const AdminDashboardStats = () => {
     }
   }, []);
 
-  const fetchMetric = useCallback(async (key: Exclude<StatKey, 'totalRevenue' | 'totalOrders'>) => {
+  const fetchMetric = useCallback(async (key: MetricStatKey) => {
     const requestVersion = ++requestVersions.current[key];
 
     try {
@@ -142,7 +143,7 @@ const AdminDashboardStats = () => {
   }, []);
   useEffect(() => {
     let active = true;
-    const metricKeys: StatKey[] = [
+    const metricKeys: MetricStatKey[] = [
       'totalUsers',
       'totalProperties',
       'totalBlogs',
