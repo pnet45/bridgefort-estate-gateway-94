@@ -211,6 +211,39 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_email_shares: {
+        Row: {
+          created_at: string
+          email_id: string
+          id: string
+          owner_user_id: string
+          shared_with_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_id: string
+          id?: string
+          owner_user_id: string
+          shared_with_user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_id?: string
+          id?: string
+          owner_user_id?: string
+          shared_with_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_email_shares_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "admin_emails"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_emails: {
         Row: {
           account_email: string | null
@@ -218,13 +251,13 @@ export type Database = {
           body: string
           created_at: string
           external_ref: string | null
-          gmail_owner_user_id: string | null
-          gmail_mailbox_id: string | null
-          gmail_google_account_email: string | null
-          gmail_scope: string
           folder: string
           from_email: string
           from_name: string | null
+          gmail_google_account_email: string | null
+          gmail_mailbox_id: string | null
+          gmail_owner_user_id: string | null
+          gmail_scope: string | null
           html: string | null
           id: string
           is_read: boolean
@@ -245,12 +278,13 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
-          gmail_owner_user_id?: string | null
-          gmail_mailbox_id?: string | null
-          gmail_google_account_email?: string | null
           folder?: string
           from_email: string
           from_name?: string | null
+          gmail_google_account_email?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_scope?: never
           html?: string | null
           id?: string
           is_read?: boolean
@@ -270,12 +304,13 @@ export type Database = {
           body?: string
           created_at?: string
           external_ref?: string | null
-          gmail_owner_user_id?: string | null
-          gmail_mailbox_id?: string | null
-          gmail_google_account_email?: string | null
           folder?: string
           from_email?: string
           from_name?: string | null
+          gmail_google_account_email?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_owner_user_id?: string | null
+          gmail_scope?: never
           html?: string | null
           id?: string
           is_read?: boolean
@@ -290,6 +325,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "admin_emails_gmail_mailbox_id_fkey"
+            columns: ["gmail_mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailboxes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "admin_emails_parent_id_fkey"
             columns: ["parent_id"]
@@ -1745,6 +1787,7 @@ export type Database = {
           created_by: string | null
           estate_id: string | null
           estate_name_snapshot: string
+          estate_plot_id: string | null
           id: string
           last_notified_at: string | null
           last_notified_status: string | null
@@ -1769,6 +1812,7 @@ export type Database = {
           created_by?: string | null
           estate_id?: string | null
           estate_name_snapshot: string
+          estate_plot_id?: string | null
           id?: string
           last_notified_at?: string | null
           last_notified_status?: string | null
@@ -1792,6 +1836,7 @@ export type Database = {
           created_by?: string | null
           estate_id?: string | null
           estate_name_snapshot?: string
+          estate_plot_id?: string | null
           id?: string
           last_notified_at?: string | null
           last_notified_status?: string | null
@@ -1813,6 +1858,13 @@ export type Database = {
             columns: ["estate_id"]
             isOneToOne: false
             referencedRelation: "estate"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_allocations_estate_plot_id_fkey"
+            columns: ["estate_plot_id"]
+            isOneToOne: false
+            referencedRelation: "estate_plots"
             referencedColumns: ["id"]
           },
           {
@@ -2494,9 +2546,9 @@ export type Database = {
           delivered_at: string | null
           error_message: string | null
           event_key: string
-          gmail_owner_user_id: string | null
-          gmail_mailbox_id: string | null
           gmail_google_account_email: string | null
+          gmail_mailbox_id: string | null
+          gmail_owner_user_id: string | null
           id: string
           last_provider_event_type: string | null
           metadata: NonNullable<Json>
@@ -2530,9 +2582,9 @@ export type Database = {
           delivered_at?: string | null
           error_message?: string | null
           event_key: string
-          gmail_owner_user_id?: string | null
-          gmail_mailbox_id?: string | null
           gmail_google_account_email?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_owner_user_id?: string | null
           id?: string
           last_provider_event_type?: string | null
           metadata?: NonNullable<Json>
@@ -2565,9 +2617,9 @@ export type Database = {
           delivered_at?: string | null
           error_message?: string | null
           event_key?: string
-          gmail_owner_user_id?: string | null
-          gmail_mailbox_id?: string | null
           gmail_google_account_email?: string | null
+          gmail_mailbox_id?: string | null
+          gmail_owner_user_id?: string | null
           id?: string
           last_provider_event_type?: string | null
           metadata?: NonNullable<Json>
@@ -2590,7 +2642,15 @@ export type Database = {
           template_key?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_delivery_events_gmail_mailbox_id_fkey"
+            columns: ["gmail_mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailboxes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       email_delivery_webhook_events: {
         Row: {
@@ -3012,6 +3072,63 @@ export type Database = {
         }
         Relationships: []
       }
+      estate_blocks: {
+        Row: {
+          block_code: string
+          block_name: string | null
+          created_at: string
+          created_by: string | null
+          estate_id: string
+          id: string
+          notes: string | null
+          survey_reference: string | null
+          updated_at: string
+          updated_by: string | null
+          verification_status: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          block_code: string
+          block_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          estate_id: string
+          id?: string
+          notes?: string | null
+          survey_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          block_code?: string
+          block_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          estate_id?: string
+          id?: string
+          notes?: string | null
+          survey_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estate_blocks_estate_id_fkey"
+            columns: ["estate_id"]
+            isOneToOne: false
+            referencedRelation: "estate"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estate_doc_pricing: {
         Row: {
           created_at: string
@@ -3153,6 +3270,124 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "estate_other_payments_estate_id_fkey"
+            columns: ["estate_id"]
+            isOneToOne: false
+            referencedRelation: "estate"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estate_plot_status_history: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          new_status: string
+          plot_id: string
+          previous_status: string | null
+          reason: string | null
+          source_reference: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_status: string
+          plot_id: string
+          previous_status?: string | null
+          reason?: string | null
+          source_reference?: string | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          new_status?: string
+          plot_id?: string
+          previous_status?: string | null
+          reason?: string | null
+          source_reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estate_plot_status_history_plot_id_fkey"
+            columns: ["plot_id"]
+            isOneToOne: false
+            referencedRelation: "estate_plots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      estate_plots: {
+        Row: {
+          area: number | null
+          area_unit: string | null
+          block_id: string
+          created_at: string
+          created_by: string | null
+          estate_id: string
+          id: string
+          notes: string | null
+          plot_number: string
+          plot_status: string
+          source_reference: string | null
+          survey_reference: string | null
+          updated_at: string
+          updated_by: string | null
+          verification_status: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area?: number | null
+          area_unit?: string | null
+          block_id: string
+          created_at?: string
+          created_by?: string | null
+          estate_id: string
+          id?: string
+          notes?: string | null
+          plot_number: string
+          plot_status?: string
+          source_reference?: string | null
+          survey_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          area?: number | null
+          area_unit?: string | null
+          block_id?: string
+          created_at?: string
+          created_by?: string | null
+          estate_id?: string
+          id?: string
+          notes?: string | null
+          plot_number?: string
+          plot_status?: string
+          source_reference?: string | null
+          survey_reference?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          verification_status?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "estate_plots_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "estate_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "estate_plots_estate_id_fkey"
             columns: ["estate_id"]
             isOneToOne: false
             referencedRelation: "estate"
@@ -3305,6 +3540,57 @@ export type Database = {
         }
         Relationships: []
       }
+      gmail_auto_ack_events: {
+        Row: {
+          attempts: number
+          gmail_message_id: string
+          id: string
+          last_error: string | null
+          lease_expires_at: string | null
+          mailbox_id: string
+          provider_message_id: string | null
+          received_at: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          gmail_message_id: string
+          id?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          mailbox_id: string
+          provider_message_id?: string | null
+          received_at?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          gmail_message_id?: string
+          id?: string
+          last_error?: string | null
+          lease_expires_at?: string | null
+          mailbox_id?: string
+          provider_message_id?: string | null
+          received_at?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_auto_ack_events_mailbox_id_fkey"
+            columns: ["mailbox_id"]
+            isOneToOne: false
+            referencedRelation: "admin_mailboxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gmail_oauth_state: {
         Row: {
           created_at: string
@@ -3333,17 +3619,17 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "gmail_oauth_state_requested_by_fkey"
-            columns: ["requested_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "gmail_oauth_state_mailbox_id_fkey"
             columns: ["mailbox_id"]
             isOneToOne: false
             referencedRelation: "admin_mailboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gmail_oauth_state_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3357,6 +3643,10 @@ export type Database = {
           encrypted_access_token: string | null
           encrypted_refresh_token: string | null
           expires_at: string
+          gmail_auto_ack_enabled: boolean
+          gmail_auto_ack_last_error: string | null
+          gmail_granted_scopes: string[]
+          gmail_history_cursor: string | null
           google_account_email: string | null
           id: string
           is_active: boolean
@@ -3373,6 +3663,10 @@ export type Database = {
           encrypted_access_token?: string | null
           encrypted_refresh_token?: string | null
           expires_at: string
+          gmail_auto_ack_enabled?: boolean
+          gmail_auto_ack_last_error?: string | null
+          gmail_granted_scopes?: string[]
+          gmail_history_cursor?: string | null
           google_account_email?: string | null
           id?: string
           is_active?: boolean
@@ -3388,6 +3682,10 @@ export type Database = {
           encrypted_access_token?: string | null
           encrypted_refresh_token?: string | null
           expires_at?: string
+          gmail_auto_ack_enabled?: boolean
+          gmail_auto_ack_last_error?: string | null
+          gmail_granted_scopes?: string[]
+          gmail_history_cursor?: string | null
           google_account_email?: string | null
           id?: string
           is_active?: boolean
@@ -7568,6 +7866,10 @@ export type Database = {
         }
         Returns: string
       }
+      admin_release_estate_plot: {
+        Args: { _estate_plot_id: string; _reason: string }
+        Returns: undefined
+      }
       admin_reverse_bmc_division_commission: {
         Args: { _commission_id: string; _reason: string }
         Returns: boolean
@@ -7658,6 +7960,10 @@ export type Database = {
           wallet_variance: number
         }[]
       }
+      auto_assign_unassigned_crm_leads: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       bhrealtor_has_completed_membership: {
         Args: { _user_id: string }
         Returns: boolean
@@ -7703,6 +8009,10 @@ export type Database = {
       }
       can_manage_departments: { Args: { _user_id?: string }; Returns: boolean }
       can_manage_mailboxes: { Args: { _user_id?: string }; Returns: boolean }
+      can_manage_user_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       capture_property_inquiry: {
         Args: {
           _action_type: string
@@ -7712,6 +8022,10 @@ export type Database = {
           _name?: string
           _phone?: string
         }
+        Returns: string
+      }
+      claim_gmail_auto_ack_event: {
+        Args: { _gmail_message_id: string; _mailbox_id: string }
         Returns: string
       }
       cleanup_old_login_attempts: {
@@ -7818,6 +8132,14 @@ export type Database = {
       generate_order_installments: {
         Args: { _months: number; _order_id: string; _start_date?: string }
         Returns: undefined
+      }
+      get_admin_email_share_targets: {
+        Args: { _email_id: string }
+        Returns: {
+          display_name: string
+          email: string
+          user_id: string
+        }[]
       }
       get_admin_payment_request_details: {
         Args: { _request_id: string }
@@ -8126,6 +8448,10 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_valid_gmail_sync_cron_token: {
+        Args: { p_token: string }
+        Returns: boolean
+      }
       list_all_users: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8160,6 +8486,10 @@ export type Database = {
           _estate_name: string
         }
         Returns: string
+      }
+      queue_crm_lead_assignment_digests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       rebuild_order_installments: {
         Args: { _order_id: string }
@@ -8297,6 +8627,10 @@ export type Database = {
           title: string
           topics: string[]
         }[]
+      }
+      set_admin_email_shares: {
+        Args: { _email_id: string; _shared_user_ids: string[] }
+        Returns: number
       }
       set_email_message_assignment: {
         Args: {
