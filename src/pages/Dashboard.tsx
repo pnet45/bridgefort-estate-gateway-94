@@ -81,7 +81,7 @@ const Dashboard = () => {
       : 'Client';
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-white to-violet-50/70 dark:from-slate-950 dark:via-slate-900 dark:to-violet-950/30">
       <Navbar />
       <div className="min-w-0 pt-[88px] lg:pt-[104px]">
         {/* User Info Header */}
@@ -135,13 +135,9 @@ const Dashboard = () => {
                       <h1 className="break-words text-xl font-extrabold tracking-tight text-estate-blue sm:text-2xl">
                         Welcome, {profile?.first_name || user?.email?.split('@')[0] || 'User'}!
                       </h1>
-                      <p className="text-gray-600">
-                        Email: {user?.email}
-                      </p>
+                      <p className="mt-1 break-all text-xs text-muted-foreground sm:text-sm">{user?.email}</p>
                       {profile?.first_name && profile?.last_name && (
-                        <p className="text-gray-600">
-                          Name: {profile.first_name} {profile.last_name}
-                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{profile.first_name} {profile.last_name}</p>
                       )}
                     </>
                   )}
