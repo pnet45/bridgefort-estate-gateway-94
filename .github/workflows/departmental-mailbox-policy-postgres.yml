@@ -186,6 +186,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261222130000_use_api_key_header_for_gmail_cron.sql
+      - name: Apply Gmail scheduler 15-second HTTP timeout migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227080000_increase_gmail_scheduler_http_timeout.sql
       - name: Verify scheduled Gmail sync identities and privilege boundaries
         env:
           PGPASSWORD: postgres

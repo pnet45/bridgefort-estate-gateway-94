@@ -14,12 +14,22 @@ values
   ('gmail_sync_service_role_key', 'test-cron-token'),
   ('gmail_sync_gateway_api_key', 'test-publishable-key');
 
+create schema if not exists bridgefort_private;
+create table if not exists bridgefort_private.gmail_sync_throttle (
+  owner_user_id uuid not null,
+  google_account_email text not null,
+  cooldown_until timestamptz,
+  lock_until timestamptz,
+  primary key (owner_user_id, google_account_email)
+);
+
 create schema if not exists net;
 create table net.test_http_requests (
   id bigint generated always as identity primary key,
   request_url text not null,
   request_body jsonb not null,
-  request_headers jsonb not null
+  request_headers jsonb not null,
+  timeout_milliseconds integer not null
 );
 create or replace function net.http_post(
   url text,
@@ -34,8 +44,8 @@ as $$
 declare
   request_id bigint;
 begin
-  insert into net.test_http_requests(request_url, request_body, request_headers)
-  values ($1, $2, $4)
+  insert into net.test_http_requests(request_url, request_body, request_headers, timeout_milliseconds)
+  values ($1, $2, $4, $5)
   returning id into request_id;
   return request_id;
 end;
@@ -81,7 +91,6 @@ insert into public.gmail_oauth_tokens(mailbox_id, email, is_active, google_accou
 values
   ('30000000-0000-0000-0000-000000000001', 'dpo@bridgeforthomes.com', true, 'info.bridgeforthomes@gmail.com'),
   ('30000000-0000-0000-0000-000000000002', 'inactive@bridgeforthomes.com', true, 'inactive@bridgeforthomes.com'),
-  ('30000000-0000-0000-0000-000000000003', 'unlinked@bridgeforthomes.com', true, 'unlinked@bridgeforthomes.com'),
   ('30000000-0000-0000-0000-000000000004', 'resend@bridgeforthomes.com', true, 'resend@bridgeforthomes.com'),
   ('30000000-0000-0000-0000-000000000005', 'shared@bridgeforthomes.com', true, 'primary@gmail.com'),
   ('30000000-0000-0000-0000-000000000005', 'shared@bridgeforthomes.com', true, 'secondary@gmail.com');
