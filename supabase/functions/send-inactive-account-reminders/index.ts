@@ -71,7 +71,9 @@ async function birthday(c:any){const n=lagos(),excluded=await excludedIds(),user
 async function profileCompletion(c:any){const excluded=await excludedIds(),users=await emails();const threshold=Number(c.threshold_value)||80;const{data:p,error}=await supabase.from("profiles").select("id,first_name,profile_completion_percentage,is_active").lt("profile_completion_percentage",threshold).eq("is_active",true);if(error)throw error;let sent=0,failed=0;for(const x of p||[]){if(excluded.has(x.id))continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at)continue;const r=await send(c,u,x.first_name||"Valued Client",{name:x.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,completion_percentage:String(x.profile_completion_percentage??0)});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,threshold}}
 async function paymentReminder(c:any){const excluded=await excludedIds(),users=await emails();const cooldown=Number(c.cooldown_days)||7;const since=new Date(Date.now()-cooldown*86400000).toISOString();const{data:logs,error:le}=await supabase.from("email_logs").select("recipient_email,created_at,subject").gte("created_at",since).ilike("subject","%payment%");if(le)throw le;const recent=new Set((logs||[]).map((x:any)=>x.recipient_email));const{data:p,error}=await supabase.from("payments").select("user_id,property_id,total_amount,amount_paid,balance,status,reference").gt("balance",0);if(error)throw error;const{data:mp,error:me}=await supabase.from("my_properties").select("user_id,property_name,plot_id,balance").gt("balance",0);if(me)throw me;const prop=new Map((mp||[]).map((x:any)=>[x.user_id,x]));let sent=0,failed=0;for(const x of p||[]){if(!x.user_id||excluded.has(x.user_id)||Number(x.balance)<=0)continue;const u=users.get(x.user_id);if(!u?.email||!u.email_confirmed_at||u.deleted_at||recent.has(u.email))continue;const q=prop.get(x.user_id);const r=await send(c,u,u.user_metadata?.first_name||"Valued Client",{name:u.user_metadata?.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,balance:`₦${Number(x.balance).toLocaleString("en-NG")}`,amount_due:`₦${Number(x.balance).toLocaleString("en-NG")}`,property_name:q?.property_name||"Your Bridgefort property",plot_id:q?.plot_id||x.property_id||""});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed}}
 async function developmentFeeNotice(c:any){
-  const excluded=await excludedIds();
+  const {data:adminRoles,error:adminRoleError}=await supabase.from("user_roles").select("user_id").in("role",["admin","super_admin","team_leader","global_admin","it_admin","manager","admin_dir"]);
+  if(adminRoleError)throw adminRoleError;
+  const excluded=new Set((adminRoles||[]).map((x:any)=>x.user_id));
   const [authUsers,profiles,obligations,payments,estates]=await Promise.all([
     allAuthUsers(),
     allRows("profiles","id,first_name,last_name,is_active"),
@@ -109,11 +111,11 @@ async function developmentFeeNotice(c:any){
   }
   const cooldown=Math.max(1,Number(c.cooldown_days)||30);
   const since=new Date(Date.now()-cooldown*86400000).toISOString();
-  const {data:recent,error:recentError}=await supabase.from("email_logs").select("recipient_email,created_at,subject").gte("created_at",since).ilike("subject","%Development Fee%");
+  const {data:recent,error:recentError}=await supabase.from("email_delivery_events").select("recipient_email,created_at").eq("template_key","development_fee_notice").eq("status","sent").gte("created_at",since);
   if(recentError)throw recentError;
   const recentlySent=new Set((recent||[]).map((x:any)=>String(x.recipient_email||"").toLowerCase()));
   let sent=0,failed=0,skipped=0;
-  for(const [userId,row] of byUser){
+  for(const row of byUser.values()){
     if(recentlySent.has(String(row.user.email).toLowerCase())){skipped++;continue;}
     const estateName=Array.from(row.estateNames).sort().join(", ")||"your Bridgefort estate subscription";
     const r=await send(c,row.user,row.name,{name:row.name,email:row.user.email,date:new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date()),estate_name:estateName});
