@@ -1,4 +1,3 @@
-import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { bridgefortEmail } from "../_shared/email-template.ts";
