@@ -91,7 +91,6 @@ insert into public.gmail_oauth_tokens(mailbox_id, email, is_active, google_accou
 values
   ('30000000-0000-0000-0000-000000000001', 'dpo@bridgeforthomes.com', true, 'info.bridgeforthomes@gmail.com'),
   ('30000000-0000-0000-0000-000000000002', 'inactive@bridgeforthomes.com', true, 'inactive@bridgeforthomes.com'),
-  ('30000000-0000-0000-0000-000000000003', 'unlinked@bridgeforthomes.com', true, 'unlinked@bridgeforthomes.com'),
   ('30000000-0000-0000-0000-000000000004', 'resend@bridgeforthomes.com', true, 'resend@bridgeforthomes.com'),
   ('30000000-0000-0000-0000-000000000005', 'shared@bridgeforthomes.com', true, 'primary@gmail.com'),
   ('30000000-0000-0000-0000-000000000005', 'shared@bridgeforthomes.com', true, 'secondary@gmail.com');
