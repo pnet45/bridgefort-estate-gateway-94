@@ -22,9 +22,9 @@ Deno.serve(async(req)=>{
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const authed=createClient(url,anonKey,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
   const token=authHeader.slice("Bearer ".length);
-  const{data:claims,error:claimsError}=await authed.auth.getClaims(token);
-  const userId=claims?.claims?.sub;
-  if(claimsError||!userId)return json({error:"Unauthorized"},401);
+  const{data:authData,error:authError}=await authed.auth.getUser(token);
+  const userId=authData?.user?.id;
+  if(authError||!userId)return json({error:"Unauthorized"},401);
   const{data:access,error:accessError}=await authed.from("crm_automation_campaigns").select("id").eq("campaign_key","annual_new_year_greeting").maybeSingle();
   if(accessError||!access)return json({error:"You do not have permission to test this email automation."},403);
   const service=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
