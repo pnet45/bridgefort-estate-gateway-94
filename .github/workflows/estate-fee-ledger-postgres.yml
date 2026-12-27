@@ -4,14 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'supabase/migrations/20261227204000_estate_development_fee_ledger.sql'
-      - 'supabase/migrations/20261227210000_harden_estate_fee_admin_rpc_boundary.sql'
+      - 'supabase/migrations/20261227204908_estate_development_fee_ledger.sql'
+      - 'supabase/migrations/20261227205157_harden_estate_fee_admin_rpc_boundary.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   push:
     branches: [main]
     paths:
-      - 'supabase/migrations/20261227204000_estate_development_fee_ledger.sql'
+      - 'supabase/migrations/20261227204908_estate_development_fee_ledger.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   workflow_dispatch:
@@ -48,11 +48,11 @@ jobs:
       - name: Apply estate fee ledger migration to disposable PostgreSQL
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227204000_estate_development_fee_ledger.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227204908_estate_development_fee_ledger.sql
       - name: Move privileged estate fee RPCs behind private invoker wrappers
         env:
           PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227210000_harden_estate_fee_admin_rpc_boundary.sql
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227205157_harden_estate_fee_admin_rpc_boundary.sql
       - name: Verify estate fee ledger privileges, RLS and triggers
         env:
           PGPASSWORD: postgres
