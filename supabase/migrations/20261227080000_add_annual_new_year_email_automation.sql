@@ -46,7 +46,7 @@ begin
          lock_until = now() + interval '90 minutes',
          updated_at = now()
    where run_year = p_year
-     and status not in ('completed','queued')
+     and status not in ('completed','completed_with_errors','queued')
      and (lock_until is null or lock_until < now());
 
   get diagnostics affected = row_count;
