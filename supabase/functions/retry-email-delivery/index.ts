@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
         html: payload.html,
         text: payload.text || undefined,
       });
-      const providerId = result?.data?.id ?? result?.id ?? null;
+      const providerId = result?.data?.id ?? null;
       if (result?.error) {
         throw new Error(result.error.message || "Resend delivery failed");
       }
