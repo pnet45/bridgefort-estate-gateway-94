@@ -3277,6 +3277,162 @@ export type Database = {
           },
         ]
       }
+      estate_fee_obligations: {
+        Row: {
+          amount_due: number
+          created_at: string
+          created_by: string
+          currency: string
+          due_date: string | null
+          estate_id: string
+          fee_name: string
+          id: string
+          notes: string | null
+          order_id: string
+          source_fee_id: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          amount_due: number
+          created_at?: string
+          created_by: string
+          currency?: string
+          due_date?: string | null
+          estate_id: string
+          fee_name: string
+          id?: string
+          notes?: string | null
+          order_id: string
+          source_fee_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_due?: number
+          created_at?: string
+          created_by?: string
+          currency?: string
+          due_date?: string | null
+          estate_id?: string
+          fee_name?: string
+          id?: string
+          notes?: string | null
+          order_id?: string
+          source_fee_id?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "estate_fee_obligations_order_id_fkey"; columns: ["order_id"]; isOneToOne: false; referencedRelation: "orders"; referencedColumns: ["id"] },
+          { foreignKeyName: "estate_fee_obligations_estate_id_fkey"; columns: ["estate_id"]; isOneToOne: false; referencedRelation: "estate"; referencedColumns: ["id"] },
+          { foreignKeyName: "estate_fee_obligations_source_fee_id_fkey"; columns: ["source_fee_id"]; isOneToOne: false; referencedRelation: "estate_other_payments"; referencedColumns: ["id"] },
+        ]
+      }
+      estate_fee_payments: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          created_at: string
+          id: string
+          obligation_id: string
+          receipt_path: string
+          status: string
+          submitted_at: string
+          transfer_date: string
+          transfer_reference: string
+          updated_at: string
+          user_id: string
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          created_at?: string
+          id?: string
+          obligation_id: string
+          receipt_path: string
+          status?: string
+          submitted_at?: string
+          transfer_date: string
+          transfer_reference: string
+          updated_at?: string
+          user_id: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          obligation_id?: string
+          receipt_path?: string
+          status?: string
+          submitted_at?: string
+          transfer_date?: string
+          transfer_reference?: string
+          updated_at?: string
+          user_id?: string
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "estate_fee_payments_obligation_id_fkey"; columns: ["obligation_id"]; isOneToOne: false; referencedRelation: "estate_fee_obligations"; referencedColumns: ["id"] },
+        ]
+      }
+      estate_fee_payment_events: {
+        Row: {
+          action: string
+          actor_id: string | null
+          amount: number
+          created_at: string
+          id: string
+          new_status: string
+          note: string | null
+          obligation_id: string
+          payment_id: string
+          previous_status: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          amount: number
+          created_at?: string
+          id?: string
+          new_status: string
+          note?: string | null
+          obligation_id: string
+          payment_id: string
+          previous_status?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          amount?: number
+          created_at?: string
+          id?: string
+          new_status?: string
+          note?: string | null
+          obligation_id?: string
+          payment_id?: string
+          previous_status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "estate_fee_payment_events_payment_id_fkey"; columns: ["payment_id"]; isOneToOne: false; referencedRelation: "estate_fee_payments"; referencedColumns: ["id"] },
+          { foreignKeyName: "estate_fee_payment_events_obligation_id_fkey"; columns: ["obligation_id"]; isOneToOne: false; referencedRelation: "estate_fee_obligations"; referencedColumns: ["id"] },
+        ]
+      }
       estate_plot_status_history: {
         Row: {
           changed_at: string
@@ -7680,6 +7836,30 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      admin_list_estate_fee_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount_paid: number
+          customer_email: string
+          customer_name: string
+          estate_id: string
+          estate_name: string
+          order_created_at: string
+          order_id: string
+          payment_status: string
+          property_summary: string
+          total_amount: number
+          user_id: string
+        }[]
+      }
+      admin_create_estate_fee_obligation: {
+        Args: { _amount: number; _due_date?: string | null; _fee_id: string; _notes?: string | null; _order_id: string }
+        Returns: Json
+      }
+      admin_decide_estate_fee_payment: {
+        Args: { _decision: string; _notes?: string | null; _payment_id: string }
+        Returns: Json
       }
       admin_approve_payment_request: {
         Args: { _decision: string; _notes?: string; _request_id: string }
