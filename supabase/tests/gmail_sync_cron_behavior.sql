@@ -13,6 +13,10 @@ begin
     raise exception 'Expected exactly three requests for active, authorized Gmail identities; got %', request_count;
   end if;
 
+  if exists (select 1 from net.test_http_requests where timeout_milliseconds <> 15000) then
+    raise exception 'Every Gmail sync HTTP request must use a 15-second timeout';
+  end if;
+
   if not exists (
     select 1 from net.test_http_requests
     where request_body->>'mailboxEmail' = 'dpo@bridgeforthomes.com'
