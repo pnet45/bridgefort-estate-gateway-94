@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
+import AdminEstateFeeLedger from '@/components/admin/AdminEstateFeeLedger';
 import { toast } from '@/hooks/use-toast';
 import { Plus, Pencil, Trash2, Loader2, DollarSign } from 'lucide-react';
 
@@ -99,7 +100,9 @@ const AdminOtherPayments = () => {
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
 
   return (
-    <Card>
+    <div className="space-y-5">
+      <AdminEstateFeeLedger />
+      <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="flex items-center gap-2"><DollarSign className="h-5 w-5" /> Other Payments (Per Estate)</CardTitle>
         <Button onClick={() => { setEditing(null); setForm({ estate_id: '', payment_name: '', amount: 0, description: '' }); setDialogOpen(true); }}>
@@ -182,7 +185,8 @@ const AdminOtherPayments = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+      </Card>
+    </div>
   );
 };
 
