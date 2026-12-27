@@ -118,8 +118,8 @@ async function annualNewYear(c:any,n:any){
   const year=n.year;
   const{data:claimed,error:claimError}=await supabase.rpc("claim_new_year_email_run",{p_year:year});
   if(claimError)throw claimError;
-  if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_or_completed"};
-  let sent=0,failed=0,skipped=0;
+  if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_queued_or_completed"};
+  let queued=0,skipped=0;
   try{
     const [authUsers,profiles,leads,subscribers]=await Promise.all([
       allAuthUsers(),
@@ -157,9 +157,9 @@ async function annualNewYear(c:any,n:any){
         if(allowed===false){skipped++;continue}
       }
       const eventKey="annual_new_year_greeting:"+year+":"+recipient.email;
-      const{data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status").eq("event_key",eventKey).maybeSingle();
+      const{data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
       if(existingError)throw existingError;
-      if(existing?.status==="sent"){skipped++;continue}
+      if(existing?.status==="sent"||existing?.status==="queued"||existing?.status==="sending"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}
       const vars={name:recipient.name,year:String(year)};
       const personalized=replace(c.body,vars);
       const html=bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${personalized}</div>`,{preheader:"A message of appreciation and new year wishes from Bridgefort Homes"});
@@ -169,30 +169,18 @@ async function annualNewYear(c:any,n:any){
         event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
         subject,provider:"resend",sender_email:"info@bridgeforthomes.com",sender_name:"Bridgefort Homes Development Ltd.",
         template_key:"annual_new_year_greeting",source_function:"send-inactive-account-reminders",source_reference:eventKey,
-        status:"queued",attempt_count:1,metadata:{year,timezone:"Africa/Lagos"},retryable:true,
+        status:"queued",attempt_count:Number(existing?.attempt_count||0),metadata:{year,timezone:"Africa/Lagos"},retryable:true,
         payload:{from:FROM,to:[recipient.email],subject,html,text:textBody},queued_at:now,updated_at:now
       },{onConflict:"event_key"});
       if(queueError)throw queueError;
-      try{
-        const result=await resend.emails.send({from:FROM,to:[recipient.email],subject,html,text:textBody});
-        if(result.error)throw new Error(result.error.message||"Resend delivery failed");
-        const providerId=(result.data as any)?.id||null;
-        const{error:updateError}=await supabase.from("email_delivery_events").update({status:"sent",provider_message_id:providerId,sent_at:now,error_message:null,updated_at:new Date().toISOString()}).eq("event_key",eventKey);
-        if(updateError)throw updateError;
-        await supabase.from("email_logs").insert({recipient_email:recipient.email,recipient_name:recipient.name,subject,body:textBody,status:"sent",sent_at:now,created_at:now});
-        sent++;
-      }catch(error:any){
-        failed++;
-        await supabase.from("email_delivery_events").update({status:"failed",error_message:String(error?.message||"Delivery failed").slice(0,2000),retryable:true,updated_at:new Date().toISOString()}).eq("event_key",eventKey);
-      }
+      queued++;
     }
-    await supabase.from("new_year_email_runs").update({status:failed?"completed_with_errors":"completed",completed_at:failed?null:new Date().toISOString(),lock_until:null,sent_count:sent,failed_count:failed,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
-    await record(c,sent,failed?"completed_with_errors":"completed");
-    return{campaign:c.campaign_key,year,sent,failed,skipped,recipients:recipients.size};
+    await supabase.from("new_year_email_runs").update({status:"queued",completed_at:null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await record(c,queued,"queued_for_delivery");
+    return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:"queued_for_delivery"};
   }catch(error){
-    await supabase.from("new_year_email_runs").update({status:"completed_with_errors",lock_until:null,failed_count:failed,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await supabase.from("new_year_email_runs").update({status:"completed_with_errors",lock_until:null,updated_at:new Date().toISOString()}).eq("run_year",year);
     throw error;
   }
 }
-
 Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
