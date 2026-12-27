@@ -6,13 +6,17 @@ on:
     paths:
       - 'supabase/migrations/20261227204908_estate_development_fee_ledger.sql'
       - 'supabase/migrations/20261227205157_harden_estate_fee_admin_rpc_boundary.sql'
+      - 'supabase/migrations/20261227224500_estate_fee_per_plot_and_default_development_fee.sql'
+      - 'supabase/tests/estate_fee_per_plot_behavior.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   push:
     branches: [main]
     paths:
       - 'supabase/migrations/20261227204908_estate_development_fee_ledger.sql'
+      - 'supabase/migrations/20261227224500_estate_fee_per_plot_and_default_development_fee.sql'
       - 'supabase/tests/estate_fee_ledger_*.sql'
+      - 'supabase/tests/estate_fee_per_plot_behavior.sql'
       - '.github/workflows/estate-fee-ledger-postgres.yml'
   workflow_dispatch:
 
@@ -57,7 +61,15 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_security.sql
+      - name: Apply per-plot billing and default Development Fee migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227224500_estate_fee_per_plot_and_default_development_fee.sql
       - name: Verify customer isolation, payment caps, finance records and audit history
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_behavior.sql
+      - name: Verify per-plot fee calculations and default estate fee coverage
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_per_plot_behavior.sql
