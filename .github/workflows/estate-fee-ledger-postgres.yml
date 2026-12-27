@@ -57,14 +57,14 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227205157_harden_estate_fee_admin_rpc_boundary.sql
-      - name: Verify estate fee ledger privileges, RLS and triggers
-        env:
-          PGPASSWORD: postgres
-        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_security.sql
       - name: Apply per-plot billing and default Development Fee migration
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227224500_estate_fee_per_plot_and_default_development_fee.sql
+      - name: Verify estate fee ledger privileges, RLS and triggers
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_security.sql
       - name: Verify customer isolation, payment caps, finance records and audit history
         env:
           PGPASSWORD: postgres
