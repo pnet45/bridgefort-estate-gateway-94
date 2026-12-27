@@ -66,7 +66,7 @@ values (
   'Annual New Year Greeting',
   'A yearly appreciation and outlook message for registered users, clients, admins, CRM contacts and active newsletter subscribers.',
   'annual',
-  false,
+  true,
   '06:00',
   'Africa/Lagos',
   365,
