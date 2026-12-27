@@ -31,13 +31,15 @@ begin
 
   if has_function_privilege('anon', 'public.admin_list_estate_fee_orders()', 'execute')
     or has_function_privilege('anon', 'public.admin_create_estate_fee_obligation(uuid,uuid,numeric,date,text)', 'execute')
-    or has_function_privilege('anon', 'public.admin_decide_estate_fee_payment(uuid,text,text)', 'execute') then
+    or has_function_privilege('anon', 'public.admin_decide_estate_fee_payment(uuid,text,text)', 'execute')
+    or has_function_privilege('anon', 'public.admin_record_estate_fee_payment(uuid,numeric,text,text,date,text)', 'execute') then
     raise exception 'Anonymous role must not execute estate fee admin RPCs';
   end if;
 
   if not has_function_privilege('authenticated', 'public.admin_list_estate_fee_orders()', 'execute')
     or not has_function_privilege('authenticated', 'public.admin_create_estate_fee_obligation(uuid,uuid,numeric,date,text)', 'execute')
-    or not has_function_privilege('authenticated', 'public.admin_decide_estate_fee_payment(uuid,text,text)', 'execute') then
+    or not has_function_privilege('authenticated', 'public.admin_decide_estate_fee_payment(uuid,text,text)', 'execute')
+    or not has_function_privilege('authenticated', 'public.admin_record_estate_fee_payment(uuid,numeric,text,text,date,text)', 'execute') then
     raise exception 'Authenticated role must be able to call permission-checked estate fee RPCs';
   end if;
 
