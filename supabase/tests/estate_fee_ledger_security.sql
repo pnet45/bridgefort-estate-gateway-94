@@ -43,6 +43,42 @@ begin
     raise exception 'Authenticated role must be able to call permission-checked estate fee RPCs';
   end if;
 
+  if exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in (
+        'admin_list_estate_fee_orders',
+        'admin_create_estate_fee_obligation',
+        'admin_record_estate_fee_payment',
+        'admin_decide_estate_fee_payment'
+      )
+      and p.prosecdef
+  ) then
+    raise exception 'Public estate fee RPC wrappers must run as SECURITY INVOKER';
+  end if;
+
+  if (
+    select count(*) from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private'
+      and p.proname in (
+        'admin_list_estate_fee_orders',
+        'admin_create_estate_fee_obligation',
+        'admin_record_estate_fee_payment',
+        'admin_decide_estate_fee_payment'
+      )
+      and p.prosecdef
+  ) <> 4 then
+    raise exception 'Privileged estate fee RPC implementations must remain in private SECURITY DEFINER routines';
+  end if;
+
+  if has_function_privilege('anon', 'private.admin_create_estate_fee_obligation(uuid,uuid,numeric,date,text)', 'execute')
+    or has_function_privilege('anon', 'private.admin_record_estate_fee_payment(uuid,numeric,text,text,date,text)', 'execute')
+    or has_function_privilege('anon', 'private.admin_decide_estate_fee_payment(uuid,text,text)', 'execute') then
+    raise exception 'Anonymous role must not execute private estate fee routines';
+  end if;
+
   if not exists (
     select 1 from pg_trigger
     where tgrelid = 'public.estate_fee_payments'::regclass
