@@ -23,7 +23,9 @@ export function bridgefortEmail(
   const body = extractBody(contentHtml);
   const preheader = escapeHtml(options.preheader || "Bridgefort Homes Development Ltd.");
   const ctaLabel = escapeHtml(options.ctaLabel || "Visit Bridgefort Homes");
-  const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);\n  const tagline = escapeHtml(options.tagline || "BRINGING YOUR DREAM HOME");\n  const footerSlogan = escapeHtml(options.footerSlogan || "Bringing your dream home!");
+  const ctaUrl = escapeHtml(options.ctaUrl || WEBSITE);
+  const tagline = escapeHtml(options.tagline || "BRINGING YOUR DREAM HOME");
+  const footerSlogan = escapeHtml(options.footerSlogan || "Bringing your dream home!");
   const hasExistingButton = /display\\s*:\\s*inline-block[\\s\\S]{0,500}background\\s*:/i.test(body);
 
   return `<!doctype html>
