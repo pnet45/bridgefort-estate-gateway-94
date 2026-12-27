@@ -1,0 +1,58 @@
+name: Estate fee ledger isolated PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261227204000_estate_development_fee_ledger.sql'
+      - 'supabase/tests/estate_fee_ledger_*.sql'
+      - '.github/workflows/estate-fee-ledger-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261227204000_estate_development_fee_ledger.sql'
+      - 'supabase/tests/estate_fee_ledger_*.sql'
+      - '.github/workflows/estate-fee-ledger-postgres.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  estate-fee-ledger-postgres-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Build isolated estate fee ledger fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_fixture.sql
+      - name: Apply estate fee ledger migration to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261227204000_estate_development_fee_ledger.sql
+      - name: Verify estate fee ledger privileges, RLS and triggers
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_security.sql
+      - name: Verify customer isolation, payment caps, finance records and audit history
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/estate_fee_ledger_behavior.sql
