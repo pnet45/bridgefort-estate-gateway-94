@@ -37,7 +37,7 @@ Deno.serve(async(req)=>{
   const replace=(value:string)=>Object.entries(vars).reduce((out,[key,val])=>out.replace(new RegExp("\\{\\{"+key+"\\}\\}","g"),escapeHtml(val)),value||"");
   const subject=replace(campaign.subject);
   const body=replace(campaign.body);
-  const html=bridgefortEmail('<div style="font-size:15px;line-height:1.75;color:#30283a">'+body+'</div>',{preheader:"Preview of the Bridgefort Homes annual New Year greeting"});
+  const html=bridgefortEmail('<div style="font-size:15px;line-height:1.75;color:#30283a">'+body+'</div>',{preheader:"Preview of the Bridgefort Homes annual New Year greeting",tagline:"BRINGING YOUR DREAMS HOME",footerSlogan:"Bringing your dreams home."});
   const text=plainText(body);
   const resendKey=Deno.env.get("RESEND_API_KEY");
   if(!resendKey)return json({error:"RESEND_API_KEY is not configured"},500);
