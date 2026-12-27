@@ -37,12 +37,19 @@ export function bridgefortEmail(
 <meta name="x-apple-disable-message-reformatting">
 <title>Bridgefort Homes Development Ltd</title>
 <style>
+.bf-content a{color:#5b2a86;text-decoration:underline;}
+.bf-content h1,.bf-content h2,.bf-content h3{color:#3b2057;line-height:1.25;}
+.bf-content p{line-height:1.7;}
+.bf-content table{max-width:100%;}
 @media only screen and (max-width:680px){
   .bf-shell{width:100%!important;border-radius:0!important}
-  .bf-content{padding:24px 18px!important}\n  .bf-message-card{padding:22px 18px!important;border-radius:12px!important}
+  .bf-content{padding:24px 18px!important}
+  .bf-message-card{padding:22px 18px!important;border-radius:12px!important}
   .bf-header{padding:14px 18px 10px!important}
   .bf-footer{padding:24px 18px!important}
-  .bf-cta{display:block!important;width:auto!important}\n  .bf-cta a{display:block!important}\n  .bf-content a{overflow-wrap:anywhere!important}
+  .bf-cta{display:block!important;width:auto!important}
+  .bf-cta a{display:block!important}
+  .bf-content a{overflow-wrap:anywhere!important}
 }
 </style>
 </head>
@@ -55,8 +62,10 @@ export function bridgefortEmail(
 <img src="https://www.bridgeforthomes.com/images/bridgefort-logo-2027.webp" width="260" alt="Bridgefort Homes Development Ltd — Bringing your dreams home" style="display:block;width:100%;max-width:260px;height:auto;margin:0 auto;border:0;outline:none;text-decoration:none;" />
 </td></tr>
 <tr><td style="background:#5b2a86;padding:10px 18px;text-align:center;color:#fff;font-size:11px;font-weight:700;letter-spacing:1.2px;">${tagline}</td></tr>
-<tr><td class="bf-content" style="padding:34px 30px 18px;">
+<tr><td class="bf-content" style="padding:30px 28px 24px;background:#faf8fc;">
+<div class="bf-message-card" style="background:#fff;border:1px solid #eee6f5;border-radius:14px;padding:28px 26px;box-shadow:0 3px 14px rgba(59,32,87,.06);border-top:4px solid #d5a52a;">
 ${body}
+</div>
 <!-- CTA is supplied by the message when it already has a button; otherwise the shared default is shown. -->
 ${!showCta || hasExistingButton ? "" : `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px auto 8px;"><tr><td class="bf-cta" style="border-radius:9px;background:#5b2a86;text-align:center;"><a href="${ctaUrl}" style="display:inline-block;padding:14px 25px;color:#fff;text-decoration:none;font-size:15px;font-weight:700;">${ctaLabel}</a></td></tr></table>`}
 </td></tr>

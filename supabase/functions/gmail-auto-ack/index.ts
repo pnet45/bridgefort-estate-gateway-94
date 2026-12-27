@@ -43,7 +43,7 @@ function replyRaw(message: any, sourceMessageId: string) {
   ].join("\r\n");
   const htmlBody = bridgefortEmail(
     "<p style=\"margin:0 0 16px\">Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p style=\"margin:0 0 16px\">We appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.</p><p style=\"margin:0\">Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>",
-    { preheader: "We have received your message" },
+    { preheader: "We have received your message", ctaLabel: "Explore Our Website" },
   );
   const boundary = "bridgefort-auto-ack-" + safe(sourceMessageId).replace(/[^a-zA-Z0-9_-]/g, "");
   const mime = [

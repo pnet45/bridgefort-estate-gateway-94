@@ -11,8 +11,11 @@ Deno.test("shared email template includes the new centered Bridgefort logo", () 
   if (!html.includes("BRINGING YOUR DREAMS HOME")) {
     throw new Error("The approved Bridgefort slogan is missing");
   }
-  if (html.includes(">Visit Bridgefort Homes<")) {
-    throw new Error("Acknowledgement-style messages must be able to suppress the CTA");
+  if (!html.includes(">Visit Bridgefort Homes<")) {
+    throw new Error("The shared template should provide a clickable website CTA by default");
+  }
+  if (!html.includes("bf-message-card") || !html.includes("#d5a52a")) {
+    throw new Error("The message card and gold brand accent are missing");
   }
 });
 
