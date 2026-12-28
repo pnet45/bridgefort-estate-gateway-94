@@ -176,7 +176,13 @@ serve(async (req: Request) => {
       storage_path: storagePath, file_name: fileName, status: "sent", sent_by: userId,
       sent_at: sentAt, provider_message_id: sendResult.data?.id || null,
     });
-    if (recordError) console.error("Document email sent but delivery history could not be recorded:", recordError);
+    if (recordError) {
+      console.error("Document email was accepted, but the issuance record could not be saved. Customer access remains blocked:", recordError);
+      throw Object.assign(
+        new Error("The email provider accepted the document email, but Bridgefort could not complete the issuance record. The document has NOT been made downloadable in the customer portal. Please contact an administrator to reconcile this delivery before attempting another send."),
+        { status: 500 },
+      );
+    }
 
     const { data: sentRows } = await admin.from("transaction_documents").select("document_type").eq("order_id", orderId).eq("status", "sent");
     const requiredTypes = ["contract_of_sale", "survey_plan", "plot_demarcation", "deed_of_assignment"];
