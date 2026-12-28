@@ -101,6 +101,7 @@ jobs:
         run: |
           deno check supabase/functions/send-new-year-email-test/index.ts
           deno check supabase/functions/send-development-fee-notice-test/index.ts
+          deno check supabase/functions/send-client-automation-test/index.ts
           deno check supabase/functions/send-inactive-account-reminders/index.ts
           deno check supabase/functions/retry-email-delivery/index.ts
 
