@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CalendarDays, CheckCircle2, Clock3, Compass, CreditCard, FileText, Headphones, Loader2, MapPin, Plane, RefreshCw, Sprout } from 'lucide-react';
+import { CalendarDays, Clock3, Compass, CreditCard, FileText, Headphones, Loader2, MapPin, Plane, RefreshCw, Sprout } from 'lucide-react';
 
 type Journey = {
   id: string;
