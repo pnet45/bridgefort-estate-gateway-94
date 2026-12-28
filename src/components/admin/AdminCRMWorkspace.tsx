@@ -62,6 +62,13 @@ const AdminCRMWorkspace: React.FC = () => {
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
 
+  useEffect(() => {
+    const channel = supabase.channel('admin-crm-service-journey-monitor')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_journeys' }, () => { void loadWorkspace(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadWorkspace]);
+
   const metrics = useMemo(() => {
     const closed = leads.filter(lead => lead.status === 'won' || lead.status === 'lost');
     const won = leads.filter(lead => lead.status === 'won');
