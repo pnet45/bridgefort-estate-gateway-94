@@ -85,7 +85,11 @@ verify_jwt = false
 [functions.send-transaction-document]
 verify_jwt = false
 
-# Test document sender verifies the admin JWT and documentation permission in-function.\n[functions.send-test-transaction-document]\nverify_jwt = false\n\n# Automatic Contract of Sale delivery also validates the caller JWT in-function;
+# Test document sender verifies the admin JWT and documentation permission in-function.
+[functions.send-test-transaction-document]
+verify_jwt = false
+
+# Automatic Contract of Sale delivery also validates the caller JWT in-function;
 # the server-side automation control must be enabled before any document is generated or emailed.
 [functions.auto-send-contract-of-sale]
 verify_jwt = false
