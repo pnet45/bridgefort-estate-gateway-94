@@ -48,7 +48,7 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
   const now=new Date().toISOString();
   const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count").eq("event_key",eventKey).maybeSingle();
   if(existingError) throw existingError;
-  if(existing?.status==="sent") return {ok:true,duplicate:true,id:null};
+  if(existing && (existing.status !== "failed" || existing.retryable !== true)) return {ok:true,duplicate:true,id:null};
   const attempt=(existing?.attempt_count||0)+1;
   const {error:queueError}=await supabase.from("email_delivery_events").upsert({
     event_key:eventKey,recipient_email:u.email,recipient_user_id:u.id,recipient_name:name,subject,
@@ -120,7 +120,7 @@ async function developmentFeeNotice(c:any){
   }
   const cooldown=Math.max(1,Number(c.cooldown_days)||30);
   const since=new Date(Date.now()-cooldown*86400000).toISOString();
-  const {data:recent,error:recentError}=await supabase.from("email_delivery_events").select("recipient_email,created_at").eq("template_key","development_fee_notice").eq("status","sent").gte("created_at",since);
+  const {data:recent,error:recentError}=await supabase.from("email_delivery_events").select("recipient_email,created_at").eq("template_key","development_fee_notice").in("status",["queued","sending","sent","delayed","delivered","bounced","complained","opened","clicked","suppressed"]).gte("created_at",since);
   if(recentError)throw recentError;
   const recentlySent=new Set((recent||[]).map((x:any)=>String(x.recipient_email||"").toLowerCase()));
   let sent=0,failed=0,skipped=0,eligible=0;
