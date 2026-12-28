@@ -244,7 +244,7 @@ export default function AdminEmailCenter() {
     }
     if (mailFilter === 'unread') filtered = filtered.filter(e => !e.is_read);
     if (mailFilter === 'gmail') filtered = filtered.filter(e => e.source === 'gmail');
-    if (mailFilter === 'own') filtered = filtered.filter(e => String(e.account_email || '').toLowerCase() === String(user?.email || '').toLowerCase() || String(e.gmail_google_account_email || '').toLowerCase() === String(user?.email || '').toLowerCase() || String(e.from_email || '').toLowerCase() === String(user?.email || '').toLowerCase());
+    if (mailFilter === 'own') filtered = filtered.filter(e => e._original?.gmail_owner_user_id === user?.id || String(e.account_email || '').toLowerCase() === String(user?.email || '').toLowerCase() || String(e.gmail_google_account_email || '').toLowerCase() === String(user?.email || '').toLowerCase() || String(e.from_email || '').toLowerCase() === String(user?.email || '').toLowerCase());
     if (mailFilter === 'department') {
       const departmentAddresses = new Set(availableMailboxes.filter(m => m.mailbox_provider !== 'gmail').map(m => m.mailbox_email.toLowerCase()));
       filtered = filtered.filter(e => e.source !== 'gmail' && (departmentAddresses.has(String(e.account_email || '').toLowerCase()) || departmentAddresses.has(String(e.to_email || '').toLowerCase()) || (e.source === 'contact_form' && departmentAddresses.has('info@bridgeforthomes.com'))));
