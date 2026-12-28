@@ -46,7 +46,7 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
   const text=c.campaign_key==="development_fee_notice" ? plainText(body) : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
   const now=new Date().toISOString();
-  const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count").eq("event_key",eventKey).maybeSingle();
+  const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
   if(existingError) throw existingError;
   if(existing && (existing.status !== "failed" || existing.retryable !== true)) return {ok:true,duplicate:true,id:null};
   const attempt=(existing?.attempt_count||0)+1;
