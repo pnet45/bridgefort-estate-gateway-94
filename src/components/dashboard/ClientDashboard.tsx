@@ -139,6 +139,10 @@ const ClientDashboard = () => {
           <DocumentationPricingTab />
         </TabsContent>
 
+        <TabsContent value="test-documents" className="space-y-6">
+          <TestDocumentMode mode="customer" />
+        </TabsContent>
+
         <TabsContent value="agrovest" className="space-y-6">
           <AgrovestProgressTab orders={orders} />
         </TabsContent>
