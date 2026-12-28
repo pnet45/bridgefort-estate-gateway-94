@@ -58,9 +58,6 @@ const ClientAnnouncements: React.FC = () => {
     return () => { void supabase.removeChannel(channel); };
   }, []);
 
-  const hasContent = announcements.length > 0 || posts.length > 0;
-  const loading = loadingAnnouncements || postsLoading;
-
   return (
     <Card className="overflow-hidden rounded-3xl border border-border/70 bg-card/90 shadow-[8px_8px_22px_rgba(35,25,55,.09),inset_0_1px_0_rgba(255,255,255,.7)] backdrop-blur-xl dark:shadow-[8px_8px_22px_rgba(0,0,0,.25)]">
       <CardHeader className="border-b border-border/70 bg-gradient-to-r from-violet-100/80 via-white/70 to-amber-50/70 dark:from-violet-950/35 dark:via-slate-900/70 dark:to-amber-950/15">
