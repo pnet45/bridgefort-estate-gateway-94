@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,7 +58,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     setError('');
@@ -75,7 +75,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
       setJourneys((data || []) as Journey[]);
     }
     setLoading(false);
-  };
+  }, [user?.id]);
 
   useEffect(() => {
     void load();
@@ -83,7 +83,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
       .on('postgres_changes', { event: '*', schema: 'public', table: 'service_journeys', filter: `customer_id=eq.${user?.id || ''}` }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [user?.id]);
+  }, [load, user?.id]);
 
   return (
     <div className="client-service-journey min-w-0 space-y-5">
