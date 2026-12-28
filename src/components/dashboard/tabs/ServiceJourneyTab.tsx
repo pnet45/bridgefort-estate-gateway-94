@@ -57,15 +57,16 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const userId = user?.id;
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     setLoading(true);
     setError('');
     const { data, error: queryError } = await supabase
       .from('service_journeys')
       .select('id,service_type,status,priority,source,outcome,notes,created_at,updated_at')
-      .eq('customer_id', user.id)
+      .eq('customer_id', userId)
       .order('updated_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -75,15 +76,16 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
       setJourneys((data || []) as Journey[]);
     }
     setLoading(false);
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
+    if (!userId) return;
     void load();
-    const channel = supabase.channel(`client-service-journey-${user?.id || 'guest'}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_journeys', filter: `customer_id=eq.${user?.id || ''}` }, () => { void load(); })
+    const channel = supabase.channel(`client-service-journey-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_journeys', filter: `customer_id=eq.${userId}` }, () => { void load(); })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [load, user?.id]);
+  }, [load, userId]);
 
   return (
     <div className="client-service-journey min-w-0 space-y-5">
