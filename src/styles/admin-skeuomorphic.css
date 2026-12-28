@@ -1727,3 +1727,13 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
   }
   .email-compose-actions { position: relative; padding-right: 52px !important; }
 }
+
+/* App-wide brand-purple buttons keep white foreground in every theme context. */
+button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) :is(span,strong,svg) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
