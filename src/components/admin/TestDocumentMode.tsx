@@ -29,7 +29,7 @@ const TestDocumentMode:React.FC<{mode:"admin"|"customer"}>=({mode})=>{
  const load=useCallback(async()=>{
   if(mode!=="customer"||!user)return;
   setLoading(true);
-  const {data,error}=await supabase.from("test_transaction_documents").select("id,document_type,file_name,storage_path,status,sent_at").eq("user_id",user.id).eq("status","sent").order("sent_at",{ascending:false});
+  const {data,error}=await (supabase as any).from("test_transaction_documents").select("id,document_type,file_name,storage_path,status,sent_at").eq("user_id",user.id).eq("status","sent").order("sent_at",{ascending:false});
   if(error)toast.error("Could not load test documents: "+error.message);
   setRows((data||[]) as TestDoc[]);setLoading(false);
  },[mode,user]);
