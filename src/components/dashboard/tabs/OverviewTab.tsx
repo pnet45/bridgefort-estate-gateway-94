@@ -2,6 +2,7 @@
 import React from 'react';
 import SavedCartItems from '../SavedCartItems';
 import ProfileCompletionDashboard from '../ProfileCompletionDashboard';
+import ClientAnnouncements from './ClientAnnouncements';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Calendar } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +14,7 @@ interface OverviewTabProps {
 
 const OverviewTab: React.FC<OverviewTabProps> = ({ inspections }) => (
   <div className="min-w-0 space-y-4 sm:space-y-6">
+    <ClientAnnouncements />
     <div className="grid min-w-0 grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
       <div className="min-w-0 lg:col-span-1">
         <ProfileCompletionDashboard />

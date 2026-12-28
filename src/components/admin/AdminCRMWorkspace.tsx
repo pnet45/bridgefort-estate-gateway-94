@@ -16,9 +16,9 @@ import DarkModeToggle from '@/components/navbar/DarkModeToggle';
 import { useIsGlobalAdmin } from '@/hooks/useIsGlobalAdmin';
 import './crm-premium.css';
 
-type Lead = { id: string; name: string; phone: string | null; status: string; source: string; priority: string; conversion_value: number | null; estate_interest: string | null; assigned_to: string | null; created_at: string };
+type Lead = { id: string; customer_id: string | null; name: string; phone: string | null; status: string; source: string; priority: string; conversion_value: number | null; estate_interest: string | null; assigned_to: string | null; created_at: string };
 type FollowUp = { id: string; lead_id: string; scheduled_at: string; action_type: string; notes: string | null; completed_at: string | null; cancelled_at: string | null };
-type Journey = { id: string; service_type: string; status: string; priority: string; source: string | null; assigned_to: string | null; lead_id: string | null; customer_id: string | null; updated_at: string };
+type Journey = { id: string; service_type: string; status: string; priority: string; source: string | null; assigned_to: string | null; lead_id: string | null; customer_id: string | null; updated_at: string; created_at: string };
 
 const STATUSES = ['new', 'contacted', 'qualified', 'proposal', 'won', 'lost'];
 const formatNaira = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(value);
@@ -32,6 +32,9 @@ const AdminCRMWorkspace: React.FC = () => {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [followUps, setFollowUps] = useState<FollowUp[]>([]);
   const [journeys, setJourneys] = useState<Journey[]>([]);
+  const [journeyPeople, setJourneyPeople] = useState<Record<string, string>>({});
+  const [journeySearch, setJourneySearch] = useState('');
+  const [journeyStatus, setJourneyStatus] = useState('all');
   const [loading, setLoading] = useState(true);
   const [crmNavCollapsed, setCrmNavCollapsed] = useState(false);
   const [activeSection, setActiveSection] = useState('crm-overview');
@@ -39,17 +42,32 @@ const AdminCRMWorkspace: React.FC = () => {
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
     const [{ data: leadRows, error: leadError }, { data: followUpRows, error: followUpError }, { data: journeyRows, error: journeyError }] = await Promise.all([
-      supabase.from('crm_leads').select('id,name,phone,status,source,priority,conversion_value,estate_interest,assigned_to,created_at').order('created_at', { ascending: false }),
+      supabase.from('crm_leads').select('id,customer_id,name,phone,status,source,priority,conversion_value,estate_interest,assigned_to,created_at').order('created_at', { ascending: false }),
       supabase.from('crm_follow_ups').select('id,lead_id,scheduled_at,action_type,notes,completed_at,cancelled_at').is('completed_at', null).is('cancelled_at', null).order('scheduled_at', { ascending: true }),
-      supabase.from('service_journeys').select('id,service_type,status,priority,source,assigned_to,lead_id,customer_id,updated_at').order('updated_at', { ascending: false }).limit(100),
+      supabase.from('service_journeys').select('id,service_type,status,priority,source,assigned_to,lead_id,customer_id,created_at,updated_at').order('updated_at', { ascending: false }).limit(250),
     ]);
     if (!leadError) setLeads((leadRows || []) as Lead[]);
     if (!followUpError) setFollowUps((followUpRows || []) as FollowUp[]);
-    if (!journeyError) setJourneys((journeyRows || []) as Journey[]);
+    if (!journeyError) {
+      const nextJourneys = (journeyRows || []) as Journey[];
+      setJourneys(nextJourneys);
+      const peopleIds = Array.from(new Set(nextJourneys.flatMap(row => [row.customer_id, row.assigned_to]).filter((id): id is string => Boolean(id))));
+      if (peopleIds.length) {
+        const { data: peopleRows, error: peopleError } = await supabase.from('profiles').select('id,first_name,last_name').in('id', peopleIds);
+        if (!peopleError) setJourneyPeople(Object.fromEntries((peopleRows || []).map((person: any) => [person.id, [person.first_name, person.last_name].filter(Boolean).join(' ') || 'Bridgefort user'])));
+      } else setJourneyPeople({});
+    }
     setLoading(false);
   }, []);
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
+
+  useEffect(() => {
+    const channel = supabase.channel('admin-crm-service-journey-monitor')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'service_journeys' }, () => { void loadWorkspace(); })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [loadWorkspace]);
 
   const metrics = useMemo(() => {
     const closed = leads.filter(lead => lead.status === 'won' || lead.status === 'lost');
@@ -69,6 +87,19 @@ const AdminCRMWorkspace: React.FC = () => {
   }, [leads, followUps, journeys]);
 
   const pipeline = useMemo(() => STATUSES.map(status => ({ status, count: leads.filter(lead => lead.status === status).length })), [leads]);
+
+  const filteredJourneys = useMemo(() => {
+    const query = journeySearch.trim().toLowerCase();
+    const leadMap = new Map(leads.map(lead => [lead.id, lead]));
+    return journeys.filter(journey => {
+      const lead = journey.lead_id ? leadMap.get(journey.lead_id) : undefined;
+      const customerName = lead?.name || (journey.customer_id ? journeyPeople[journey.customer_id] : '') || '';
+      const assignedName = journey.assigned_to ? journeyPeople[journey.assigned_to] || '' : '';
+      const matchesStatus = journeyStatus === 'all' || journey.status.toUpperCase() === journeyStatus;
+      const matchesSearch = !query || [customerName, assignedName, journey.service_type, journey.status, journey.source || ''].join(' ').toLowerCase().includes(query);
+      return matchesStatus && matchesSearch;
+    });
+  }, [journeys, leads, journeyPeople, journeySearch, journeyStatus]);
 
   const sourceBreakdown = useMemo(() => {
     const counts = new Map<string, number>();
@@ -197,7 +228,7 @@ const AdminCRMWorkspace: React.FC = () => {
         </CardContent>
       </Card>}
       {activeSection === "crm-pipeline" && <Card id="crm-pipeline-view" className="bg-white border-slate-200 shadow-sm"><CardHeader><CardTitle className="text-slate-900">Sales pipeline</CardTitle><p className="text-sm text-slate-600">Lead distribution across each sales stage.</p></CardHeader><CardContent><div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">{pipeline.map(item => <div key={item.status} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-600">{titleCase(item.status)}</p><p className="text-2xl font-semibold text-slate-900 mt-1">{item.count}</p></div>)}</div></CardContent></Card>}
-      {activeSection === "crm-journeys" && <Card id="crm-journeys-view" className="bg-white border-slate-200 shadow-sm"><CardHeader><CardTitle className="text-slate-900">Service journeys</CardTitle><p className="text-sm text-slate-600">{metrics.journeys} linked service records</p></CardHeader><CardContent><div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">{Array.from(new Set(journeys.map(j => j.service_type))).map(type => { const matching = journeys.filter(j => j.service_type === type); const active = matching.filter(j => !["CONVERTED","LOST","CLOSED","COMPLETED","CANCELLED","DECLINED","EXPIRED"].includes(j.status)).length; return <div key={type} className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-sm font-medium text-slate-800">{titleCase(type)}</p><p className="text-2xl font-semibold text-slate-900 mt-1">{matching.length}</p><p className="text-xs text-slate-600">{active} active</p></div>; })}{journeys.length === 0 && <p className="text-sm text-slate-500">Service journeys will appear here as customers interact with Bridgefort services.</p>}</div></CardContent></Card>}
+      {activeSection === "crm-journeys" && <Card id="crm-journeys-view" className="bg-white border-slate-200 shadow-sm"><CardHeader><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><CardTitle className="text-slate-900">Client service journey monitor</CardTitle><p className="text-sm text-slate-600">Current status, client ownership and staff assignment across Bridgefort service requests.</p></div><Button variant="outline" size="sm" onClick={() => void loadWorkspace()} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`}/>Refresh</Button></div></CardHeader><CardContent className="space-y-4"><div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-600">All journeys</p><p className="text-xl font-bold text-slate-900">{journeys.length}</p></div><div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-600">Active</p><p className="text-xl font-bold text-slate-900">{journeys.filter(j => !['COMPLETED','CANCELLED','DECLINED','EXPIRED','CLOSED'].includes(j.status.toUpperCase())).length}</p></div><div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-600">Awaiting client</p><p className="text-xl font-bold text-slate-900">{journeys.filter(j => ['CUSTOMER_CONFIRMATION','WAITING_FOR_CLIENT','PAYMENT_PENDING'].includes(j.status.toUpperCase())).length}</p></div><div className="rounded-xl border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-600">Completed</p><p className="text-xl font-bold text-slate-900">{journeys.filter(j => ['COMPLETED','CLOSED'].includes(j.status.toUpperCase())).length}</p></div></div><div className="flex flex-col gap-2 sm:flex-row"><input value={journeySearch} onChange={event => setJourneySearch(event.target.value)} placeholder="Search client, service or assigned staff…" className="min-h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-violet-300"/><select value={journeyStatus} onChange={event => setJourneyStatus(event.target.value)} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900"><option value="all">All statuses</option>{Array.from(new Set(journeys.map(j => j.status.toUpperCase()))).sort().map(status => <option key={status} value={status}>{titleCase(status)}</option>)}</select></div><div className="space-y-2">{filteredJourneys.map(journey => { const lead = journey.lead_id ? leads.find(item => item.id === journey.lead_id) : undefined; const customerName = lead?.name || (journey.customer_id ? journeyPeople[journey.customer_id] : '') || 'Client account'; const assignedName = journey.assigned_to ? journeyPeople[journey.assigned_to] || 'Assigned staff' : 'Unassigned'; const status = journey.status.toUpperCase(); const terminalStatus = ['COMPLETED','CLOSED','CANCELLED','DECLINED','EXPIRED'].includes(status); return <article key={journey.id} className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-slate-900">{customerName}</h3><Badge className={terminalStatus ? 'border border-emerald-200 bg-emerald-50 text-emerald-800' : status === 'URGENT' ? 'border border-red-200 bg-red-50 text-red-800' : 'border border-violet-200 bg-violet-50 text-violet-900'}>{titleCase(status)}</Badge><Badge variant="outline">{titleCase(journey.priority)}</Badge></div><p className="mt-1 text-sm font-medium text-slate-800">{titleCase(journey.service_type)}</p><p className="mt-1 text-xs text-slate-600">Assigned to: {assignedName} · Source: {journey.source ? titleCase(journey.source) : 'Not specified'}</p></div><div className="shrink-0 text-left text-xs text-slate-500 sm:text-right"><p>Last updated</p><p className="mt-1 font-medium text-slate-700">{format(new Date(journey.updated_at), 'dd MMM yyyy, h:mm a')}</p></div></div></article>;})}{filteredJourneys.length === 0 && <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{journeys.length ? 'No journeys match these filters.' : 'Service journeys will appear here as customers interact with Bridgefort services.'}</p>}</div></CardContent></Card>}
       {activeSection === "crm-followups" && <Card id="crm-followups-view" className="bg-white border-slate-200 shadow-sm"><CardHeader><CardTitle className="text-slate-900">Follow-ups</CardTitle><p className="text-sm text-slate-600">Overdue, due-today and upcoming follow-ups.</p></CardHeader><CardContent>{attention.length === 0 ? <p className="py-5 text-center text-sm text-slate-500">No pending follow-ups.</p> : <div className="divide-y divide-slate-200">{attention.map(({followUp, lead}) => { const dueTime = new Date(followUp.scheduled_at).getTime(); const overdue = dueTime < Date.now(); const dueToday = new Date(followUp.scheduled_at).toDateString() === new Date().toDateString(); return <div key={followUp.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex items-center gap-2"><span className="font-medium text-slate-900 truncate">{lead?.name}</span><Badge className={overdue ? "bg-red-100 text-red-800 border border-red-200" : "bg-amber-100 text-amber-900 border border-amber-200"}>{overdue ? "Overdue" : dueToday ? "Today" : "Upcoming"}</Badge></div><p className="text-xs text-slate-600 mt-1">{titleCase(followUp.action_type)} · {format(new Date(followUp.scheduled_at), "MMM d, h:mm a")}{lead?.estate_interest ? ` · ${lead.estate_interest}` : ""}</p></div>{lead?.phone && <span className="text-xs text-slate-600">{lead.phone}</span>}</div>; })}</div>}</CardContent></Card>}
       {activeSection === "crm-ai" && <div id="crm-ai" className="min-w-0"><AdminLeadAIAssistant /></div>}
       {canViewPerformance && activeSection === "crm-performance" && <div id="crm-performance" className="min-w-0"><AdminCRMPerformance /></div>}

@@ -1699,3 +1699,41 @@ body:has(.admin-theme-dark) .admin-inbox-dialog .admin-inbox-message-body :is(p,
 @media (prefers-reduced-motion: reduce) {
   .estate-plot-register * { transition-duration: .01ms !important; }
 }
+
+ 
+/* Purple filled actions always use white text and icons in either theme.
+   Keep this narrowly scoped so neutral/outlined controls retain their theme ink. */
+.admin-theme button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.admin-theme button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) :is(span,strong,svg) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+.email-compose-dialog { min-height: 0; }
+@media (max-width: 640px) {
+  .email-compose-dialog {
+    height: min(94dvh, 900px) !important;
+    max-height: min(94dvh, 900px) !important;
+    width: calc(100vw - 12px) !important;
+    margin: 6px !important;
+  }
+  .email-compose-actions > div:first-child { flex: 1 1 100%; }
+  .email-compose-actions > button[aria-label="Discard message"] {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+  }
+  .email-compose-actions { position: relative; padding-right: 52px !important; }
+}
+
+/* App-wide brand-purple buttons keep white foreground in every theme context. */
+button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+button:is(.bg-primary,[class*="bg-purple-"],[class*="bg-violet-"],[class*="bg-[#5b2a86"]) :is(span,strong,svg) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}

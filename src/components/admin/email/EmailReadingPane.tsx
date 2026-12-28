@@ -439,7 +439,7 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
             </Button>
           </div>
         ) : (
-          <div className="min-w-0 px-4 py-4 border-t border-border space-y-3 sm:px-6">
+          <div className="email-reply-composer sticky bottom-0 z-10 min-w-0 border-t border-border bg-background/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(15,23,42,.08)] backdrop-blur sm:px-6">
             <div className="flex items-center gap-2">
               {mode === 'forward' ? <Forward className="h-4 w-4 text-primary" /> : <Reply className="h-4 w-4 text-primary" />}
               <span className="font-medium text-foreground">
@@ -471,10 +471,10 @@ const EmailReadingPane: React.FC<EmailReadingPaneProps> = ({
               onChange={setReplyBody}
               placeholder={mode === 'forward' ? 'Add a message...' : 'Type your reply...'}
               maxLength={5000}
-              minHeightClassName="min-h-[130px]"
-              maxHeightClassName="max-h-[260px]"
+              minHeightClassName="min-h-[110px] sm:min-h-[130px]"
+              maxHeightClassName="max-h-[180px] sm:max-h-[260px]"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button onClick={handleSend} disabled={sending || (isReplyBodyEmpty && mode !== 'forward') || (mode === 'forward' && !forwardTo.trim())} className="gap-1 bg-slate-900 hover:bg-slate-800 text-white">
                 {sending ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 Send
