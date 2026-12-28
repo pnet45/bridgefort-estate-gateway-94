@@ -288,7 +288,8 @@ const DocumentationWorkflow: React.FC = () => {
   const propertyReady = enriched.filter((row) => row.propertyPaid).length;
   const documentationReady = enriched.filter((row) => !!row.feePayment).length;
 
-  return <div className="documentation-workflow space-y-5 min-w-0">\n    {canManage && <TestDocumentMode mode="admin" />}
+  return <div className="documentation-workflow space-y-5 min-w-0">
+    {canManage && <TestDocumentMode mode="admin" />}
     <div className="documentation-workflow-hero rounded-2xl border border-[#4a3a59] bg-[#241b30] p-5 sm:p-6 text-white shadow-[7px_8px_18px_rgba(20,12,32,.22),inset_0_1px_0_rgba(255,255,255,.12)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div><div className="flex items-center gap-2 text-sm text-white/75"><ShieldCheck className="h-4 w-4"/> Payment-gated document delivery</div><h2 className="mt-2 text-2xl font-bold">Transaction Documentation</h2><p className="mt-1 max-w-2xl text-sm text-white/80">Prepare, personalize, and email transaction PDFs. Eligibility is checked again by the server before any email is sent.</p></div>
