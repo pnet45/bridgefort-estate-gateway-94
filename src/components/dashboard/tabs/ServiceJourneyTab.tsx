@@ -11,9 +11,6 @@ type Journey = {
   service_type: string;
   status: string;
   priority: string;
-  source: string | null;
-  outcome: string | null;
-  notes: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -65,7 +62,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
     setError('');
     const { data, error: queryError } = await supabase
       .from('service_journeys')
-      .select('id,service_type,status,priority,source,outcome,notes,created_at,updated_at')
+      .select('id,service_type,status,priority,created_at,updated_at')
       .eq('customer_id', userId)
       .order('updated_at', { ascending: false })
       .limit(100);
@@ -113,8 +110,6 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{serviceLabels[journey.service_type] || journey.service_type.replace(/_/g, ' ')}</h3><Badge variant={statusTone(journey.status)}>{journey.status.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Priority: {journey.priority.toLowerCase()} · Updated {dateLabel(journey.updated_at)}</p></div>
               </div>
-              {journey.outcome && <div className="mt-3 rounded-xl border border-primary/15 bg-primary/5 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Latest outcome</p><p className="mt-1 text-sm">{journey.outcome}</p></div>}
-              {journey.notes && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{journey.notes}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Opened {dateLabel(journey.created_at)}</span><span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> Last update {dateLabel(journey.updated_at)}</span></div>
             </article>;
           })}</div>}
