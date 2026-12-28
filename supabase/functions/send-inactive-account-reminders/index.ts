@@ -71,15 +71,20 @@ async function birthday(c:any){const n=lagos(),excluded=await excludedIds(),user
 async function profileCompletion(c:any){const excluded=await excludedIds(),users=await emails();const threshold=Number(c.threshold_value)||80;const{data:p,error}=await supabase.from("profiles").select("id,first_name,profile_completion_percentage,is_active").lt("profile_completion_percentage",threshold).eq("is_active",true);if(error)throw error;let sent=0,failed=0;for(const x of p||[]){if(excluded.has(x.id))continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at)continue;const r=await send(c,u,x.first_name||"Valued Client",{name:x.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,completion_percentage:String(x.profile_completion_percentage??0)});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,threshold}}
 async function paymentReminder(c:any){const excluded=await excludedIds(),users=await emails();const cooldown=Number(c.cooldown_days)||7;const since=new Date(Date.now()-cooldown*86400000).toISOString();const{data:logs,error:le}=await supabase.from("email_logs").select("recipient_email,created_at,subject").gte("created_at",since).ilike("subject","%payment%");if(le)throw le;const recent=new Set((logs||[]).map((x:any)=>x.recipient_email));const{data:p,error}=await supabase.from("payments").select("user_id,property_id,total_amount,amount_paid,balance,status,reference").gt("balance",0);if(error)throw error;const{data:mp,error:me}=await supabase.from("my_properties").select("user_id,property_name,plot_id,balance").gt("balance",0);if(me)throw me;const prop=new Map((mp||[]).map((x:any)=>[x.user_id,x]));let sent=0,failed=0;for(const x of p||[]){if(!x.user_id||excluded.has(x.user_id)||Number(x.balance)<=0)continue;const u=users.get(x.user_id);if(!u?.email||!u.email_confirmed_at||u.deleted_at||recent.has(u.email))continue;const q=prop.get(x.user_id);const r=await send(c,u,u.user_metadata?.first_name||"Valued Client",{name:u.user_metadata?.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,balance:`₦${Number(x.balance).toLocaleString("en-NG")}`,amount_due:`₦${Number(x.balance).toLocaleString("en-NG")}`,property_name:q?.property_name||"Your Bridgefort property",plot_id:q?.plot_id||x.property_id||""});if(r.ok)sent++;else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed}}
 async function developmentFeeNotice(c:any){
+  const rules=c.audience_rules||{};
+  const audienceMode=rules.audience_mode==="development_fee_customers"?"development_fee_customers":"all_customer_accounts";
+  const feeStatus=["fully_paid","outstanding","pending_evidence"].includes(rules.fee_status)?rules.fee_status:"all";
+  const selectedEstates=new Set((Array.isArray(rules.estate_names)?rules.estate_names:[]).map((x:any)=>String(x).trim().toLowerCase()).filter(Boolean));
   const {data:adminRoles,error:adminRoleError}=await supabase.from("user_roles").select("user_id").in("role",["admin","super_admin","team_leader","global_admin","it_admin","manager","admin_dir"]);
   if(adminRoleError)throw adminRoleError;
   const excluded=new Set((adminRoles||[]).map((x:any)=>x.user_id));
-  const [authUsers,profiles,obligations,payments,estates]=await Promise.all([
+  const [authUsers,profiles,obligations,payments,estates,allocations]=await Promise.all([
     allAuthUsers(),
     allRows("profiles","id,first_name,last_name,is_active"),
     allRows("estate_fee_obligations","id,user_id,estate_id,fee_name,amount_due,status"),
     allRows("estate_fee_payments","obligation_id,amount,status"),
-    allRows("estate","id,name")
+    allRows("estate","id,name"),
+    allRows("client_allocations","user_id,estate_name_snapshot")
   ]);
   const users=new Map(authUsers.map((u:any)=>[u.id,u]));
   const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
@@ -87,44 +92,63 @@ async function developmentFeeNotice(c:any){
   const paidByObligation=new Map<string,number>();
   const pendingByObligation=new Set<string>();
   for(const p of payments){
-    if(p.status==="approved")paidByObligation.set(p.obligation_id,(paidByObligation.get(p.obligation_id)||0)+Number(p.amount||0));
-    if(p.status==="pending")pendingByObligation.add(p.obligation_id);
+    if(String(p.status||"").toLowerCase()==="approved")paidByObligation.set(p.obligation_id,(paidByObligation.get(p.obligation_id)||0)+Number(p.amount||0));
+    if(["pending","submitted","under_review"].includes(String(p.status||"").toLowerCase()))pendingByObligation.add(p.obligation_id);
   }
-  const byUser=new Map<string,{name:string;user:any;estateNames:Set<string>;outstanding:number}>();
+  const feeByUser=new Map<string,{estateNames:Set<string>;outstanding:number;hasFee:boolean;hasPending:boolean;allPaid:boolean}>();
   for(const o of obligations){
-    if(o.status!=="active"||String(o.fee_name||"").trim().toLowerCase()!=="development fee")continue;
-    const due=Number(o.amount_due||0);
+    if(String(o.fee_name||"").trim().toLowerCase()!=="development fee"||["cancelled","void","rejected"].includes(String(o.status||"").toLowerCase()))continue;
+    if(!o.user_id)continue;
+    const due=Math.max(0,Number(o.amount_due||0));
     const approved=paidByObligation.get(o.id)||0;
-    if(due<=0||due-approved<=0.005||pendingByObligation.has(o.id))continue;
-    if(!o.user_id||excluded.has(o.user_id))continue;
-    const u=users.get(o.user_id);
-    const p=profileById.get(o.user_id);
-    if(!u?.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date())||p?.is_active===false)continue;
-    const email=String(u.email).trim();
-    if(email.split("@").length!==2||!email.includes(".")||email.includes(" "))continue;
-    const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Client";
-    const row=byUser.get(o.user_id)||{name,user:u,estateNames:new Set<string>(),outstanding:0};
+    const balance=Math.max(0,due-approved);
+    const row=feeByUser.get(o.user_id)||{estateNames:new Set<string>(),outstanding:0,hasFee:false,hasPending:false,allPaid:true};
+    row.hasFee=true;
+    row.outstanding+=balance;
+    row.hasPending=row.hasPending||pendingByObligation.has(o.id);
+    row.allPaid=row.allPaid&&balance<=0.005;
     const estateName=estateById.get(o.estate_id);
     if(estateName)row.estateNames.add(String(estateName));
-    row.outstanding+=due-approved;
-    byUser.set(o.user_id,row);
+    feeByUser.set(o.user_id,row);
+  }
+  const allocationEstates=new Map<string,Set<string>>();
+  for(const a of allocations){
+    if(!a.user_id||!a.estate_name_snapshot)continue;
+    const set=allocationEstates.get(a.user_id)||new Set<string>();
+    set.add(String(a.estate_name_snapshot));
+    allocationEstates.set(a.user_id,set);
   }
   const cooldown=Math.max(1,Number(c.cooldown_days)||30);
   const since=new Date(Date.now()-cooldown*86400000).toISOString();
   const {data:recent,error:recentError}=await supabase.from("email_delivery_events").select("recipient_email,created_at").eq("template_key","development_fee_notice").eq("status","sent").gte("created_at",since);
   if(recentError)throw recentError;
   const recentlySent=new Set((recent||[]).map((x:any)=>String(x.recipient_email||"").toLowerCase()));
-  let sent=0,failed=0,skipped=0;
-  for(const row of byUser.values()){
-    if(recentlySent.has(String(row.user.email).toLowerCase())){skipped++;continue;}
-    const estateName=Array.from(row.estateNames).sort().join(", ")||"your Bridgefort estate subscription";
-    const r=await send(c,row.user,row.name,{name:row.name,email:row.user.email,date:new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date()),estate_name:estateName});
+  let sent=0,failed=0,skipped=0,eligible=0;
+  for(const profile of profiles){
+    const userId=profile.id;
+    if(!userId||excluded.has(userId))continue;
+    const u=users.get(userId);
+    if(!u?.email||u.deleted_at)continue;
+    const email=String(u.email).trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
+    const fee=feeByUser.get(userId)||{estateNames:new Set<string>(),outstanding:0,hasFee:false,hasPending:false,allPaid:false};
+    if(audienceMode==="development_fee_customers"&&!fee.hasFee)continue;
+    if(feeStatus==="fully_paid"&&(!fee.hasFee||!fee.allPaid))continue;
+    if(feeStatus==="outstanding"&&(!fee.hasFee||fee.outstanding<=0.005))continue;
+    if(feeStatus==="pending_evidence"&&(!fee.hasFee||!fee.hasPending))continue;
+    const estateNames=new Set<string>([...fee.estateNames,...(allocationEstates.get(userId)||[])]);
+    if(selectedEstates.size&&!Array.from(estateNames).some((name)=>selectedEstates.has(String(name).trim().toLowerCase())))continue;
+    eligible++;
+    if(recentlySent.has(email)){skipped++;continue;}
+    const name=[profile.first_name,profile.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Client";
+    const estateName=Array.from(estateNames).sort().join(", ")||"your Bridgefort properties";
+    const r=await send(c,u,name,{name,email:u.email,date:new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date()),estate_name:estateName});
     if(r.ok&&!r.skipped)sent++;
     else if(r.skipped)skipped++;
     else failed++;
   }
   await record(c,sent,failed?"completed_with_errors":"completed");
-  return{campaign:c.campaign_key,sent,failed,skipped,eligible:byUser.size,cooldown_days:cooldown};
+  return{campaign:c.campaign_key,sent,failed,skipped,eligible,audience_mode:audienceMode,fee_status:feeStatus,estate_filter:Array.from(selectedEstates),cooldown_days:cooldown};
 }
 async function renewal(c:any){const excluded=await excludedIds(),users=await emails(),days=Number(c.threshold_value)||30;const limit=new Date(Date.now()+days*86400000).toISOString();const{data:p,error}=await supabase.from("profiles").select("id,first_name,registration_expires_at,renewal_reminder_sent_at,is_active").not("registration_expires_at","is",null).eq("is_active",true).lte("registration_expires_at",limit).gte("registration_expires_at",new Date().toISOString());if(error)throw error;let sent=0,failed=0;for(const x of p||[]){if(excluded.has(x.id))continue;const u=users.get(x.id);if(!u?.email||!u.email_confirmed_at||u.deleted_at)continue;if(x.renewal_reminder_sent_at&&new Date(x.renewal_reminder_sent_at)>new Date(Date.now()-Math.max(1,Number(c.cooldown_days)||7)*86400000))continue;const r=await send(c,u,x.first_name||"Valued Client",{name:x.first_name||"Valued Client",email:u.email,date:today(),login_url:LOGIN,website:WEBSITE,expiry_date:formatDate(x.registration_expires_at)});if(r.ok){sent++;await supabase.from("profiles").update({renewal_reminder_sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",x.id)}else failed++}await record(c,sent,failed?"completed_with_errors":"completed");return{campaign:c.campaign_key,sent,failed,days}}
 async function allocationUpdate(c:any){
