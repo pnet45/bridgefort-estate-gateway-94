@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
-import { isMissingGmailMessageError } from "../_shared/gmail-auto-ack.ts";
+import { isMissingGmailMessageError, uniqueGmailAutoAckAccounts } from "../_shared/gmail-auto-ack.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -189,7 +189,10 @@ Deno.serve(async (req) => {
       .order("updated_at", { ascending: true }).limit(50);
     if (error) throw error;
     const totals = { mailboxes: 0, sent: 0, skipped: 0, errors: 0 };
-    for (const token of tokens || []) {
+    // Gmail history is shared by aliases authenticated to the same Google account.
+    // Process that history once, otherwise each alias can reply to the same message.
+    const uniqueTokens = uniqueGmailAutoAckAccounts(tokens || []);
+    for (const token of uniqueTokens) {
       totals.mailboxes++;
       try {
         const result = await processMailbox(svc, token);
