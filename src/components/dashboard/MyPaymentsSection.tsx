@@ -42,6 +42,7 @@ const MyPaymentsSection: React.FC = () => {
   const [payments, setPayments] = useState<any[]>([]);
   const [docPayments, setDocPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const formatCountdown = (days: number) => {
     if (days <= 0) return 'Complete';
@@ -54,7 +55,8 @@ const MyPaymentsSection: React.FC = () => {
     let cancelled = false;
 
     async function fetchPayments() {
-      if (!user) return;
+      if (!user) { setLoading(false); return; }
+      setLoadError("");
 
       const [{ data: normal, error: err1 }, { data: docs, error: err2 }] = await Promise.all([
         supabase
@@ -72,6 +74,7 @@ const MyPaymentsSection: React.FC = () => {
       if (!cancelled) {
         setPayments(normal || []);
         setDocPayments(docs || []);
+        if (err1 || err2) setLoadError("Some payment records could not be loaded. Refresh the page to try again.");
         setLoading(false);
       }
     }
@@ -109,7 +112,7 @@ const MyPaymentsSection: React.FC = () => {
       <div className="space-y-4">
         <Card>
           <CardHeader><CardTitle>My Payments</CardTitle></CardHeader>
-          <CardContent><p className="text-muted-foreground">No payment records found.</p></CardContent>
+          <CardContent>{loadError ? <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">{loadError}</div> : <p className="text-muted-foreground">No payment records found.</p>}</CardContent>
         </Card>
         <BankTransferSubmission />
       </div>
@@ -130,6 +133,7 @@ const MyPaymentsSection: React.FC = () => {
         <CardTitle>My Payments</CardTitle>
       </CardHeader>
       <CardContent>
+        {loadError && <div role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">{loadError}</div>}
         <div className="space-y-4">
           {promoPlans.length > 0 && (
             <>
@@ -202,10 +206,12 @@ const MyPaymentsSection: React.FC = () => {
           {/* Regular Estate Payments */}
           {standardPayments.map((pm) => {
             // Calculate progress
-            const totalPayments = pm.months;
-            const monthlyPayment = Math.ceil(Number(pm.total_amount) / totalPayments);
-            const paidPayments = Math.floor(Number(pm.amount_paid) / monthlyPayment);
-            const percentPaid = Math.round((Number(pm.amount_paid) / Number(pm.total_amount)) * 100);
+            const totalPayments = Math.max(0, Number(pm.months) || 0);
+            const totalAmount = Math.max(0, Number(pm.total_amount) || 0);
+            const amountPaid = Math.max(0, Number(pm.amount_paid) || 0);
+            const monthlyPayment = totalPayments > 0 ? Math.ceil(totalAmount / totalPayments) : 0;
+            const paidPayments = monthlyPayment > 0 ? Math.floor(amountPaid / monthlyPayment) : 0;
+            const percentPaid = totalAmount > 0 ? Math.min(100, Math.max(0, Math.round((amountPaid / totalAmount) * 100))) : 0;
             return (
               <div
                 key={pm.id}
