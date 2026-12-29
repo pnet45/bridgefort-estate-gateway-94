@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import TestDocumentMode from "@/components/admin/TestDocumentMode";
+import ClientDocumentationStatus from "./ClientDocumentationStatus";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -220,6 +221,7 @@ const DocumentationPricingTab: React.FC = () => {
         </CardContent>
       </Card>
       <div className="mt-6 space-y-3">
+        <ClientDocumentationStatus />
         <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25">
           <h3 className="font-bold text-emerald-950 dark:text-emerald-100">Your document status</h3>
           <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Payment confirmation and document preparation are handled against your property record. A document is downloadable only after an authorised Bridgefort administrator completes and issues it.</p>
