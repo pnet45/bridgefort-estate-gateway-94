@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     const updates: Record<string, unknown> = {};
     if (typeof body.subject === "string") {
       const subject = body.subject.trim();
-      if (!subject || subject.length > 180 || /[\\r\\n]/.test(subject)) return json({ error: "Subject must be 1–180 characters on one line." }, 400);
+      if (!subject || subject.length > 180 || /[\r\n]/.test(subject)) return json({ error: "Subject must be 1–180 characters on one line." }, 400);
       updates.gmail_auto_ack_subject = subject;
     }
     if (typeof body.message === "string") {
