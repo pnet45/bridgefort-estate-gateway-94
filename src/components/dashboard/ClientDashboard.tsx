@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import OverviewTab from './tabs/OverviewTab';
 import ServiceJourneyTab from './tabs/ServiceJourneyTab';
@@ -33,6 +34,7 @@ const ClientDashboard = () => {
   const [userPosts, setUserPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const fetchUserData = async () => {
     if (!user) return;
@@ -96,8 +98,11 @@ const ClientDashboard = () => {
 
   return (
     <div className="container-custom w-full min-w-0 max-w-screen-2xl px-2 pb-6 pt-4 sm:px-5 lg:pl-0 lg:pr-5 lg:pt-5">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className={"grid w-full min-w-0 grid-cols-1 gap-4 " + (sidebarCollapsed ? "lg:grid-cols-[5.5rem_minmax(0,1fr)]" : "lg:grid-cols-[15rem_minmax(0,1fr)]")}>
         <aside className="relative z-40 lg:sticky lg:top-20 lg:h-[calc(100dvh-6rem)] lg:self-start">
+          <button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? "Expand dashboard menu" : "Collapse dashboard menu"} title={sidebarCollapsed ? "Expand menu" : "Collapse menu"} className="mb-2 hidden w-full items-center justify-center gap-2 rounded-xl border border-border/70 bg-card/80 p-2 text-xs font-semibold text-foreground shadow-sm backdrop-blur-xl hover:bg-muted lg:flex">
+            {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4"/> : <><PanelLeftClose className="h-4 w-4"/><span>Collapse menu</span></>}
+          </button>
           <div className="mb-2 hidden rounded-2xl border border-white/60 bg-white/75 px-4 py-3 shadow-inner backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70 lg:block">
             <p className="text-sm font-bold text-slate-900 dark:text-white">Client Workspace</p>
             <p className="text-[11px] text-slate-600 dark:text-slate-300">Your Bridgefort account</p>
@@ -125,7 +130,7 @@ const ClientDashboard = () => {
           )}
         </TabsList>
         </aside>
-        <main className="min-w-0 pt-[15rem] sm:pt-[13rem] lg:h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pt-0 lg:pr-1">
+        <main className="min-w-0 pt-[25rem] sm:pt-[19rem] lg:h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pt-0 lg:pr-1">
         <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
           <OverviewTab inspections={inspections} fetchUserData={fetchUserData} />
         </TabsContent>
