@@ -95,7 +95,7 @@ const DocumentationPricingTab: React.FC = () => {
   const getEstateDocTypePrice = (estateId: string, docType: DocumentationType) => {
     const p = docPricing[estateId];
     const field = DOC_TYPE_TO_PRICING_FIELD[docType.name];
-    if (p && field && p[field]) {
+    if (p && field && p[field] !== null && p[field] !== undefined) {
       return p[field] as number;
     }
     return docType.price;
@@ -226,7 +226,7 @@ const DocumentationPricingTab: React.FC = () => {
           <h3 className="font-bold text-emerald-950 dark:text-emerald-100">Your document status</h3>
           <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Payment confirmation and document preparation are handled against your property record. A document is downloadable only after an authorised Bridgefort administrator completes and issues it.</p>
         </div>
-        <TestDocumentMode mode="customer" />
+        {user?.email?.toLowerCase() === "testmail11@bridgeforthomes.com" && <TestDocumentMode mode="customer" />}
       </div>
     </div>
   );
