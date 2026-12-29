@@ -25,6 +25,8 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [estates, setEstates] = useState<any[]>([]);
+  const [estatesError, setEstatesError] = useState('');
+  const [loadingEstates, setLoadingEstates] = useState(true);
   const [formData, setFormData] = useState({
     estate_name: initialEstateName || '',
     inspection_date: '',
@@ -43,20 +45,21 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
   }, [initialEstateName]);
 
   const fetchEstates = async () => {
+    setLoadingEstates(true);
+    setEstatesError('');
     try {
       const { data, error } = await supabase
         .from('estate')
         .select('name')
         .order('name');
 
-      if (error) {
-        console.error('Error fetching estates:', error);
-        return;
-      }
-
+      if (error) throw error;
       setEstates(data || []);
     } catch (error) {
       console.error('Error fetching estates:', error);
+      setEstatesError('The estate list could not be loaded. Refresh it before booking your inspection.');
+    } finally {
+      setLoadingEstates(false);
     }
   };
 
@@ -73,11 +76,15 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
     }
 
     if (!formData.estate_name || !formData.inspection_date || !formData.inspection_time) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all required fields",
-        variant: "destructive"
-      });
+      toast({ title: "Missing information", description: "Please fill in all required fields", variant: "destructive" });
+      return;
+    }
+    const selectedDate = new Date(formData.inspection_date + "T00:00:00");
+    const earliestDate = new Date();
+    earliestDate.setHours(0, 0, 0, 0);
+    earliestDate.setDate(earliestDate.getDate() + 1);
+    if (Number.isNaN(selectedDate.getTime()) || selectedDate < earliestDate) {
+      toast({ title: "Choose a future date", description: "Inspection bookings must be scheduled from tomorrow onward.", variant: "destructive" });
       return;
     }
 
@@ -159,8 +166,9 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
 
   // Get tomorrow's date as minimum date
   const tomorrow = new Date();
+  tomorrow.setHours(0, 0, 0, 0);
   tomorrow.setDate(tomorrow.getDate() + 1);
-  const minDate = tomorrow.toISOString().split('T')[0];
+  const minDate = [tomorrow.getFullYear(), String(tomorrow.getMonth() + 1).padStart(2, '0'), String(tomorrow.getDate()).padStart(2, '0')].join('-');
 
   return (
     <Card className="w-full max-w-md">
@@ -175,6 +183,7 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {estatesError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"><span>{estatesError}</span><Button type="button" variant="outline" size="sm" onClick={() => void fetchEstates()}>Refresh estates</Button></div>}
           <EstateSelect
             estates={estates}
             value={formData.estate_name}
@@ -196,9 +205,9 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
           <Button 
             type="submit"
             className="w-full bg-estate-blue hover:bg-estate-darkBlue"
-            disabled={isSubmitting}
+            disabled={isSubmitting || loadingEstates || Boolean(estatesError) || estates.length === 0}
           >
-            {isSubmitting ? 'Booking...' : 'Book Inspection'}
+            {isSubmitting ? 'Booking...' : loadingEstates ? 'Loading estates…' : 'Book Inspection'}
           </Button>
         </form>
       </CardContent>
