@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import TestDocumentMode from "@/components/admin/TestDocumentMode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -155,16 +156,20 @@ const DocumentationPricingTab: React.FC = () => {
 
   return (
     <div>
-      <h2 className="text-3xl font-bold text-primary mb-4">Estate Documentation Services</h2>
+      <div className="mb-5 rounded-3xl border border-violet-200/70 bg-gradient-to-br from-violet-100 via-white to-amber-50 p-5 shadow-[8px_8px_22px_rgba(35,25,55,0.10),-5px_-5px_16px_rgba(255,255,255,0.8)] backdrop-blur-xl dark:border-violet-900/50 dark:from-violet-950/50 dark:via-slate-900 dark:to-amber-950/20">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-800 dark:text-violet-300">Bridgefort Client Services</p>
+        <h2 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">Documentation Centre</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">View current documentation fees for each estate, understand what each document covers, and follow the payment and issuance status of documents connected to your property. Official documents become available in your account only after Bridgefort has completed and issued them.</p>
+      </div>
       
-      <Card className="mb-6">
+      <Card className="mb-6 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
         <CardHeader><CardTitle>Available Documentation Services</CardTitle></CardHeader>
         <CardContent>
           <div className="grid md:grid-cols-3 gap-4 mb-4">
             {documentationTypes.map((docType) => (
-              <div key={docType.id} className="border rounded-lg p-4">
+              <div key={docType.id} className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-white p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] dark:border-violet-900/60 dark:from-violet-950/50 dark:via-slate-900 dark:to-slate-900">
                 <h3 className="font-semibold text-primary">{docType.name}</h3>
-                <p className="text-2xl font-bold">₦{docType.price.toLocaleString()}</p>
+                <p className="mt-2 text-2xl font-extrabold tracking-tight text-violet-900 dark:text-violet-200">₦{docType.price.toLocaleString()}</p>
                 <p className="text-sm text-muted-foreground">{docType.description}</p>
               </div>
             ))}
@@ -172,28 +177,21 @@ const DocumentationPricingTab: React.FC = () => {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle>Select Estate for Documentation</CardTitle></CardHeader>
+      <Card className="overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
+        <CardHeader><CardTitle className="text-slate-950 dark:text-white">Estate-specific documentation prices</CardTitle><p className="text-sm text-muted-foreground">Expand an estate to view its itemised fees and add the documents you need.</p></CardHeader>
         <CardContent>
           {estates.length === 0 ? <div>No estates found.</div> : (
             <div className="space-y-6">
               {estates.map((estate) => {
                 const bundleTotal = getEstateDocTotal(estate.id);
                 return (
-                  <div key={estate.id} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h3 className="font-semibold text-primary text-lg">{estate.name}</h3>
-                        <p className="text-muted-foreground">{estate.location}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Bundle Total</p>
-                        <p className="text-lg font-bold text-primary">₦{bundleTotal.toLocaleString()}</p>
-                        <Button size="sm" onClick={() => handleAddBundleToCart(estate)} className="mt-1">
-                          Add Complete Bundle
-                        </Button>
-                      </div>
-                    </div>
+                  <details key={estate.id} className="group rounded-2xl border border-border/70 bg-card/70 p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] backdrop-blur-xl" open={estates.length===1}>
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
+                      <div><h3 className="font-semibold text-primary text-lg">{estate.name}</h3><p className="text-sm text-muted-foreground">{estate.location}</p></div>
+                      <div className="text-right"><p className="text-xs text-muted-foreground">Complete bundle</p><p className="text-xl font-extrabold text-primary">₦{bundleTotal.toLocaleString()}</p><span className="text-xs font-semibold text-violet-700 dark:text-violet-300">View itemised prices +</span></div>
+                    </summary>
+                    <div className="mt-4 border-t border-border/70 pt-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Choose individual documents or add the full bundle.</p><Button size="sm" onClick={() => handleAddBundleToCart(estate)} className="bg-violet-800 text-white hover:bg-violet-900">Add Complete Bundle</Button></div>
                     <div className="grid md:grid-cols-3 gap-3">
                       {documentationTypes.map((docType) => {
                         const itemId = `doc-${estate.id}-${docType.id}`;
@@ -213,13 +211,21 @@ const DocumentationPricingTab: React.FC = () => {
                         );
                       })}
                     </div>
-                  </div>
+                    </div>
+                  </details>
                 );
               })}
             </div>
           )}
         </CardContent>
       </Card>
+      <div className="mt-6 space-y-3">
+        <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25">
+          <h3 className="font-bold text-emerald-950 dark:text-emerald-100">Your document status</h3>
+          <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Payment confirmation and document preparation are handled against your property record. A document is downloadable only after an authorised Bridgefort administrator completes and issues it.</p>
+        </div>
+        <TestDocumentMode mode="customer" />
+      </div>
     </div>
   );
 };
