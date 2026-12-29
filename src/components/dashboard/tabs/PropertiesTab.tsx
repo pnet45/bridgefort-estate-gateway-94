@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 import { Building, CalendarDays, CheckCircle2, Clock3, CreditCard, FileText, Loader2, Upload, WalletCards } from 'lucide-react';
 
 const money = (value: number) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(value || 0);
@@ -30,11 +31,12 @@ const PropertiesTab = () => {
   const [loadWarning, setLoadWarning] = useState('');
   const [feePaymentHistoryUnavailable, setFeePaymentHistoryUnavailable] = useState(false);
   const loadInFlight = useRef(false);
+  const hasLoadedRef = useRef(false);
 
   const loadProperties = async () => {
     if (loadInFlight.current) return;
     loadInFlight.current = true;
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     setError('');
     setLoadWarning('');
     setFeePaymentHistoryUnavailable(false);
@@ -119,6 +121,7 @@ const PropertiesTab = () => {
       setError('We could not load all your property information. Please refresh to try again.');
     } finally {
       loadInFlight.current = false;
+      hasLoadedRef.current = true;
       setLoading(false);
     }
   };
@@ -231,7 +234,7 @@ const PropertiesTab = () => {
       if (insertError) throw insertError;
       setEstateFeeDrafts((current) => ({ ...current, [obligation.id]: { amount: '', reference: '', transferDate: '', file: null } }));
       await loadProperties();
-      setError('Transfer evidence submitted. The fee will only count as paid after Bridgefort verifies the funds.');
+      toast.success('Transfer evidence submitted. It will count as paid only after Bridgefort verifies the funds.');
     } catch (e: any) {
       if (uploadedPath) {
         const { error: cleanupError } = await supabase.storage.from('bank-transfer-receipts').remove([uploadedPath]);
@@ -258,7 +261,7 @@ const PropertiesTab = () => {
 
   if (loading) return <Card className="border-white/10 bg-background/70 backdrop-blur-xl"><CardContent className="flex items-center justify-center py-16"><Loader2 className="mr-2 animate-spin" /> Loading your properties...</CardContent></Card>;
 
-  return <div className="min-w-0 space-y-4 sm:space-y-6">{loadWarning && <div role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">{loadWarning}</div>}<Card className="overflow-hidden rounded-3xl border border-white/70 bg-card/90 shadow-[8px_8px_22px_rgba(35,25,55,0.10),-5px_-5px_16px_rgba(255,255,255,0.8)] backdrop-blur-xl dark:border-white/10 dark:shadow-[8px_8px_22px_rgba(0,0,0,0.3)]"><CardHeader className="border-b border-border/70 bg-gradient-to-r from-violet-100/80 via-white/70 to-amber-50/70 dark:from-violet-950/40 dark:via-slate-900/70 dark:to-amber-950/20"><CardTitle className="flex items-center gap-2"><Building size={20} /> My Properties</CardTitle><p className="text-sm text-muted-foreground">Track your estate purchases, plots, documentation, payments and progress in one place.</p></CardHeader><CardContent className="min-w-0 space-y-4 p-3 sm:space-y-5 sm:p-5 md:p-6">{error && <div className="rounded-xl border border-red-500/30 bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950/30 dark:text-red-200">{error}</div>}{!grouped.length ? <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-muted-foreground">No purchased property found yet. Start browsing available properties to make your first purchase.</div> : grouped.map((p) => { const paid=asNumber(p.amount_paid), total=asNumber(p.total_amount), balance=p.balance, progress=total?Math.min((paid/total)*100,100):0, events=timelines[p.order_id]||[], schedule=installments[p.order_id]||[]; return <div key={p.order_id} className="min-w-0 rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-violet-50/70 p-3 shadow-[5px_5px_14px_rgba(35,25,55,0.08),-3px_-3px_10px_rgba(255,255,255,0.75)] dark:to-violet-950/20 dark:shadow-[5px_5px_14px_rgba(0,0,0,0.22)] sm:p-5"><div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-semibold">{p.property_name||'Estate Property'}</h3><Badge variant={balance<=0?'default':'secondary'}>{balance<=0?'Fully Paid':'Ongoing'}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{p.property_type||'Estate Land'} • <strong>Purchased quantity: {p.purchaseQuantity || 'Not specified'}</strong></p></div><div className="text-sm text-muted-foreground">Order #{String(p.order_id).slice(0,8)}</div></div>{(() => {
+  return <div className="min-w-0 space-y-4 sm:space-y-6">{loadWarning && <div role="status" className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"><span>{loadWarning}</span><Button type="button" size="sm" variant="outline" className="min-h-10 shrink-0" onClick={() => void loadProperties()}>Refresh details</Button></div>}<Card className="overflow-hidden rounded-3xl border border-white/70 bg-card/90 shadow-[8px_8px_22px_rgba(35,25,55,0.10),-5px_-5px_16px_rgba(255,255,255,0.8)] backdrop-blur-xl dark:border-white/10 dark:shadow-[8px_8px_22px_rgba(0,0,0,0.3)]"><CardHeader className="border-b border-border/70 bg-gradient-to-r from-violet-100/80 via-white/70 to-amber-50/70 dark:from-violet-950/40 dark:via-slate-900/70 dark:to-amber-950/20"><CardTitle className="flex items-center gap-2"><Building size={20} /> My Properties</CardTitle><p className="text-sm text-muted-foreground">Track your estate purchases, plots, documentation, payments and progress in one place.</p></CardHeader><CardContent className="min-w-0 space-y-4 p-3 sm:space-y-5 sm:p-5 md:p-6">{error && <div role="alert" className="flex flex-col gap-2 rounded-xl border border-red-500/30 bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950/30 dark:text-red-200 sm:flex-row sm:items-center sm:justify-between"><span>{error}</span><Button type="button" size="sm" variant="outline" className="min-h-10 shrink-0" onClick={() => void loadProperties()}>Refresh</Button></div>}{!grouped.length ? <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center text-muted-foreground">No purchased property found yet. Start browsing available properties to make your first purchase.</div> : grouped.map((p) => { const paid=asNumber(p.amount_paid), total=asNumber(p.total_amount), balance=p.balance, progress=total?Math.min((paid/total)*100,100):0, events=timelines[p.order_id]||[], schedule=installments[p.order_id]||[]; return <div key={p.order_id} className="min-w-0 rounded-2xl border border-border/70 bg-gradient-to-br from-card via-card to-violet-50/70 p-3 shadow-[5px_5px_14px_rgba(35,25,55,0.08),-3px_-3px_10px_rgba(255,255,255,0.75)] dark:to-violet-950/20 dark:shadow-[5px_5px_14px_rgba(0,0,0,0.22)] sm:p-5"><div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between"><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-lg font-semibold">{p.property_name||'Estate Property'}</h3><Badge variant={balance<=0?'default':'secondary'}>{balance<=0?'Fully Paid':'Ongoing'}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{p.property_type||'Estate Land'} • <strong>Purchased quantity: {p.purchaseQuantity || 'Not specified'}</strong></p></div><div className="text-sm text-muted-foreground">Order #{String(p.order_id).slice(0,8)}</div></div>{(() => {
  const propertyAllocations = allocations.filter((allocation: any) => allocation.order_id === p.order_id && (!allocation.property_id || !p.item_property_id || allocation.property_id === p.item_property_id));
  const labels: Record<string,string> = {pending:'Pending allocation',allocated:'Allocated',possession_ready:'Possession ready',possessed:'Possessed',cancelled:'Cancelled'};
  return <section className="mt-4 rounded-xl border border-primary/20 bg-primary/5 p-4" aria-label="Allocation and possession details">
