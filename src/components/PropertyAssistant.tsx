@@ -931,7 +931,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
 
       {launcherVisible && <Button
         type="button"
-        className={`touch-none h-12 min-w-12 rounded-full bg-primary text-white shadow-lg hover:bg-primary/90 sm:h-14 ${launcherCompact && !isOpen ? 'w-12 px-0' : 'px-4'}`}
+        className={`touch-none h-11 w-11 min-w-11 rounded-full bg-primary p-0 text-white shadow-lg hover:bg-primary/90 sm:h-14 sm:w-auto sm:min-w-12 sm:px-4 ${launcherCompact && !isOpen ? 'sm:w-14 sm:px-0' : ''}`}
         onClick={() => {
           if (draggedRef.current) { draggedRef.current = false; return; }
           openAssistant();
@@ -941,8 +941,9 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
         aria-expanded={isOpen}
         aria-haspopup="dialog"
       >
-        {isOpen ? <X size={20} /> : launcherCompact ? <MessageCircle size={20} /> : <><Move size={15} /><MessageCircle size={19} /></>}
-        {!launcherCompact && <span>{isOpen ? 'Close Leo' : 'Chat with Leo'}</span>}
+        {isOpen ? <X size={20} /> : <MessageCircle size={20} className="sm:hidden" />}
+        {!isOpen && <span className="hidden sm:inline-flex"><Move size={15} /><MessageCircle size={19} /></span>}
+        <span className="hidden sm:inline">{isOpen ? 'Close Leo' : 'Chat with Leo'}</span>
       </Button>}
     </div>
   );
