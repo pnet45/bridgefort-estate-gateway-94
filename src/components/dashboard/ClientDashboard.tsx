@@ -18,7 +18,6 @@ import ProfilesManagementTab from './tabs/ProfilesManagementTab';
 import { ProfileLeaderboardTab } from './tabs/ProfileLeaderboardTab';
 import UserManagementTab from './tabs/UserManagementTab';
 import EmailPreferencesTab from './EmailPreferencesTab';
-import TestDocumentMode from '@/components/admin/TestDocumentMode';
 import { useAuth } from '@/contexts/auth';
 import { isAdminRole } from '@/lib/rbac';
 import { supabase } from '@/integrations/supabase/client';
@@ -96,18 +95,22 @@ const ClientDashboard = () => {
   };
 
   return (
-    <div className="container-custom w-full min-w-0 max-w-screen-2xl px-3 py-5 sm:px-5 md:py-8">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
-        <TabsList className="flex h-auto w-full max-w-full gap-1.5 overflow-x-auto overscroll-x-contain rounded-2xl border border-border/70 bg-muted/70 p-1.5 mb-4 shadow-inner [scrollbar-width:thin]">
+    <div className="container-custom w-full min-w-0 max-w-screen-2xl px-2 pb-6 pt-4 sm:px-5 lg:pl-0 lg:pr-5 lg:pt-5">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="grid w-full min-w-0 grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside className="relative z-40 lg:sticky lg:top-20 lg:h-[calc(100dvh-6rem)] lg:self-start">
+          <div className="mb-2 hidden rounded-2xl border border-white/60 bg-white/75 px-4 py-3 shadow-inner backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70 lg:block">
+            <p className="text-sm font-bold text-slate-900 dark:text-white">Client Workspace</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">Your Bridgefort account</p>
+          </div>
+        <TabsList aria-label="Client dashboard navigation" className="fixed left-2 right-2 top-[4.5rem] z-40 grid h-auto grid-cols-3 gap-1.5 rounded-2xl border border-white/60 bg-white/90 p-2 shadow-[8px_8px_22px_rgba(35,25,55,0.14),-4px_-4px_14px_rgba(255,255,255,0.8)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/90 sm:grid-cols-4 lg:static lg:col-span-1 lg:flex lg:h-[calc(100dvh-6rem)] lg:w-full lg:flex-col lg:items-stretch lg:overflow-y-auto lg:rounded-3xl lg:bg-white/75 lg:p-3 lg:shadow-[8px_8px_24px_rgba(35,25,55,0.12)] lg:dark:bg-slate-950/75">
           <TabsTrigger value="overview" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Overview</TabsTrigger>
           <TabsTrigger value="service-journey" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Service Journey</TabsTrigger>
           <TabsTrigger value="properties" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Properties</TabsTrigger>
           <TabsTrigger value="documentation" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Documentation</TabsTrigger>
-          <TabsTrigger value="test-documents" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground">Test Documents</TabsTrigger>
-          <TabsTrigger value="agrovest" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Agrovest</TabsTrigger>
+                    <TabsTrigger value="agrovest" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Agrovest</TabsTrigger>
           <TabsTrigger value="orders" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Orders</TabsTrigger>
           <TabsTrigger value="inspections" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Inspections</TabsTrigger>
-          <TabsTrigger value="payments" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Payments</TabsTrigger>
+          <TabsTrigger value="payments" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Development &amp; Payments</TabsTrigger>
           <TabsTrigger value="email-preferences" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Email Preferences</TabsTrigger>
           {canCreatePosts && <TabsTrigger value="blog" className="shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Blog Posts</TabsTrigger>}
           {isAdmin && (
@@ -121,7 +124,8 @@ const ClientDashboard = () => {
             </>
           )}
         </TabsList>
-
+        </aside>
+        <main className="min-w-0 pt-[15rem] sm:pt-[13rem] lg:h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pt-0 lg:pr-1">
         <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
           <OverviewTab inspections={inspections} fetchUserData={fetchUserData} />
         </TabsContent>
@@ -139,10 +143,6 @@ const ClientDashboard = () => {
           <DocumentationPricingTab />
         </TabsContent>
 
-        <TabsContent value="test-documents" className="space-y-6">
-          <TestDocumentMode mode="customer" />
-        </TabsContent>
-
         <TabsContent value="agrovest" className="space-y-6">
           <AgrovestProgressTab orders={orders} />
         </TabsContent>
@@ -156,6 +156,10 @@ const ClientDashboard = () => {
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-6">
+          <div className="rounded-2xl border border-orange-200/70 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-4 shadow-inner dark:border-orange-900/50 dark:from-orange-950/30 dark:via-slate-900 dark:to-amber-950/20">
+            <h2 className="text-lg font-bold text-slate-950 dark:text-orange-100">Development & Payments</h2>
+            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">Review development levies, infrastructure contributions and other payment records. Transfer evidence remains pending until Bridgefort verifies receipt of funds.</p>
+          </div>
           <MyPaymentsSection />
         </TabsContent>
 
@@ -198,6 +202,7 @@ const ClientDashboard = () => {
             </TabsContent>
           </>
         )}
+        </main>
       </Tabs>
     </div>
   );
