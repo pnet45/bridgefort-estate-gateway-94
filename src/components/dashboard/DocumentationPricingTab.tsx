@@ -62,11 +62,11 @@ const DocumentationPricingTab: React.FC = () => {
     try {
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("profile_completed")
+        .select("profile_completion_percentage")
         .eq("id", user.id)
         .single();
       if (profileError) throw profileError;
-      setProfileCompleted(profile?.profile_completed || false);
+      setProfileCompleted(Number(profile?.profile_completion_percentage ?? 0) >= 50);
 
       const [estatesResult, docTypesResult, pricingResult] = await Promise.all([
         supabase.from("estate").select("id, name, location"),
