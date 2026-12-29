@@ -102,7 +102,7 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ inspections, orders, loading,
               {recentOrders.map((order: any) => (
                 <div key={order.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-border/70 bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0"><p className="text-sm font-semibold">Order update</p><p className="mt-0.5 text-xs text-muted-foreground">{order.created_at ? new Date(order.created_at).toLocaleDateString() : 'Date unavailable'}</p></div>
-                  <Badge variant="secondary">{String(order.status || 'Recorded').replace(/_/g, ' ')}</Badge>
+                  <Badge variant="secondary">{String(order.payment_status || 'Recorded').replace(/_/g, ' ')}</Badge>
                 </div>
               ))}
               {recentInspections.map((inspection: any) => (

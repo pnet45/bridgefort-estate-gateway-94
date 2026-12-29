@@ -42,6 +42,28 @@ const dateLabel = (value?: string | null) => {
   return Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
+const statusLabel = (status: string) => {
+  const key = String(status || 'NEW').toUpperCase();
+  const labels: Record<string, string> = {
+    NEW: 'Request received',
+    IN_PROGRESS: 'In progress',
+    REVIEWING: 'Under review',
+    QUOTATION: 'Preparing quotation',
+    CUSTOMER_CONFIRMATION: 'Awaiting your confirmation',
+    PAYMENT_PENDING: 'Payment pending',
+    PROCESSING: 'Being processed',
+    CONFIRMED: 'Confirmed',
+    COMPLETED: 'Completed',
+    APPROVED: 'Approved',
+    CLOSED: 'Closed',
+    CANCELLED: 'Cancelled',
+    DECLINED: 'Declined',
+    REJECTED: 'Not approved',
+    EXPIRED: 'Expired',
+  };
+  return labels[key] || key.toLowerCase().replace(/_/g, ' ');
+};
+
 const statusTone = (status: string) => {
   const value = status.toUpperCase();
   if (['COMPLETED', 'CONFIRMED', 'APPROVED', 'CLOSED'].includes(value)) return 'default' as const;
@@ -95,7 +117,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: 'All requests', value: journeys.length },
-              { label: 'In progress', value: journeys.filter(j => !['COMPLETED','CANCELLED','DECLINED','EXPIRED','CONFIRMED'].includes(j.status.toUpperCase())).length },
+              { label: 'In progress', value: journeys.filter(j => !['COMPLETED','CANCELLED','DECLINED','REJECTED','EXPIRED','CONFIRMED','CLOSED'].includes(j.status.toUpperCase())).length },
               { label: 'Completed', value: journeys.filter(j => ['COMPLETED','CONFIRMED'].includes(j.status.toUpperCase())).length },
               { label: 'Service areas', value: new Set(journeys.map(j => j.service_type)).size },
             ].map(item => <div key={item.label} className="rounded-2xl border border-border/70 bg-muted/30 p-3 shadow-inner"><p className="text-[11px] text-muted-foreground">{item.label}</p><p className="mt-1 text-xl font-bold tabular-nums">{item.value}</p></div>)}
@@ -108,7 +130,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
             return <article key={journey.id} className="rounded-2xl border border-border/70 bg-card p-4 shadow-[4px_5px_14px_rgba(35,25,55,.07),inset_0_1px_0_rgba(255,255,255,.65)] dark:shadow-[4px_5px_14px_rgba(0,0,0,.2)]">
               <div className="flex min-w-0 flex-wrap items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
-                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{serviceLabels[journey.service_type] || journey.service_type.replace(/_/g, ' ')}</h3><Badge variant={statusTone(journey.status)}>{journey.status.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Priority: {journey.priority.toLowerCase()} · Updated {dateLabel(journey.updated_at)}</p></div>
+                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{serviceLabels[journey.service_type] || journey.service_type.replace(/_/g, ' ')}</h3><Badge variant={statusTone(journey.status)}>{statusLabel(journey.status)}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Updated {dateLabel(journey.updated_at)}</p></div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Opened {dateLabel(journey.created_at)}</span><span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> Last update {dateLabel(journey.updated_at)}</span></div>
             </article>;
