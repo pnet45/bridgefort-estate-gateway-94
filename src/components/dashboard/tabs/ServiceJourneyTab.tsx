@@ -13,6 +13,8 @@ type Journey = {
   priority: string;
   created_at: string;
   updated_at: string;
+  outcome?: string | null;
+  notes?: string | null;
 };
 
 const serviceLabels: Record<string, string> = {
@@ -62,7 +64,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
     setError('');
     const { data, error: queryError } = await supabase
       .from('service_journeys')
-      .select('id,service_type,status,priority,created_at,updated_at')
+      .select('id,service_type,status,priority,created_at,updated_at,outcome,notes')
       .eq('customer_id', userId)
       .order('updated_at', { ascending: false })
       .limit(100);
@@ -95,7 +97,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: 'All requests', value: journeys.length },
-              { label: 'In progress', value: journeys.filter(j => !['COMPLETED','CANCELLED','DECLINED','EXPIRED','CONFIRMED'].includes(j.status.toUpperCase())).length },
+              { label: 'In progress', value: journeys.filter(j => !['COMPLETED','CANCELLED','DECLINED','REJECTED','EXPIRED','CONFIRMED','CLOSED'].includes(j.status.toUpperCase())).length },
               { label: 'Completed', value: journeys.filter(j => ['COMPLETED','CONFIRMED'].includes(j.status.toUpperCase())).length },
               { label: 'Service areas', value: new Set(journeys.map(j => j.service_type)).size },
             ].map(item => <div key={item.label} className="rounded-2xl border border-border/70 bg-muted/30 p-3 shadow-inner"><p className="text-[11px] text-muted-foreground">{item.label}</p><p className="mt-1 text-xl font-bold tabular-nums">{item.value}</p></div>)}
@@ -108,7 +110,7 @@ export default function ServiceJourneyTab({ onNavigate }: { onNavigate: (tab: st
             return <article key={journey.id} className="rounded-2xl border border-border/70 bg-card p-4 shadow-[4px_5px_14px_rgba(35,25,55,.07),inset_0_1px_0_rgba(255,255,255,.65)] dark:shadow-[4px_5px_14px_rgba(0,0,0,.2)]">
               <div className="flex min-w-0 flex-wrap items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
-                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{serviceLabels[journey.service_type] || journey.service_type.replace(/_/g, ' ')}</h3><Badge variant={statusTone(journey.status)}>{journey.status.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Priority: {journey.priority.toLowerCase()} · Updated {dateLabel(journey.updated_at)}</p></div>
+                <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{serviceLabels[journey.service_type] || journey.service_type.replace(/_/g, ' ')}</h3><Badge variant={statusTone(journey.status)}>{journey.status.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted-foreground">Updated {dateLabel(journey.updated_at)}</p>{journey.outcome && <p className="mt-2 text-sm leading-5 text-foreground">{journey.outcome}</p>}{journey.notes && <details className="mt-2 rounded-lg border border-border/60 bg-muted/30 p-2"><summary className="cursor-pointer text-xs font-semibold text-primary">View service notes</summary><p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-muted-foreground">{journey.notes}</p></details>}</div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/60 pt-3 text-[11px] text-muted-foreground"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" /> Opened {dateLabel(journey.created_at)}</span><span className="inline-flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> Last update {dateLabel(journey.updated_at)}</span></div>
             </article>;
