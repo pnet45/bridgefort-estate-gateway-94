@@ -144,11 +144,16 @@ const PropertiesTab = () => {
 
   const openReceivedDocument = async (document: any) => {
     setOpeningDocumentId(document.id);
+    let opened: Window | null = null;
     try {
+      opened = window.open('about:blank', '_blank');
+      if (!opened) throw new Error('Your browser blocked the document window. Allow pop-ups for Bridgefort and try again.');
+      opened.opener = null;
       const { data, error: urlError } = await supabase.storage.from('transaction-documents').createSignedUrl(document.storage_path, 60);
       if (urlError || !data?.signedUrl) throw new Error(urlError?.message || 'Document link could not be created.');
-      window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+      opened.location.href = data.signedUrl;
     } catch (e: any) {
+      opened?.close();
       setError(e?.message || 'Unable to open this document.');
     } finally {
       setOpeningDocumentId(null);
@@ -248,13 +253,20 @@ const PropertiesTab = () => {
 
   const openEstateFeeReceipt = async (path: string, id: string) => {
     setEstateFeeReceiptId(id);
-    const { data, error: signedUrlError } = await supabase.storage.from('bank-transfer-receipts').createSignedUrl(path, 300);
-    setEstateFeeReceiptId(null);
-    if (signedUrlError || !data?.signedUrl) {
-      setError(signedUrlError?.message || 'Receipt could not be opened.');
-      return;
+    let opened: Window | null = null;
+    try {
+      opened = window.open('about:blank', '_blank');
+      if (!opened) throw new Error('Your browser blocked the receipt window. Allow pop-ups for Bridgefort and try again.');
+      opened.opener = null;
+      const { data, error: signedUrlError } = await supabase.storage.from('bank-transfer-receipts').createSignedUrl(path, 300);
+      if (signedUrlError || !data?.signedUrl) throw new Error(signedUrlError?.message || 'Receipt could not be opened.');
+      opened.location.href = data.signedUrl;
+    } catch (receiptError: any) {
+      opened?.close();
+      setError(receiptError?.message || 'Receipt could not be opened.');
+    } finally {
+      setEstateFeeReceiptId(null);
     }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
   };
 
   const showLegacyPropertyPanels = false;
