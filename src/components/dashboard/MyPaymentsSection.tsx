@@ -206,10 +206,12 @@ const MyPaymentsSection: React.FC = () => {
           {/* Regular Estate Payments */}
           {standardPayments.map((pm) => {
             // Calculate progress
-            const totalPayments = pm.months;
-            const monthlyPayment = Math.ceil(Number(pm.total_amount) / totalPayments);
-            const paidPayments = Math.floor(Number(pm.amount_paid) / monthlyPayment);
-            const percentPaid = Math.round((Number(pm.amount_paid) / Number(pm.total_amount)) * 100);
+            const totalPayments = Math.max(0, Number(pm.months) || 0);
+            const totalAmount = Math.max(0, Number(pm.total_amount) || 0);
+            const amountPaid = Math.max(0, Number(pm.amount_paid) || 0);
+            const monthlyPayment = totalPayments > 0 ? Math.ceil(totalAmount / totalPayments) : 0;
+            const paidPayments = monthlyPayment > 0 ? Math.floor(amountPaid / monthlyPayment) : 0;
+            const percentPaid = totalAmount > 0 ? Math.min(100, Math.max(0, Math.round((amountPaid / totalAmount) * 100))) : 0;
             return (
               <div
                 key={pm.id}
