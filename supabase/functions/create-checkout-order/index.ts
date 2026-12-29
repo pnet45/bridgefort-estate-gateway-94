@@ -45,19 +45,30 @@ serve(async (req) => {
     // validation is only a convenience and can be bypassed by direct function calls.
     const { data: profile, error: profileError } = await admin
       .from("profiles")
-      .select("profile_completed, account_locked")
+      .select("profile_completed, profile_completion_percentage, account_locked")
       .eq("id", userId)
       .maybeSingle();
     if (profileError) throw profileError;
-    if (!profile || profile.profile_completed !== true) {
-      return json({ error: "Please complete your profile before placing an order." }, 403);
-    }
     if (profile.account_locked === true) {
       return json({ error: "Your account is currently restricted. Please contact support." }, 403);
     }
     const pricedItems: Array<Record<string, unknown>> = [];
     let principal = 0;
     let isDocumentationPurchase = false;
+
+    // Documentation services have a lower profile threshold; other purchases
+    // retain the existing full-profile requirement. Mixed carts stay restricted.
+    const documentationOnly = items.every((item: any) => String(item?.property_type ?? "").startsWith("Documentation"));
+    const profileAllowsCheckout = documentationOnly
+      ? Number(profile?.profile_completion_percentage ?? 0) >= 50
+      : profile?.profile_completed === true;
+    if (!profile || !profileAllowsCheckout) {
+      return json({
+        error: documentationOnly
+          ? "Complete at least 50% of your profile to access documentation services."
+          : "Please complete your profile before placing an order.",
+      }, 403);
+    }
 
     for (const raw of items) {
       const quantity = Math.max(1, Math.min(50, Number(raw?.quantity ?? 1) || 1));
