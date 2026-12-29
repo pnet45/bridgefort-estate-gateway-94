@@ -21,7 +21,8 @@ import EmailReadingPane from './email/EmailReadingPane';
 import EmailAssignmentPanel from './email/EmailAssignmentPanel';
 import ComposeDialog from './email/ComposeDialog';
 import EmailLoginScreen, { AvailableMailbox } from './email/EmailLoginScreen';
-import AdminEmailSettings from './AdminEmailSettings';\nimport GmailAutoAckSettings from './GmailAutoAckSettings';
+import AdminEmailSettings from './AdminEmailSettings';
+import GmailAutoAckSettings from './GmailAutoAckSettings';
 import { Mail, Search, RefreshCw, Trash2, Archive, CheckSquare, Star, User, Inbox, GripVertical, Plus, Filter, SlidersHorizontal, ChevronDown, PanelLeft, Clock3, ShieldCheck, Send, Sparkles, MoreHorizontal, X } from 'lucide-react';
 
 type EmailAccount = 'resend' | 'gmail';
