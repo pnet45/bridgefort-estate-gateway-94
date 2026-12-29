@@ -105,6 +105,15 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   const [launcherPosition, setLauncherPosition] = useState<{ left: number | null; bottom: number }>({ left: adminRoute ? 24 : null, bottom: 24 });
   const [launcherActivity, setLauncherActivity] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [isOpen]);
+
   const [input, setInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
@@ -614,7 +623,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
   return (
     <div
       className=""
-      style={{ position: 'fixed', zIndex: 60, left: launcherPosition.left ?? undefined, right: launcherPosition.left === null ? 16 : undefined, bottom: launcherPosition.bottom }}
+      style={{ position: 'fixed', zIndex: 60, left: launcherPosition.left ?? undefined, right: launcherPosition.left === null ? 16 : undefined, bottom: 'calc(env(safe-area-inset-bottom, 0px) + ' + launcherPosition.bottom + 'px)' }}
       onPointerDown={startLauncherDrag}
       onPointerMove={moveLauncher}
       onPointerUp={finishLauncherDrag}
@@ -622,9 +631,10 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
     >
       {isOpen && (
         <section
+          id="bridgefort-assistant-dialog"
           role="dialog"
-          aria-label="Bridgefort Homes AI assistant"
-          className={`absolute bottom-16 ${adminRoute ? "left-0 right-auto" : "right-0"} flex h-[min(32rem,calc(100dvh_-_7rem))] w-[min(22rem,calc(100vw_-_2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl`}
+          aria-labelledby="bridgefort-assistant-title"
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5rem)] left-3 right-3 z-[70] mx-auto flex h-[min(32rem,calc(100dvh-7rem))] max-h-[calc(100dvh-6rem)] w-auto max-w-[22rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:bottom-24 ${adminRoute ? "sm:left-4 sm:right-auto" : "sm:left-auto sm:right-4"} sm:mx-0`}
         >
           <header className="flex items-center justify-between bg-estate-blue px-4 py-3 text-white">
             <div className="flex items-center gap-3">
@@ -632,7 +642,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
                 <Bot size={20} aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-sm font-semibold">Bridgefort Assistant</h2>
+                <h2 id="bridgefort-assistant-title" className="text-sm font-semibold">Bridgefort Assistant</h2>
                 <p className="text-xs text-white/80">
                   {user ? 'Leo · Your Bridgefort service journey' : 'Leo · Public property and service help'}
                 </p>
@@ -940,6 +950,7 @@ const PropertyAssistant = ({ adminRoute = false }: { adminRoute?: boolean }) => 
         title="Hold and drag to move Leo"
         aria-expanded={isOpen}
         aria-haspopup="dialog"
+        aria-controls="bridgefort-assistant-dialog"
       >
         {isOpen ? <X size={20} /> : <MessageCircle size={20} className="sm:hidden" />}
         {!isOpen && <span className="hidden sm:inline-flex"><Move size={15} /><MessageCircle size={19} /></span>}
