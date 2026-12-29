@@ -33,6 +33,7 @@ const ClientDashboard = () => {
   const [allPosts, setAllPosts] = useState([]);
   const [userPosts, setUserPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -40,43 +41,53 @@ const ClientDashboard = () => {
     if (!user) return;
     
     setLoading(true);
+    setFetchError('');
+    const queryErrors: string[] = [];
     try {
       // Fetch inspections
-      const { data: inspectionsData } = await supabase
+      const { data: inspectionsData, error: inspectionsError } = await supabase
         .from('inspection_bookings')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
       
+      if (inspectionsError) queryErrors.push('inspections');
       // Fetch orders
-      const { data: ordersData } = await supabase
+      const { data: ordersData, error: ordersError } = await supabase
         .from('orders')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
       
+      if (ordersError) queryErrors.push('orders');
       // Fetch posts
-      const { data: userPostsData } = await supabase
+      const { data: userPostsData, error: userPostsError } = await supabase
         .from('posts')
         .select('*')
         .eq('author_id', user.id)
         .order('created_at', { ascending: false });
       
+      if (userPostsError) queryErrors.push('your posts');
       let allPostsData = [];
+      let allPostsError = null;
       if (isAdmin) {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('posts')
           .select('*')
           .order('created_at', { ascending: false });
         allPostsData = data || [];
+        allPostsError = error;
       }
       
       setInspections(inspectionsData || []);
       setOrders(ordersData || []);
       setUserPosts(userPostsData || []);
       setAllPosts(allPostsData);
+      if (allPostsError) queryErrors.push('announcements');
+      setFetchError(queryErrors.length ? `Some information could not be loaded (${queryErrors.join(', ')}). Please refresh or try again shortly.` : '');
     } catch (error) {
       console.error('Error fetching user data:', error);
+      setFetchError('We could not load your dashboard information. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -131,8 +142,9 @@ const ClientDashboard = () => {
         </TabsList>
         </aside>
         <main className="min-w-0 pt-0 lg:h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+        {fetchError && <div role="alert" className="mb-3 flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"><span>{fetchError}</span><button type="button" onClick={() => void fetchUserData()} className="min-h-10 rounded-lg border border-current/20 px-3 font-semibold hover:bg-black/5 dark:hover:bg-white/5">Refresh dashboard</button></div>}
         <TabsContent value="overview" className="min-w-0 space-y-4 sm:space-y-6">
-          <OverviewTab inspections={inspections} fetchUserData={fetchUserData} />
+          <OverviewTab inspections={inspections} orders={orders} loading={loading} onNavigate={setActiveTab} />
         </TabsContent>
 
         <TabsContent value="service-journey" className="min-w-0 space-y-6">
