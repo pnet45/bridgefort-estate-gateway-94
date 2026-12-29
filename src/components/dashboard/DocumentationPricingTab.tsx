@@ -185,6 +185,7 @@ const DocumentationPricingTab: React.FC = () => {
         <h2 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">Documentation Centre</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">View current documentation fees for each estate, understand what each document covers, and follow the payment and issuance status of documents connected to your property. Official documents become available in your account only after Bridgefort has completed and issued them.</p>
       </div>
+      <div className="mb-6"><ClientDocumentationStatus /></div>
       
       <Card className="mb-6 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
         <CardHeader><CardTitle>Available Documentation Services</CardTitle></CardHeader>
@@ -244,7 +245,6 @@ const DocumentationPricingTab: React.FC = () => {
         </CardContent>
       </Card>
       <div className="mt-6 space-y-3">
-        <ClientDocumentationStatus />
         <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25">
           <h3 className="font-bold text-emerald-950 dark:text-emerald-100">Your document status</h3>
           <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-200/80">Payment confirmation and document preparation are handled against your property record. A document is downloadable only after an authorised Bridgefort administrator completes and issues it.</p>
