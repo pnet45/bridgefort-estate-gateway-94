@@ -48,18 +48,24 @@ const DocumentationPricingTab: React.FC = () => {
   const [docPricing, setDocPricing] = useState<Record<string, DocPricing>>({});
   const [loading, setLoading] = useState(true);
   const [profileCompleted, setProfileCompleted] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [pricingUnavailable, setPricingUnavailable] = useState(false);
 
   useEffect(() => {
     if (user) fetchData();
   }, [user]);
 
   const fetchData = async () => {
+    setLoading(true);
+    setLoadError("");
+    setPricingUnavailable(false);
     try {
-      const { data: profile } = await supabase
+      const { data: profile, error: profileError } = await supabase
         .from("profiles")
         .select("profile_completed")
         .eq("id", user.id)
         .single();
+      if (profileError) throw profileError;
       setProfileCompleted(profile?.profile_completed || false);
 
       const [estatesResult, docTypesResult, pricingResult] = await Promise.all([
@@ -68,9 +74,16 @@ const DocumentationPricingTab: React.FC = () => {
         supabase.from("estate_doc_pricing").select("*"),
       ]);
 
-      if (!estatesResult.error) setEstates(estatesResult.data || []);
-      if (!docTypesResult.error) setDocumentationTypes(docTypesResult.data || []);
-      
+      const queryIssues = [estatesResult.error ? "estate list" : "", docTypesResult.error ? "documentation services" : "", pricingResult.error ? "estate-specific pricing" : ""].filter(Boolean);
+      if (queryIssues.length) setLoadError("Some documentation information could not be loaded (" + queryIssues.join(", ") + "). Refresh before making a purchase.");
+      if (estatesResult.error || docTypesResult.error) {
+        setEstates([]);
+        setDocumentationTypes([]);
+      } else {
+        setEstates(estatesResult.data || []);
+        setDocumentationTypes(docTypesResult.data || []);
+      }
+      if (pricingResult.error) setPricingUnavailable(true);
       if (!pricingResult.error && pricingResult.data) {
         const map: Record<string, DocPricing> = {};
         pricingResult.data.forEach((p: any) => { map[p.estate_id] = p; });
@@ -78,6 +91,7 @@ const DocumentationPricingTab: React.FC = () => {
       }
     } catch (error) {
       console.error("Error fetching data:", error);
+      setLoadError("Your documentation pricing could not be loaded. Please refresh or contact Client Service before making a purchase.");
     } finally {
       setLoading(false);
     }
@@ -102,6 +116,10 @@ const DocumentationPricingTab: React.FC = () => {
   };
 
   const handleAddDocumentationToCart = (estate: EstateLite, docType: DocumentationType) => {
+    if (loadError || pricingUnavailable) {
+      toast({ title: "Pricing unavailable", description: "Refresh the documentation prices before adding this service to your cart.", variant: "destructive" });
+      return;
+    }
     if (!profileCompleted) {
       toast({ title: "Profile Incomplete", description: "Please complete your profile first.", variant: "destructive" });
       navigate('/profile');
@@ -121,6 +139,10 @@ const DocumentationPricingTab: React.FC = () => {
   };
 
   const handleAddBundleToCart = (estate: EstateLite) => {
+    if (loadError || pricingUnavailable) {
+      toast({ title: "Pricing unavailable", description: "Refresh the documentation prices before adding this bundle to your cart.", variant: "destructive" });
+      return;
+    }
     if (!profileCompleted) {
       toast({ title: "Profile Incomplete", description: "Please complete your profile first.", variant: "destructive" });
       navigate('/profile');
@@ -157,6 +179,7 @@ const DocumentationPricingTab: React.FC = () => {
 
   return (
     <div>
+      {loadError && <div role="alert" className="mb-4 flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"><span>{loadError}</span><Button variant="outline" onClick={() => void fetchData()} className="min-h-10">Refresh prices</Button></div>}
       <div className="mb-5 rounded-3xl border border-violet-200/70 bg-gradient-to-br from-violet-100 via-white to-amber-50 p-5 shadow-[8px_8px_22px_rgba(35,25,55,0.10),-5px_-5px_16px_rgba(255,255,255,0.8)] backdrop-blur-xl dark:border-violet-900/50 dark:from-violet-950/50 dark:via-slate-900 dark:to-amber-950/20">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-800 dark:text-violet-300">Bridgefort Client Services</p>
         <h2 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">Documentation Centre</h2>
