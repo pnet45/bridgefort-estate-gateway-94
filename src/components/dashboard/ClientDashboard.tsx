@@ -9,7 +9,7 @@ import OrdersTab from './tabs/OrdersTab';
 import InspectionsTab from './tabs/InspectionsTab';
 import DocumentationPricingTab from './DocumentationPricingTab';
 import AgrovestProgressTab from './AgrovestProgressTab';
-import MyPaymentsSection from './MyPaymentsSection';
+import DevelopmentPaymentsTab from './DevelopmentPaymentsTab';
 import BlogPostsTab from './BlogPostsTab';
 import TrainingEventsTab from './TrainingEventsTab';
 import TrainingAnalyticsTab from './TrainingAnalyticsTab';
@@ -156,11 +156,7 @@ const ClientDashboard = () => {
         </TabsContent>
 
         <TabsContent value="payments" className="space-y-6">
-          <div className="rounded-2xl border border-orange-200/70 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-4 shadow-inner dark:border-orange-900/50 dark:from-orange-950/30 dark:via-slate-900 dark:to-amber-950/20">
-            <h2 className="text-lg font-bold text-slate-950 dark:text-orange-100">Development & Payments</h2>
-            <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">Review development levies, infrastructure contributions and other payment records. Transfer evidence remains pending until Bridgefort verifies receipt of funds.</p>
-          </div>
-          <MyPaymentsSection />
+          <DevelopmentPaymentsTab />
         </TabsContent>
 
         <TabsContent value="email-preferences" className="space-y-6">
