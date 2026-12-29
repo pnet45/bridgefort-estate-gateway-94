@@ -25,25 +25,20 @@ function skipMessage(message: any, sender: string, mailbox: string, google: stri
   return false;
 }
 
-function replyRaw(message: any, sourceMessageId: string) {
+function replyRaw(message: any, sourceMessageId: string, config: { subject?: string; body?: string }) {
   const h = message.payload?.headers || [];
   const to = address(getHeader(h, "Reply-To") || getHeader(h, "From"));
   if (!to) throw new Error("No valid reply address");
   const originalSubject = safe(getHeader(h, "Subject") || "(No Subject)");
-  const subject = encodeSubject(/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`);
+  const configuredSubject = safe(String(config.subject || "We have received your message"));
+  const subject = encodeSubject(configuredSubject || (/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`));
   const messageId = safe(getHeader(h, "Message-ID"));
   const references = safe(getHeader(h, "References"));
-  const body = [
-    "Thank you for contacting Bridgefort Homes Development Ltd.",
-    "",
-    "We appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.",
-    "",
-    "Kind regards,",
-    "Bridgefort Homes Development Ltd",
-  ].join("\r\n");
+  const body = String(config.body || "Thank you for contacting Bridgefort Homes Development Ltd.\n\nWe appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd").replace(/\r\n?/g, "\n");
+  const escapedHtml = body.split("\n").map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")).join("<br>");
   const htmlBody = bridgefortEmail(
-    "<p style=\"margin:0 0 16px\">Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p style=\"margin:0 0 16px\">We appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.</p><p style=\"margin:0\">Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>",
-    { preheader: "We have received your message", ctaLabel: "Explore Our Properties" },
+    `<div style="margin:0;line-height:1.7">${escapedHtml}</div>`,
+    { preheader: configuredSubject, ctaLabel: "Explore Our Properties" },
   );
   const boundary = "bridgefort-auto-ack-" + safe(sourceMessageId).replace(/[^a-zA-Z0-9_-]/g, "");
   const mime = [
@@ -150,7 +145,7 @@ async function processMailbox(svc: any, token: any) {
             continue;
           }
         }
-        const reply = replyRaw(message, messageId);
+        const reply = replyRaw(message, messageId, { subject: token.gmail_auto_ack_subject, body: token.gmail_auto_ack_body });
         const result = await gmailFetch(svc, email, "/users/me/messages/send", { method: "POST", body: JSON.stringify(reply) }, google, token.mailbox_id);
         await svc.from("gmail_auto_ack_events").update({ status: "sent", provider_message_id: result.id || null, sent_at: new Date().toISOString(), lease_expires_at: null, updated_at: new Date().toISOString() }).eq("id", eventId);
         sent++;
@@ -184,7 +179,7 @@ Deno.serve(async (req) => {
     const tokenHash = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
     if (tokenHash !== secret.secret_hash) return json({ error: "Unauthorized" }, 401);
     const { data: tokens, error } = await svc.from("gmail_oauth_tokens")
-      .select("id,email,mailbox_id,google_account_email,gmail_granted_scopes,gmail_history_cursor")
+      .select("id,email,mailbox_id,google_account_email,gmail_granted_scopes,gmail_history_cursor,gmail_auto_ack_subject,gmail_auto_ack_body")
       .eq("is_active", true).eq("gmail_auto_ack_enabled", true).not("mailbox_id", "is", null)
       .order("updated_at", { ascending: true }).limit(50);
     if (error) throw error;

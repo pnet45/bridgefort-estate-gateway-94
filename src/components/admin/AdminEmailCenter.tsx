@@ -22,6 +22,7 @@ import EmailAssignmentPanel from './email/EmailAssignmentPanel';
 import ComposeDialog from './email/ComposeDialog';
 import EmailLoginScreen, { AvailableMailbox } from './email/EmailLoginScreen';
 import AdminEmailSettings from './AdminEmailSettings';
+import GmailAutoAckSettings from './GmailAutoAckSettings';
 import { Mail, Search, RefreshCw, Trash2, Archive, CheckSquare, Star, User, Inbox, GripVertical, Plus, Filter, SlidersHorizontal, ChevronDown, PanelLeft, Clock3, ShieldCheck, Send, Sparkles, MoreHorizontal, X } from 'lucide-react';
 
 type EmailAccount = 'resend' | 'gmail';
@@ -484,6 +485,7 @@ export default function AdminEmailCenter() {
           {activeAccount === 'gmail' && isGlobalAdmin && <Button size="sm" variant={gmailAutoAckEnabled ? 'default' : 'outline'} onClick={toggleGmailAutoAck} disabled={gmailAutoAckLoading} className="h-8 rounded-lg px-2.5 text-xs">
             <ShieldCheck className="mr-1 h-3.5 w-3.5" />Auto-ack {gmailAutoAckEnabled ? 'On' : 'Off'}
           </Button>}
+          {activeAccount === 'gmail' && isGlobalAdmin && activeMailbox && <GmailAutoAckSettings mailboxEmail={activeMailbox} />}
           <Button variant="ghost" size="icon" onClick={handleRefresh} disabled={loading} className="h-8 w-8 rounded-lg"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></Button>
           <AdminEmailSettings />
         </div>
