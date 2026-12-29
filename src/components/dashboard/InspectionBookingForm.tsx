@@ -55,6 +55,7 @@ const InspectionBookingForm = ({ onBookingCreated, initialEstateName }: Inspecti
 
       if (error) throw error;
       setEstates(data || []);
+      if (!data?.length) setEstatesError('No estates are currently available for inspection booking. Please contact Client Service.');
     } catch (error) {
       console.error('Error fetching estates:', error);
       setEstatesError('The estate list could not be loaded. Refresh it before booking your inspection.');
