@@ -38,52 +38,34 @@ const ClientDashboard = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const fetchUserData = async () => {
-    if (!user) return;
-    
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setFetchError('');
     const queryErrors: string[] = [];
     try {
-      // Fetch inspections
-      const { data: inspectionsData, error: inspectionsError } = await supabase
-        .from('inspection_bookings')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      
-      if (inspectionsError) queryErrors.push('inspections');
-      // Fetch orders
-      const { data: ordersData, error: ordersError } = await supabase
-        .from('orders')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-      
-      if (ordersError) queryErrors.push('orders');
-      // Fetch posts
-      const { data: userPostsData, error: userPostsError } = await supabase
-        .from('posts')
-        .select('*')
-        .eq('author_id', user.id)
-        .order('created_at', { ascending: false });
-      
-      if (userPostsError) queryErrors.push('your posts');
-      let allPostsData = [];
-      let allPostsError = null;
-      if (isAdmin) {
-        const { data, error } = await supabase
-          .from('posts')
-          .select('*')
-          .order('created_at', { ascending: false });
-        allPostsData = data || [];
-        allPostsError = error;
-      }
-      
-      setInspections(inspectionsData || []);
-      setOrders(ordersData || []);
-      setUserPosts(userPostsData || []);
-      setAllPosts(allPostsData);
-      if (allPostsError) queryErrors.push('announcements');
+      const allPostsRequest = isAdmin
+        ? supabase.from('posts').select('*').order('created_at', { ascending: false })
+        : Promise.resolve({ data: [], error: null });
+      const [inspectionsResult, ordersResult, userPostsResult, allPostsResult] = await Promise.all([
+        supabase.from('inspection_bookings').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+        supabase.from('posts').select('*').eq('author_id', user.id).order('created_at', { ascending: false }),
+        allPostsRequest,
+      ]);
+
+      if (inspectionsResult.error) queryErrors.push('inspections');
+      if (ordersResult.error) queryErrors.push('orders');
+      if (userPostsResult.error) queryErrors.push('your posts');
+      if (allPostsResult.error) queryErrors.push('announcements');
+
+      setInspections(inspectionsResult.data || []);
+      setOrders(ordersResult.data || []);
+      setUserPosts(userPostsResult.data || []);
+      setAllPosts(allPostsResult.data || []);
       setFetchError(queryErrors.length ? `Some information could not be loaded (${queryErrors.join(', ')}). Please refresh or try again shortly.` : '');
     } catch (error) {
       console.error('Error fetching user data:', error);
