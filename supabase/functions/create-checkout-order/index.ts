@@ -49,7 +49,7 @@ serve(async (req) => {
       .eq("id", userId)
       .maybeSingle();
     if (profileError) throw profileError;
-    if (profile.account_locked === true) {
+    if (profile?.account_locked === true) {
       return json({ error: "Your account is currently restricted. Please contact support." }, 403);
     }
     const pricedItems: Array<Record<string, unknown>> = [];
