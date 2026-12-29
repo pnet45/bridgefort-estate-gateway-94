@@ -29,11 +29,11 @@ Deno.serve(async (req) => {
     if (assignmentError) throw assignmentError;
     if (!assignments?.length) return json({ error: "No active Gmail mailbox assignment exists." }, 404);
     const { data: rows, error: connectionError } = await svc.from("gmail_oauth_tokens")
-      .select("id,gmail_auto_ack_enabled,gmail_auto_ack_subject,gmail_auto_ack_body,gmail_granted_scopes,gmail_history_cursor,gmail_auto_ack_last_error")
-      .eq("email", mailboxEmail).eq("is_active", true).in("mailbox_id", assignments.map((x: any) => x.id));
+      .select("id,connected_by,gmail_auto_ack_enabled,gmail_auto_ack_subject,gmail_auto_ack_body,gmail_granted_scopes,gmail_history_cursor,gmail_auto_ack_last_error")
+      .eq("email", mailboxEmail).eq("connected_by", userResult.user.id).eq("is_active", true).in("mailbox_id", assignments.map((x: any) => x.id));
     if (connectionError) throw connectionError;
     const connection = rows?.[0];
-    if (!connection) return json({ error: "Connect Gmail before configuring acknowledgements." }, 409);
+    if (!connection) return json({ error: "No Gmail connection owned by your administrator account is available for this mailbox. Google account settings remain private to their owner." }, 403);
     const updates: Record<string, unknown> = {};
     if (typeof body.subject === "string") {
       const subject = body.subject.trim();
