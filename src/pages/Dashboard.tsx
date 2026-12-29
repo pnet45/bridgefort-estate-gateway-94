@@ -93,34 +93,34 @@ const Dashboard = () => {
                 {loading ? (
                   <Skeleton className="h-16 w-16 md:h-20 md:w-20 rounded-full" />
                 ) : (
-                  <div
-                    className="relative group cursor-pointer"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white bg-gradient-to-br from-white to-violet-100 shadow-[5px_5px_12px_rgba(55,40,80,0.14),-4px_-4px_10px_rgba(255,255,255,0.9)] dark:border-white/10 dark:from-slate-800 dark:to-violet-950 sm:h-20 sm:w-20 sm:rounded-3xl">
-                      {profile?.profile_picture_url ? (
-                        <img src={profile.profile_picture_url} alt="Profile" className="h-full w-full object-cover" loading="lazy" decoding="async" />
-                      ) : (
-                        <span className="text-2xl font-bold text-primary">
-                          {(profile?.first_name || user?.email || 'U')[0].toUpperCase()}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label="Change profile picture"
+                      title="Change profile picture"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingPic}
+                      className="group relative block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:rounded-3xl"
+                    >
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white bg-gradient-to-br from-white to-violet-100 shadow-[5px_5px_12px_rgba(55,40,80,0.14),-4px_-4px_10px_rgba(255,255,255,0.9)] dark:border-white/10 dark:from-slate-800 dark:to-violet-950 sm:h-20 sm:w-20 sm:rounded-3xl">
+                        {profile?.profile_picture_url ? (
+                          <img src={profile.profile_picture_url} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
+                        ) : (
+                          <span className="text-2xl font-bold text-primary">
+                            {(profile?.first_name || user?.email || 'U')[0].toUpperCase()}
+                          </span>
+                        )}
+                      </span>
+                      <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:rounded-3xl">
+                        <Camera className="h-5 w-5 text-white" aria-hidden="true" />
+                      </span>
+                      {uploadingPic && (
+                        <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/50 sm:rounded-3xl">
+                          <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
                         </span>
                       )}
-                    </div>
-                    <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Camera className="h-5 w-5 text-white" />
-                    </div>
-                    {uploadingPic && (
-                      <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
-                        <div className="h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      </div>
-                    )}
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleProfilePicChange}
-                    />
+                    </button>
+                    <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleProfilePicChange} />
                   </div>
                 )}
 
