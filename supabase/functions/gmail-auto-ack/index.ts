@@ -30,11 +30,12 @@ function replyRaw(message: any, sourceMessageId: string, config: { subject?: str
   const to = address(getHeader(h, "Reply-To") || getHeader(h, "From"));
   if (!to) throw new Error("No valid reply address");
   const originalSubject = safe(getHeader(h, "Subject") || "(No Subject)");
-  const configuredSubject = safe(String(config.subject || "We have received your message"));\n  const subject = encodeSubject(configuredSubject || (/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`));
+  const configuredSubject = safe(String(config.subject || "We have received your message"));
+  const subject = encodeSubject(configuredSubject || (/^re:/i.test(originalSubject) ? originalSubject : `Re: ${originalSubject}`));
   const messageId = safe(getHeader(h, "Message-ID"));
   const references = safe(getHeader(h, "References"));
-  const body = String(config.body || "Thank you for contacting Bridgefort Homes Development Ltd.\\n\\nWe appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.\\n\\nKind regards,\\nBridgefort Homes Development Ltd").replace(/\\r\\n?/g, "\\n");
-  const escapedHtml = body.split("\\n").map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")).join("<br>");
+  const body = String(config.body || "Thank you for contacting Bridgefort Homes Development Ltd.\n\nWe appreciate your message and confirm that it has been received. Our team is currently reviewing your enquiry and will get back to you within 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd").replace(/\r\n?/g, "\n");
+  const escapedHtml = body.split("\n").map((line) => line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")).join("<br>");
   const htmlBody = bridgefortEmail(
     `<div style="margin:0;line-height:1.7">${escapedHtml}</div>`,
     { preheader: configuredSubject, ctaLabel: "Explore Our Properties" },
