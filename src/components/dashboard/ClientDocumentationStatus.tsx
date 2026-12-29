@@ -56,10 +56,17 @@ const ClientDocumentationStatus: React.FC = () => {
     setError("");
     try {
       if (!doc.storage_path) throw new Error("The document file is not available yet. Please contact Client Service.");
-      const { data, error: urlError } = await supabase.storage.from("transaction-documents").createSignedUrl(doc.storage_path, 60);
-      if (urlError || !data?.signedUrl) throw new Error(urlError?.message || "The document link could not be created. Please try again.");
-      const opened = window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-      if (!opened) setError("Your browser blocked the document window. Allow pop-ups for Bridgefort and try again.");
+      const opened = window.open("about:blank", "_blank");
+      if (!opened) throw new Error("Your browser blocked the document window. Allow pop-ups for Bridgefort and try again.");
+      opened.opener = null;
+      try {
+        const { data, error: urlError } = await supabase.storage.from("transaction-documents").createSignedUrl(doc.storage_path, 60);
+        if (urlError || !data?.signedUrl) throw new Error(urlError?.message || "The document link could not be created. Please try again.");
+        opened.location.href = data.signedUrl;
+      } catch (linkError) {
+        opened.close();
+        throw linkError;
+      }
     } catch (openError: any) {
       setError(openError?.message || "The document could not be opened. Please try again.");
     } finally {
