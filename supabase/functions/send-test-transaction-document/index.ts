@@ -32,7 +32,7 @@ serve(async (req: Request) => {
     if(authError||!authData.user) throw Object.assign(new Error("Unauthorized"),{status:401});
     const userId=authData.user.id;
     const admin=createClient(url,serviceKey);
-    const {data:allowed,error:permissionError}=await admin.rpc("admin_has_permission",{_permission:"admin:manage_documentation",_user_id:userId});
+    const {data:allowed,error:permissionError}=await userClient.rpc("admin_has_permission",{_permission:"admin:manage_documentation",_user_id:userId});
     if(permissionError||!allowed) throw Object.assign(new Error("You do not have permission to issue test documents."),{status:403});
 
     const input=await req.json();
