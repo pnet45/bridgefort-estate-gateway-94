@@ -63,7 +63,7 @@ const statusLabel = (status: string) => {
     REJECTED: 'Not approved',
     EXPIRED: 'Expired',
   };
-  return labels[key] || key.replace(/_/g, ' ').toLowerCase().replace(/^\\w/, (letter) => letter.toUpperCase());
+  return labels[key] || key.toLowerCase().replace(/_/g, ' ');
 };
 
 const statusTone = (status: string) => {
