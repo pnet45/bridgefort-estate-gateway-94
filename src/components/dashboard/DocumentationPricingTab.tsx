@@ -185,65 +185,69 @@ const DocumentationPricingTab: React.FC = () => {
         <h2 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">Documentation Centre</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">View current documentation fees for each estate, understand what each document covers, and follow the payment and issuance status of documents connected to your property. Official documents become available in your account only after Bridgefort has completed and issued them.</p>
       </div>
-      <div className="mb-6"><ClientDocumentationStatus /></div>
-      
-      <Card className="mb-6 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
-        <CardHeader><CardTitle>Available Documentation Services</CardTitle></CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-3 gap-4 mb-4">
-            {documentationTypes.map((docType) => (
-              <div key={docType.id} className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-white p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] dark:border-violet-900/60 dark:from-violet-950/50 dark:via-slate-900 dark:to-slate-900">
-                <h3 className="font-semibold text-primary">{docType.name}</h3>
-                <p className="mt-2 text-2xl font-extrabold tracking-tight text-violet-900 dark:text-violet-200">₦{docType.price.toLocaleString()}</p>
-                <p className="text-sm text-muted-foreground">{docType.description}</p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
-        <CardHeader><CardTitle className="text-slate-950 dark:text-white">Estate-specific documentation prices</CardTitle><p className="text-sm text-muted-foreground">Expand an estate to view its itemised fees and add the documents you need.</p></CardHeader>
-        <CardContent>
-          {estates.length === 0 ? <div>No estates found.</div> : (
-            <div className="space-y-6">
-              {estates.map((estate) => {
-                const bundleTotal = getEstateDocTotal(estate.id);
-                return (
-                  <details key={estate.id} className="group rounded-2xl border border-border/70 bg-card/70 p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] backdrop-blur-xl" open={estates.length===1}>
-                    <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
-                      <div><h3 className="font-semibold text-primary text-lg">{estate.name}</h3><p className="text-sm text-muted-foreground">{estate.location}</p></div>
-                      <div className="text-right"><p className="text-xs text-muted-foreground">Complete bundle</p><p className="text-xl font-extrabold text-primary">₦{bundleTotal.toLocaleString()}</p><span className="text-xs font-semibold text-violet-700 dark:text-violet-300">View itemised prices +</span></div>
-                    </summary>
-                    <div className="mt-4 border-t border-border/70 pt-4">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Choose individual documents or add the full bundle.</p><Button size="sm" onClick={() => handleAddBundleToCart(estate)} className="bg-violet-800 text-white hover:bg-violet-900">Add Complete Bundle</Button></div>
-                    <div className="grid md:grid-cols-3 gap-3">
-                      {documentationTypes.map((docType) => {
-                        const itemId = `doc-${estate.id}-${docType.id}`;
-                        const isAdded = cart?.find(item => item.plot.id === itemId) !== undefined;
-                        const price = getEstateDocTypePrice(estate.id, docType);
-                        return (
-                          <div key={docType.id} className="flex items-center justify-between border rounded p-3">
-                            <div>
-                              <div className="font-medium">{docType.name}</div>
-                              <div className="text-lg font-bold text-primary">₦{price.toLocaleString()}</div>
-                            </div>
-                            <Button size="sm" variant="secondary" disabled={isAdded}
-                              onClick={() => handleAddDocumentationToCart(estate, docType)}>
-                              {isAdded ? "Added" : "Add"}
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    </div>
-                  </details>
-                );
-              })}
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+        <details className="group min-w-0 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 hover:bg-violet-50/50 dark:hover:bg-violet-950/20">
+            <div><h3 className="font-bold text-slate-950 dark:text-white">Available Documentation Services</h3><p className="mt-1 text-xs text-muted-foreground">Tap to view document descriptions and standard prices.</p></div>
+            <span className="shrink-0 text-xs font-semibold text-violet-700 dark:text-violet-300 group-open:hidden">Expand +</span>
+            <span className="hidden shrink-0 text-xs font-semibold text-violet-700 dark:text-violet-300 group-open:inline">Collapse −</span>
+          </summary>
+          <div className="border-t border-violet-200/60 p-4 dark:border-violet-900/50">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {documentationTypes.map((docType) => (
+                <div key={docType.id} className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50 via-white to-white p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] dark:border-violet-900/60 dark:from-violet-950/50 dark:via-slate-900 dark:to-slate-900">
+                  <h4 className="font-semibold text-primary">{docType.name}</h4>
+                  <p className="mt-2 text-2xl font-extrabold tracking-tight text-violet-900 dark:text-violet-200">₦{docType.price.toLocaleString()}</p>
+                  <p className="text-sm text-muted-foreground">{docType.description}</p>
+                </div>
+              ))}
             </div>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        </details>
+
+        <details className="group min-w-0 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 hover:bg-violet-50/50 dark:hover:bg-violet-950/20">
+            <div><h3 className="font-bold text-slate-950 dark:text-white">Estate-specific documentation prices</h3><p className="mt-1 text-xs text-muted-foreground">Expand an estate to view itemised fees and add documents.</p></div>
+            <span className="shrink-0 text-xs font-semibold text-violet-700 dark:text-violet-300 group-open:hidden">Expand +</span>
+            <span className="hidden shrink-0 text-xs font-semibold text-violet-700 dark:text-violet-300 group-open:inline">Collapse −</span>
+          </summary>
+          <div className="border-t border-violet-200/60 p-4 dark:border-violet-900/50">
+            {estates.length === 0 ? <div>No estates found.</div> : (
+              <div className="space-y-3">
+                {estates.map((estate) => {
+                  const bundleTotal = getEstateDocTotal(estate.id);
+                  return (
+                    <details key={estate.id} className="group/estate rounded-2xl border border-border/70 bg-card/70 p-4 shadow-[inset_2px_2px_5px_rgba(0,0,0,0.04),4px_4px_12px_rgba(35,25,55,0.06)] backdrop-blur-xl">
+                      <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3">
+                        <div><h4 className="text-lg font-semibold text-primary">{estate.name}</h4><p className="text-sm text-muted-foreground">{estate.location}</p></div>
+                        <div className="text-right"><p className="text-xs text-muted-foreground">Complete bundle</p><p className="text-xl font-extrabold text-primary">₦{bundleTotal.toLocaleString()}</p><span className="text-xs font-semibold text-violet-700 dark:text-violet-300 group-open/estate:hidden">View itemised prices +</span><span className="hidden text-xs font-semibold text-violet-700 dark:text-violet-300 group-open/estate:inline">Hide itemised prices −</span></div>
+                      </summary>
+                      <div className="mt-4 border-t border-border/70 pt-4">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Choose individual documents or add the full bundle.</p><Button size="sm" onClick={() => handleAddBundleToCart(estate)} className="bg-violet-800 text-white hover:bg-violet-900">Add Complete Bundle</Button></div>
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                          {documentationTypes.map((docType) => {
+                            const itemId = `doc-${estate.id}-${docType.id}`;
+                            const isAdded = cart?.find(item => item.plot.id === itemId) !== undefined;
+                            const price = getEstateDocTypePrice(estate.id, docType);
+                            return (
+                              <div key={docType.id} className="flex items-center justify-between gap-3 rounded-xl border p-3">
+                                <div className="min-w-0"><div className="font-medium">{docType.name}</div><div className="text-lg font-bold text-primary">₦{price.toLocaleString()}</div></div>
+                                <Button size="sm" variant="secondary" disabled={isAdded} onClick={() => handleAddDocumentationToCart(estate, docType)}>{isAdded ? "Added" : "Add"}</Button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </details>
+      </div>
+      <div className="mt-6"><ClientDocumentationStatus /></div>
+
       <div className="mt-6 space-y-3">
         <div className="rounded-2xl border border-emerald-200/70 bg-emerald-50/80 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25">
           <h3 className="font-bold text-emerald-950 dark:text-emerald-100">Your document status</h3>
