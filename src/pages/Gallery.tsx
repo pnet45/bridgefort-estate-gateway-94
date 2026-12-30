@@ -151,7 +151,7 @@ const GalleryPage = () => {
                 transition={{ duration: 0.3, delay: 0.18 }}
                 type="button"
                 onClick={scrollToCollection}
-                className="mt-9 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-black/20 transition duration-200 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                className="mt-9 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-foreground shadow-lg shadow-black/20 transition duration-200 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
                 Explore the collection
                 <ArrowDown className="h-4 w-4" aria-hidden="true" />
@@ -181,13 +181,13 @@ const GalleryPage = () => {
           </div>
         </section>
 
-        <section id="gallery-collection" className="scroll-mt-28 bg-slate-50 py-14 text-slate-950 md:py-20">
+        <section id="gallery-collection" className="scroll-mt-28 bg-background py-14 text-foreground md:py-20">
           <div className="container-custom">
-            <div className="flex flex-col justify-between gap-6 border-b border-slate-200 pb-8 md:flex-row md:items-end">
+            <div className="flex flex-col justify-between gap-6 border-b border-border pb-8 md:flex-row md:items-end">
               <div className="max-w-2xl">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-estate-blue">The collection</p>
-                <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 md:text-4xl">A closer look at Bridgefort.</h2>
-                <p className="mt-3 text-base leading-7 text-slate-600">
+                <h2 className="mt-3 text-3xl font-black tracking-tight text-foreground md:text-4xl">A closer look at Bridgefort.</h2>
+                <p className="mt-3 text-base leading-7 text-muted-foreground">
                   Select any image or film to view it in full. Drag through the visual reel for a more immersive tour.
                 </p>
               </div>
@@ -203,8 +203,8 @@ const GalleryPage = () => {
                       aria-pressed={isActive}
                       className={`min-h-11 rounded-full px-4 text-sm font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-blue focus-visible:ring-offset-2 ${
                         isActive
-                          ? 'bg-slate-950 text-white shadow-md'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
+                          ? 'bg-estate-purple text-white shadow-md'
+                          : 'border border-border bg-card text-foreground hover:border-estate-purple/50 hover:bg-muted'
                       }`}
                     >
                       {filter.label}
@@ -216,18 +216,18 @@ const GalleryPage = () => {
 
             {loadingMedia ? (
               <div className="mt-10 grid gap-4 md:grid-cols-3" aria-label="Loading gallery">
-                {[0, 1, 2].map((item) => <div key={item} className="h-72 animate-pulse rounded-3xl bg-slate-200" />)}
+                {[0, 1, 2].map((item) => <div key={item} className="h-72 animate-pulse rounded-3xl bg-muted" />)}
               </div>
             ) : filteredItems.length === 0 ? (
-              <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center">
+              <div className="mt-10 rounded-3xl border border-dashed border-slate-300 bg-card p-10 text-center">
                 <Images className="mx-auto h-8 w-8 text-estate-blue" aria-hidden="true" />
-                <h3 className="mt-4 text-lg font-bold text-slate-950">Nothing published here yet.</h3>
-                <p className="mt-2 text-sm text-slate-600">Try another view, or check back soon for new Bridgefort stories.</p>
+                <h3 className="mt-4 text-lg font-bold text-foreground">Nothing published here yet.</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Try another view, or check back soon for new Bridgefort stories.</p>
               </div>
             ) : (
               <>
                 {circularItems.length > 1 && (
-                  <div className="mt-10 overflow-hidden rounded-[2rem] bg-slate-950 p-1 shadow-2xl shadow-slate-300">
+                  <div className="mt-10 overflow-hidden rounded-[2rem] bg-slate-950 p-1 shadow-2xl shadow-black/20">
                     <div className="flex items-center justify-between px-5 pt-5 text-white">
                       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300">Visual reel</p>
                       <p className="text-xs text-slate-400">Drag to browse, double-click or double-tap to open</p>
@@ -271,7 +271,7 @@ const GalleryPage = () => {
                           </p>
                           {item.caption && <h3 className="mt-1 line-clamp-2 text-lg font-bold leading-snug">{item.caption}</h3>}
                         </div>
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition duration-200 group-hover:bg-white group-hover:text-slate-950">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition duration-200 group-hover:bg-white group-hover:text-foreground">
                           {item.media_type === 'video'
                             ? <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />
                             : <Maximize2 className="h-4 w-4" aria-hidden="true" />
