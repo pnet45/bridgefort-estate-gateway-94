@@ -20,11 +20,11 @@ const OpenPositions: React.FC<OpenPositionsProps> = ({ onApply }) => {
   };
 
   return (
-    <section className="bg-gray-50 py-16" id="positions">
+    <section className="bg-muted/40 py-16" id="positions">
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4">Open Positions</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             We're looking for talented individuals to join our team. Check out our current openings and apply today.
           </p>
         </div>
