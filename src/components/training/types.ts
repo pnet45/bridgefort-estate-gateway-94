@@ -19,7 +19,7 @@ export const trainingFormSchema = z.object({
   isPBO: z.string().min(1, { message: "Please select whether you are a PBO" }),
   referrerName: z.string().optional(),
   referrerPhone: z.string().optional(),
-  referrerEmail: z.string().optional(),
+  referrerEmail: z.union([z.string().email({ message: "Enter a valid referrer email address" }), z.literal("")]).optional(),
 }).refine((data) => {
   // If not a PBO, referrer information is required
   if (data.isPBO === 'No') {
