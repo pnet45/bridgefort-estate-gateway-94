@@ -49,7 +49,7 @@ const BlogPostContent: React.FC<BlogPostContentProps> = ({ htmlContent }) => {
 
   return (
     <div
-      className="post-content prose prose-estate max-w-none text-left leading-relaxed"
+      className="post-content prose prose-estate prose-headings:text-foreground prose-p:text-foreground prose-li:text-foreground prose-strong:text-foreground dark:prose-invert max-w-none text-left leading-relaxed"
       style={{ textAlign: "left" }}
       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
