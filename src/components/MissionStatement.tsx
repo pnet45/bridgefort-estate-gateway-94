@@ -18,11 +18,11 @@ const MissionStatement = () => {
     title: "Customer-Centric Approach",
     description: "Comprehensive support from initial inquiry to after-sales service."
   }];
-  return <section className="bg-gray-50 py-[14px]">
+  return <section className="bg-muted/40 py-[14px]">
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4">Unlock Your Real Estate Potential</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             At Bridgefort Homes Development Ltd, we're not just selling properties—we're building legacies and helping you achieve financial freedom. Making home ownership dream a reality.
           </p>
         </div>
@@ -33,7 +33,7 @@ const MissionStatement = () => {
                 {offering.icon}
               </div>
               <h3 className="text-xl font-semibold mb-3">{offering.title}</h3>
-              <p className="text-gray-600">{offering.description}</p>
+              <p className="text-muted-foreground">{offering.description}</p>
             </div>)}
         </div>
 
