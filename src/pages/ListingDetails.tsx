@@ -131,15 +131,15 @@ const ListingDetails = () => {
             <img src={photos[activePhoto]} alt={listing.title} className="w-full h-full object-cover" loading="eager" decoding="async" fetchPriority="high" />
             {photos.length > 1 && (
               <>
-                <button onClick={() => setActivePhoto(p => (p - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm rounded-full p-2 hover:bg-background transition">
+                <button type="button" aria-label="Show previous property photo" onClick={() => setActivePhoto(p => (p - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm rounded-full p-2 hover:bg-background transition">
                   <ChevronLeft className="w-5 h-5" />
                 </button>
-                <button onClick={() => setActivePhoto(p => (p + 1) % photos.length)} className="absolute right-3 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm rounded-full p-2 hover:bg-background transition">
+                <button type="button" aria-label="Show next property photo" onClick={() => setActivePhoto(p => (p + 1) % photos.length)} className="absolute right-3 top-1/2 -translate-y-1/2 bg-background/80 backdrop-blur-sm rounded-full p-2 hover:bg-background transition">
                   <ChevronRight className="w-5 h-5" />
                 </button>
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
                   {photos.map((_, i) => (
-                    <button key={i} onClick={() => setActivePhoto(i)} className={`w-2 h-2 rounded-full transition ${i === activePhoto ? 'bg-primary scale-125' : 'bg-white/60'}`} />
+                    <button key={i} type="button" aria-label={`Show property photo ${i + 1}`} aria-pressed={i === activePhoto} onClick={() => setActivePhoto(i)} className={`w-2 h-2 rounded-full transition ${i === activePhoto ? 'bg-primary scale-125' : 'bg-white/60'}`} />
                   ))}
                 </div>
               </>
@@ -155,7 +155,7 @@ const ListingDetails = () => {
           {photos.length > 1 && (
             <div className="flex gap-2 mt-3 overflow-x-auto pb-2">
               {photos.map((p, i) => (
-                <button key={i} onClick={() => setActivePhoto(i)} className={`flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition ${i === activePhoto ? 'border-primary' : 'border-transparent'}`}>
+                <button key={i} type="button" aria-label={`View property photo ${i + 1}`} aria-pressed={i === activePhoto} onClick={() => setActivePhoto(i)} className={`flex-shrink-0 w-20 h-14 rounded-lg overflow-hidden border-2 transition ${i === activePhoto ? 'border-primary' : 'border-transparent'}`}>
                   <img src={p} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
                 </button>
               ))}
