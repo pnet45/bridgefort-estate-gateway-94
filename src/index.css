@@ -1515,3 +1515,22 @@ body:has(.admin-theme-light) .admin-estate-plot-dialog :is(input,textarea,[role=
 body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(input,textarea,[role="combobox"]) {
   background: #12101a !important; color: #f4f1f8 !important; border-color: #4b4358 !important;
 }
+
+
+/* Agrovest pages: keep their green identity while respecting the active theme. */
+.dark :is(.agrovest-page, .agrovest-category-page) section.bg-white,
+.dark :is(.agrovest-page, .agrovest-category-page) section.bg-green-50 {
+  background-color: hsl(var(--background)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(div.bg-white, div.bg-green-50, div.bg-green-50\/60) {
+  background-color: hsl(var(--card)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.border-green-100, .border-green-200) {
+  border-color: hsl(var(--border)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(section.bg-white, section.bg-green-50, div.bg-white, div.bg-green-50, div.bg-green-50\/60) :is(h1, h2, h3, h4, .text-green-950, .text-green-900, .text-green-800, .text-green-700, .text-green-600) {
+  color: hsl(var(--foreground)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(section.bg-white, section.bg-green-50, div.bg-white, div.bg-green-50, div.bg-green-50\/60) :is(p, span, li) {
+  color: hsl(var(--foreground));
+}
