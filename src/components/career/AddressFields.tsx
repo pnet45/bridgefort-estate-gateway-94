@@ -18,7 +18,7 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
 }) => (
   <div className="space-y-4">
     <div className="space-y-2">
-      <Label htmlFor="address" className="text-gray-900">Address</Label>
+      <Label htmlFor="address" className="text-foreground">Address</Label>
       <Input
         id="address"
         value={address}
@@ -28,7 +28,7 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
     </div>
     <div className="grid md:grid-cols-2 gap-4">
       <div className="space-y-2">
-        <Label htmlFor="state" className="text-gray-900">State</Label>
+        <Label htmlFor="state" className="text-foreground">State</Label>
         <Input
           id="state"
           value={state}
@@ -37,7 +37,7 @@ const AddressFields: React.FC<AddressFieldsProps> = ({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="local_government" className="text-gray-900">Local Government</Label>
+        <Label htmlFor="local_government" className="text-foreground">Local Government</Label>
         <Input
           id="local_government"
           value={localGovernment}
