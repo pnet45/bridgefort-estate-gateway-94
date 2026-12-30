@@ -1517,20 +1517,14 @@ body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(input,textarea,[role="
 }
 
 
-/* Agrovest pages: keep their green identity while respecting the active theme. */
-.dark :is(.agrovest-page, .agrovest-category-page) section.bg-white,
-.dark :is(.agrovest-page, .agrovest-category-page) section.bg-green-50 {
-  background-color: hsl(var(--background)) !important;
-}
-.dark :is(.agrovest-page, .agrovest-category-page) :is(div.bg-white, div.bg-green-50, div.bg-green-50\/60) {
+/* Agrovest pages: retain the green brand in light mode and use readable
+   theme tokens for cards, labels and surfaces in dark mode. */
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.bg-white, .bg-white\/90, .bg-green-50, .bg-green-50\/60) {
   background-color: hsl(var(--card)) !important;
 }
 .dark :is(.agrovest-page, .agrovest-category-page) :is(.border-green-100, .border-green-200) {
   border-color: hsl(var(--border)) !important;
 }
-.dark :is(.agrovest-page, .agrovest-category-page) :is(section.bg-white, section.bg-green-50, div.bg-white, div.bg-green-50, div.bg-green-50\/60) :is(h1, h2, h3, h4, .text-green-950, .text-green-900, .text-green-800, .text-green-700, .text-green-600) {
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.text-green-950, .text-green-900, .text-green-800, .text-green-700, .text-green-600):not(.bg-amber-400):not(.bg-amber-500) {
   color: hsl(var(--foreground)) !important;
-}
-.dark :is(.agrovest-page, .agrovest-category-page) :is(section.bg-white, section.bg-green-50, div.bg-white, div.bg-green-50, div.bg-green-50\/60) :is(p, span, li) {
-  color: hsl(var(--foreground));
 }
