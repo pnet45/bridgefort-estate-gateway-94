@@ -1528,3 +1528,84 @@ body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(input,textarea,[role="
 .dark :is(.agrovest-page, .agrovest-category-page) :is(.text-green-950, .text-green-900, .text-green-800, .text-green-700, .text-green-600):not(.bg-amber-400):not(.bg-amber-500) {
   color: hsl(var(--foreground)) !important;
 }
+
+
+/* =========================================================================
+   DARK THEME TEXT CONTRAST SAFEGUARDS
+   Keep legacy fixed-dark text utilities readable on dark surfaces, while
+   preserving intentional white-on-photo and white-on-brand CTA treatments.
+   ========================================================================= */
+.dark .text-black,
+.dark .text-gray-950,
+.dark .text-slate-950,
+.dark .text-zinc-950,
+.dark .text-neutral-950,
+.dark .text-stone-950,
+.dark .text-zinc-900,
+.dark .text-neutral-900,
+.dark .text-stone-900,
+.dark .text-slate-900,
+.dark .text-gray-900 {
+  color: hsl(var(--foreground)) !important;
+}
+
+/* Legacy mid/dark text shades used throughout older pages and CMS blocks. */
+.dark .text-gray-800,
+.dark .text-gray-700,
+.dark .text-gray-600,
+.dark .text-gray-500,
+.dark .text-gray-400,
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-slate-400,
+.dark .text-zinc-800,
+.dark .text-zinc-700,
+.dark .text-zinc-600,
+.dark .text-neutral-800,
+.dark .text-neutral-700,
+.dark .text-neutral-600 {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+/* White CTA surfaces must remain white: the generic .bg-white compatibility
+   rule above otherwise turns them into dark cards while their text stays dark. */
+.dark a.bg-white,
+.dark button.bg-white,
+.dark [role="button"].bg-white {
+  background-color: #ffffff !important;
+  color: #171717 !important;
+}
+.dark a.bg-white *,
+.dark button.bg-white *,
+.dark [role="button"].bg-white * {
+  color: inherit !important;
+}
+
+/* CMS article HTML may contain inline font colours saved in the editor.
+   Normalize body copy to the active theme in the public article reader. */
+.dark .post-content {
+  color: hsl(var(--foreground)) !important;
+}
+.dark .post-content :where(p, li, blockquote, td, th, span, div, strong, em, u, s, code, pre, figcaption) {
+  color: hsl(var(--foreground)) !important;
+}
+.dark .post-content :where(h1, h2, h3, h4, h5, h6) {
+  color: hsl(var(--foreground)) !important;
+}
+.dark .post-content a {
+  color: hsl(var(--estate-purple)) !important;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.dark .post-content mark {
+  color: hsl(var(--foreground)) !important;
+  background-color: hsl(var(--accent)) !important;
+}
+.dark .post-content hr {
+  border-color: hsl(var(--border)) !important;
+}
+.dark .post-content table {
+  border-color: hsl(var(--border)) !important;
+}
