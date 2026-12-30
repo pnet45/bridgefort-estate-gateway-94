@@ -23,6 +23,9 @@ const RegionSpotlightCards = ({ selectedRegion, onSelect, counts }: RegionSpotli
         return (
           <button
             key={r.value}
+            type="button"
+            aria-pressed={isActive}
+            aria-label={`Filter by ${r.label}; ${counts[r.value] || 0} listings`}
             onClick={() => onSelect(isActive ? 'all' : r.value)}
             className={`relative overflow-hidden rounded-xl p-4 text-left transition-all duration-300 border-2 ${
               isActive

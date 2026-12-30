@@ -159,10 +159,10 @@ const Listings = () => {
               {loading ? 'Loading...' : `${filtered.length} ${filtered.length === 1 ? 'listing' : 'listings'} found`}
             </p>
             <div className="flex items-center gap-1">
-              <Button variant={viewMode === 'grid' ? 'default' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}>
+              <Button aria-label="Show listings in grid view" aria-pressed={viewMode === 'grid'} title="Grid view" variant={viewMode === 'grid' ? 'default' : 'ghost'} size="icon" onClick={() => setViewMode('grid')}>
                 <LayoutGrid className="w-4 h-4" />
               </Button>
-              <Button variant={viewMode === 'list' ? 'default' : 'ghost'} size="icon" onClick={() => setViewMode('list')}>
+              <Button aria-label="Show listings in list view" aria-pressed={viewMode === 'list'} title="List view" variant={viewMode === 'list' ? 'default' : 'ghost'} size="icon" onClick={() => setViewMode('list')}>
                 <List className="w-4 h-4" />
               </Button>
             </div>
@@ -172,7 +172,7 @@ const Listings = () => {
           {loading ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {Array.from({ length: 8 }, (_, slot) => (
-                <div key={slot} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <div key={slot} className="overflow-hidden rounded-2xl border border-border bg-card">
                   <div className="aspect-[16/10] animate-pulse bg-muted" />
                   <div className="space-y-3 p-4">
                     <div className="h-3 w-20 animate-pulse rounded bg-muted" />

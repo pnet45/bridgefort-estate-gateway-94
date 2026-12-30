@@ -61,7 +61,7 @@ const ListingFilters = ({ filters, onChange, onReset, showAdvanced, onToggleAdva
             {PROPERTY_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button variant="outline" size="icon" onClick={onToggleAdvanced} className="flex-shrink-0">
+        <Button type="button" aria-label={showAdvanced ? 'Hide advanced listing filters' : 'Show advanced listing filters'} aria-expanded={showAdvanced} title={showAdvanced ? 'Hide advanced filters' : 'Show advanced filters'} variant="outline" size="icon" onClick={onToggleAdvanced} className="flex-shrink-0">
           <SlidersHorizontal className="w-4 h-4" />
         </Button>
       </div>
