@@ -34,11 +34,10 @@ const AdditionalOptionsFields = ({ control, showInvitee, setShowInvitee }: Addit
                 </SelectContent>
               </Select>
               <FormMessage />
+              <ReferralFields control={control} showReferral={field.value === "No"} />
             </FormItem>
           )}
         />
-
-        <ReferralFields control={control} showReferral={field.value === "No"} />
       </div>
 
       <div className="space-y-4">
