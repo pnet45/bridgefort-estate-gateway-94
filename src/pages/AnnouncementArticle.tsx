@@ -189,7 +189,7 @@ const AnnouncementArticle = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Navbar />
       <PhoneContactBar />
 
@@ -210,11 +210,11 @@ const AnnouncementArticle = () => {
           </div>
 
           {loading && !article ? (
-            <div className="rounded-xl bg-white p-8 text-center text-gray-500" aria-live="polite">Loading announcement…</div>
+            <div className="rounded-xl border border-border bg-card p-8 text-center text-muted-foreground" aria-live="polite">Loading announcement…</div>
           ) : !article ? (
-            <div className="bg-white rounded-xl shadow p-8 text-center">
+            <div className="rounded-xl border border-border bg-card p-5 text-center shadow sm:p-8">
               <h1 className="text-2xl font-bold text-estate-blue mb-3">Announcement not found</h1>
-              <p className="text-gray-600 mb-6">
+              <p className="text-muted-foreground mb-6">
                 The announcement you're looking for may have been moved or removed.
               </p>
               <div className="flex flex-wrap gap-2 justify-center">
@@ -230,8 +230,8 @@ const AnnouncementArticle = () => {
               </div>
             </div>
           ) : (
-            <article className="bg-white rounded-xl shadow-sm overflow-hidden">
-              <div className="w-full bg-gray-100 flex items-center justify-center max-h-[70vh] sm:max-h-[60vh]">
+            <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              <div className="w-full bg-muted flex items-center justify-center max-h-[70vh] sm:max-h-[60vh]">
                 <img
                   src={article.img}
                   alt={article.title}
@@ -251,13 +251,13 @@ const AnnouncementArticle = () => {
                 </p>
 
                 <div
-                  className="prose prose-slate prose-base sm:prose-lg max-w-none
-                    prose-headings:text-estate-blue prose-headings:font-bold
+                  className="prose prose-base dark:prose-invert sm:prose-lg max-w-none
+                    prose-headings:text-foreground prose-headings:font-bold
                     prose-h2:mt-8 prose-h2:mb-4 prose-h3:mt-6 prose-h3:mb-3
                     prose-p:leading-relaxed prose-p:my-4
                     prose-img:rounded-lg prose-img:shadow prose-img:my-6
-                    prose-li:my-1 prose-strong:text-gray-900
-                    prose-a:text-estate-blue hover:prose-a:underline"
+                    prose-li:my-1 prose-strong:text-foreground
+                    prose-a:text-estate-blue dark:prose-a:text-blue-300 hover:prose-a:underline"
                   dangerouslySetInnerHTML={{
                     __html: DOMPurify.sanitize(article.fullContent, {
                       ALLOWED_TAGS: ['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'a', 'img', 'span', 'br', 'div'],
@@ -280,7 +280,7 @@ const AnnouncementArticle = () => {
                     <Link
                       key={a.id}
                       to={`/announcements/${a.id}`}
-                      className="bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition flex gap-3"
+                      className="flex min-w-0 gap-3 rounded-lg border border-border bg-card p-4 shadow-sm transition hover:shadow-md"
                     >
                       <img
                         src={a.img}
@@ -291,8 +291,8 @@ const AnnouncementArticle = () => {
                         }}
                       />
                       <div className="min-w-0">
-                        <h3 className="font-semibold text-sm text-estate-blue line-clamp-2">{a.title}</h3>
-                        <p className="text-xs text-gray-500 line-clamp-2 mt-1">{a.text}</p>
+                        <h3 className="line-clamp-2 text-sm font-semibold text-foreground">{a.title}</h3>
+                        <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{a.text}</p>
                       </div>
                     </Link>
                   ))}

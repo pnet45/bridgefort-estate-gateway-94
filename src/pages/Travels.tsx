@@ -269,7 +269,7 @@ const Travels = () => {
               </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
               {filteredDestinations.map((d, i) => (
                 <Link
                   key={d.city}
@@ -282,39 +282,36 @@ const Travels = () => {
                   whileInView={{ opacity: 1, scale: 1 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.45, delay: i * 0.06 }}
-                  className="group relative overflow-hidden rounded-xl shadow-md transition-shadow hover:shadow-2xl"
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl"
                 >
-                  <div className="aspect-[4/5] overflow-hidden relative bg-gradient-to-br from-estate-blue via-estate-darkBlue to-estate-red">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-estate-blue via-estate-darkBlue to-estate-red">
                     <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                      <Globe2 className="h-14 w-14 text-white/85" />
+                      <Globe2 className="h-12 w-12 text-white/85" />
                     </div>
                     {d.img && (
                       <img
                         src={d.img}
                         alt={`${d.city}, ${d.country}`}
-                        className="relative w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         loading="lazy"
                         onError={(event) => { event.currentTarget.style.display = 'none'; }}
                       />
                     )}
+                    {d.workProgram && (
+                      <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm sm:left-3 sm:top-3">
+                        Work Abroad
+                      </span>
+                    )}
                   </div>
-                  <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/95 via-black/55 to-black/10" />
-                  {d.workProgram && (
-                    <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-wide bg-emerald-500 text-white rounded-full px-2 py-0.5">
-                      Work Abroad
-                    </span>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 z-30 p-3 text-white sm:p-4">
-                    <div className="font-display text-base font-bold leading-tight text-white drop-shadow sm:text-lg">{d.country}</div>
-                    {d.city !== d.country && <div className="mt-0.5 truncate text-xs text-white/90 drop-shadow sm:text-sm">{d.city}</div>}
-                    <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-snug text-white/90 sm:text-xs">
+                  <div className="flex flex-1 flex-col p-3 sm:p-4">
+                    <h3 className="font-display text-sm font-bold leading-tight text-foreground sm:text-base">{d.country}</h3>
+                    {d.city !== d.country && <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">{d.city}</p>}
+                    <p className="mt-2 line-clamp-2 min-h-9 text-[11px] leading-5 text-muted-foreground sm:text-xs">
                       {d.workProgram ? 'Work-abroad programme enquiries' : d.types.map((type) => travelTypeLabels[type]).join(' · ')}
                     </p>
-                    <div className="mt-2 flex items-center justify-between gap-1 text-xs">
-                      <span className="text-white">From <span className="font-bold text-sm text-amber-300">₦{d.from}</span></span>
-                      <span className="shrink-0 rounded-full border border-white/35 bg-black/35 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
-                        View details
-                      </span>
+                    <div className="mt-auto flex flex-wrap items-end justify-between gap-2 border-t border-border pt-3">
+                      <span className="text-[10px] text-muted-foreground sm:text-xs">Indicative from <strong className="block text-sm font-bold text-estate-blue dark:text-blue-300 sm:text-base">₦{d.from}</strong></span>
+                      <span className="rounded-full bg-estate-blue px-2.5 py-1.5 text-[10px] font-semibold text-white sm:text-xs">View details</span>
                     </div>
                   </div>
                 </motion.div>
