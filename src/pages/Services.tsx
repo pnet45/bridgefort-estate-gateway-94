@@ -17,7 +17,7 @@ import CMSSection from '../components/cms/CMSSection';
 
 const Services = () => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Navbar />
       
       {/* Hero Section */}

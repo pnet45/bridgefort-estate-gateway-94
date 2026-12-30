@@ -29,14 +29,14 @@ const AgrovestFeature = () => {
               loading="lazy"
             />
             <div className="absolute inset-0 bg-gradient-to-tr from-green-950/50 to-transparent" />
-            <div className="absolute top-6 left-6 inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
+            <div className="absolute top-6 left-6 inline-flex items-center gap-2 bg-card/95 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
               <Sprout className="text-green-700" size={18} />
-              <span className="font-display font-bold text-green-800">Bridgefort Agrovest</span>
+              <span className="font-display font-bold text-foreground">Bridgefort Agrovest</span>
             </div>
           </div>
 
           <div className="p-8 lg:p-12">
-            <span className="inline-block px-3 py-1 rounded-full bg-green-700/10 text-green-800 text-xs font-bold tracking-wide mb-4">
+            <span className="inline-block px-3 py-1 rounded-full bg-green-700/10 text-foreground text-xs font-bold tracking-wide mb-4">
               NEW SERVICE
             </span>
             <h2 className="font-display text-3xl md:text-4xl font-bold mb-4 leading-tight">
