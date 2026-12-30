@@ -3,6 +3,7 @@ import { sendTrackedEmail } from "../_shared/email-delivery.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@2.0.0";
+import { isValidIsoCalendarDate } from "../_shared/travel-date-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -84,7 +85,7 @@ serve(async (req) => {
     if (!name || name.length < 2 || name.length > 100) return json({ error: "Valid full name is required" }, 400);
     if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 255) return json({ error: "Valid email is required" }, 400);
     if (phone.length < 7 || phone.length > 20) return json({ error: "Valid phone number is required" }, 400);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(departureDate) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate)) return json({ error: "Valid travel dates are required" }, 400);
+    if (!isValidIsoCalendarDate(departureDate) || !isValidIsoCalendarDate(returnDate)) return json({ error: "Enter valid travel dates in YYYY-MM-DD format" }, 400);
     if (returnDate < departureDate) return json({ error: "Return date must be after departure date" }, 400);
     if (!Number.isInteger(travelers) || travelers < 1 || travelers > 50) return json({ error: "Travelers must be between 1 and 50" }, 400);
     if (!packageName || packageName.length > 100) return json({ error: "Travel package is required" }, 400);
