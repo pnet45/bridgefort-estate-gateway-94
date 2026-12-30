@@ -317,8 +317,6 @@ const Travels = () => {
                       </span>
                     </div>
                   </div>
-                  {/* Keep destination details above the image and its contrast overlay. */}
-                  </div>
                 </motion.div>
                 </Link>
               ))}
