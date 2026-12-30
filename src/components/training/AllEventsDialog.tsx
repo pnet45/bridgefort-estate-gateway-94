@@ -242,8 +242,8 @@ const AllEventsDialog = ({ open, onClose, events, onRegister }: AllEventsDialogP
                     </div>
 
                     {/* Content Section */}
-                    <div className="md:w-3/5 p-8 flex flex-col overflow-y-auto">
-                      <h2 className="text-2xl md:text-3xl font-bold mb-6 text-gray-900">
+                    <div className="min-w-0 md:w-3/5 p-5 sm:p-8 flex flex-col overflow-y-auto">
+                      <h2 className="text-2xl md:text-3xl font-bold mb-6 text-foreground">
                         {event.title}
                       </h2>
 
@@ -270,7 +270,7 @@ const AllEventsDialog = ({ open, onClose, events, onRegister }: AllEventsDialogP
 
                         {event.description && (
                           <div className="mt-6 pt-6 border-t border-gray-200">
-                            <p className="text-gray-600 text-sm md:text-base leading-relaxed">
+                            <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
                               {event.description}
                             </p>
                           </div>
