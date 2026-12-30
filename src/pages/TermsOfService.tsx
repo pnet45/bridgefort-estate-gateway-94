@@ -10,9 +10,9 @@ const TermsOfService = () => {
       <Navbar />
       <main className="flex-grow pt-24 pb-16">
         <div className="container-custom">
-          <div className="bg-white rounded-lg shadow-md p-6 md:p-10">
+          <div className="bg-card text-foreground border border-border rounded-lg shadow-md p-6 md:p-10">
             <h1 className="text-3xl md:text-4xl font-bold mb-6 text-estate-blue">Terms and Conditions of Use</h1>
-            <p className="text-gray-600 mb-6">Effective Date: May 20, 2025</p>
+            <p className="text-muted-foreground mb-6">Effective Date: May 20, 2025</p>
             <p className="text-gray-600 mb-6">Company Name: Bridgefort Homes Development Ltd<br />
             Website: www.bridgeforthomes.com</p>
             <hr className="my-6" />
@@ -116,7 +116,7 @@ const TermsOfService = () => {
             </section>
             <section className="mb-8">
               <h2 className="text-2xl font-bold mb-4">14. Contact Information & Regulatory Address</h2>
-              <div className="bg-gray-50 p-4 rounded">
+              <div className="bg-muted/40 p-4 rounded">
                 <p><strong>Bridgefort Homes Development Ltd</strong></p>
                 <p>Plot 117 Wosilat Okoya Seriki Street, Eleganza Gardens Estate,<br />
                   VGC Bus Stop, Lekki-Ajah, Lagos, Nigeria</p>

@@ -44,22 +44,22 @@ const ResetPassword = () => {
   return (
     <>
       <Navbar />
-      <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-background text-foreground py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full mx-auto space-y-8">
           <div>
-            <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+            <h2 className="mt-6 text-center text-3xl font-extrabold text-foreground">
               Reset your password
             </h2>
-            <p className="mt-2 text-center text-sm text-gray-600">
+            <p className="mt-2 text-center text-sm text-muted-foreground">
               Enter your email address and we'll send you a link to reset your password
             </p>
           </div>
           
-          <div className="mt-8 bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+          <div className="mt-8 bg-card border border-border py-8 px-4 shadow sm:rounded-lg sm:px-10">
             {isSubmitted ? (
               <div className="text-center">
                 <h3 className="text-lg font-medium text-gray-900">Check your email</h3>
-                <p className="mt-2 text-sm text-gray-500">
+                <p className="mt-2 text-sm text-muted-foreground">
                   We've sent a password reset link to {email}
                 </p>
                 <Button 
