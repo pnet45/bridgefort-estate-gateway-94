@@ -27,6 +27,16 @@ interface Destination {
   city: string; country: string; img?: string; from: string; price: number; types: DestType[]; workProgram?: boolean;
 }
 
+const travelTypeLabels: Record<DestType, string> = {
+  tourist: 'Leisure',
+  business: 'Business',
+  student: 'Study',
+  medical: 'Medical',
+  pilgrimage: 'Pilgrimage',
+  luxury: 'Luxury',
+  work: 'Work programme',
+};
+
 const destinations: Destination[] = [
   { city: 'Dubai', country: 'United Arab Emirates', img: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=900&q=80', from: '1,850,000', price: 1850000, types: ['tourist', 'business', 'luxury'] },
   { city: 'London', country: 'United Kingdom', img: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?w=900&q=80', from: '2,250,000', price: 2250000, types: ['tourist', 'business', 'student', 'medical'] },
@@ -244,6 +254,7 @@ const Travels = () => {
             <div>
               <h2 className="font-display text-3xl md:text-4xl font-bold mb-2">Featured Destinations</h2>
               <p className="text-muted-foreground">Trending getaways our travelers love right now.</p>
+              <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Displayed starting prices are planning guides, not confirmed fares or package quotes. Final costs depend on travel dates, availability, visa requirements and selected services.</p>
             </div>
             <a href="#booking" className="text-estate-blue font-semibold hover:underline">Request a custom destination →</a>
           </div>
@@ -281,27 +292,32 @@ const Travels = () => {
                       <img
                         src={d.img}
                         alt={`${d.city}, ${d.country}`}
-                        className="relative z-10 w-full h-full object-cover transition-transform duration-700"
+                        className="relative w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         loading="lazy"
                         onError={(event) => { event.currentTarget.style.display = 'none'; }}
                       />
                     )}
                   </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                  <div className="absolute inset-0 z-20 bg-gradient-to-t from-black/95 via-black/55 to-black/10" />
                   {d.workProgram && (
                     <span className="absolute top-2 right-2 text-[10px] font-bold uppercase tracking-wide bg-emerald-500 text-white rounded-full px-2 py-0.5">
                       Work Abroad
                     </span>
                   )}
-                  <div className="absolute bottom-0 left-0 right-0 p-3 text-white sm:p-4">
-                    <div className="font-display text-base font-bold leading-tight sm:text-lg">{d.country}</div>
-                    {d.city !== d.country && <div className="mt-0.5 truncate text-xs text-white/80 sm:text-sm">{d.city}</div>}
+                  <div className="absolute inset-x-0 bottom-0 z-30 p-3 text-white sm:p-4">
+                    <div className="font-display text-base font-bold leading-tight text-white drop-shadow sm:text-lg">{d.country}</div>
+                    {d.city !== d.country && <div className="mt-0.5 truncate text-xs text-white/90 drop-shadow sm:text-sm">{d.city}</div>}
+                    <p className="mt-1 line-clamp-2 text-[10px] font-medium leading-snug text-white/90 sm:text-xs">
+                      {d.workProgram ? 'Work-abroad programme enquiries' : d.types.map((type) => travelTypeLabels[type]).join(' · ')}
+                    </p>
                     <div className="mt-2 flex items-center justify-between gap-1 text-xs">
-                      <span>From <span className="font-bold text-sm text-amber-300">₦{d.from}</span></span>
-                      <span className="shrink-0 rounded-full border border-white/25 bg-white/15 px-2 py-1 text-[10px] font-semibold backdrop-blur-md">
-                        Explore →
+                      <span className="text-white">From <span className="font-bold text-sm text-amber-300">₦{d.from}</span></span>
+                      <span className="shrink-0 rounded-full border border-white/35 bg-black/35 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-md">
+                        View details
                       </span>
                     </div>
+                  </div>
+                  {/* Keep destination details above the image and its contrast overlay. */}
                   </div>
                 </motion.div>
                 </Link>
