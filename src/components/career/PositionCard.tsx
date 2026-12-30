@@ -45,13 +45,12 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
         {expanded ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
       </div>
     </button>
-    {expanded && (
-      <CardContent id={detailsId} className="pb-6">
+    <CardContent id={detailsId} hidden={!expanded} className="pb-6">
         <div className="border-t border-border pt-4">
           <p className="mb-4 text-foreground">{position.description}</p>
           <div className="mb-4">
             <h4 className="font-semibold text-lg mb-2">Responsibilities:</h4>
-            <ul className="list-disc pl-5 space-y-1 text-gray-700">
+            <ul className="list-disc pl-5 space-y-1 text-foreground">
               {position.responsibilities.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -59,7 +58,7 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
           </div>
           <div className="mb-4">
             <h4 className="font-semibold text-lg mb-2">Requirements:</h4>
-            <ul className="list-disc pl-5 space-y-1 text-gray-700">
+            <ul className="list-disc pl-5 space-y-1 text-foreground">
               {position.requirements.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -79,8 +78,7 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
             </Button>
           </div>
         </div>
-      </CardContent>
-    )}
+    </CardContent>
   </Card>
   );
 };
