@@ -30,9 +30,9 @@ const TravelsFeature = () => {
               loading="lazy"
             />
             <div className="absolute inset-0 bg-gradient-to-tr from-estate-darkBlue/40 to-transparent" />
-            <div className="absolute top-6 left-6 inline-flex items-center gap-2 bg-white/95 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
+            <div className="absolute top-6 left-6 inline-flex items-center gap-2 bg-card/95 backdrop-blur-md px-4 py-2 rounded-full shadow-md">
               <Plane className="text-estate-blue" size={18} />
-              <span className="font-display font-bold text-estate-blue">Bridgefort Travels</span>
+              <span className="font-display font-bold text-foreground">Bridgefort Travels</span>
             </div>
           </div>
 
