@@ -377,9 +377,9 @@ export default function BMCPartnerHub() {
                   </div>
                 </div>
               </div>
-              <div className="flex flex-col items-center rounded-xl border border-border bg-white p-4 text-center text-slate-900">
+              <div className="flex flex-col items-center rounded-xl border border-border bg-card p-4 text-center text-foreground">
                 <div className="flex items-center gap-2 text-sm font-semibold"><QrCode className="h-4 w-4" /> Scan to join Bridgefort</div>
-                <p className="mt-1 text-xs text-slate-600">This QR code opens your BMC referral signup link.</p>
+                <p className="mt-1 text-xs text-muted-foreground">This QR code opens your BMC referral signup link.</p>
                 <img src={bmcQrUrl} alt={`QR code for BMC referral ${bmcReferralCode}`} className="mt-3 h-[190px] w-[190px] max-w-full object-contain" loading="lazy" />
                 <p className="mt-2 break-all font-mono text-xs font-semibold">{bmcReferralCode}</p>
                 <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => void copyBmcReferralLink()}>
