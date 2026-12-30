@@ -203,7 +203,7 @@ const TravelDestination = () => {
         <section className="px-4 py-10 sm:px-6 md:py-14 lg:px-8">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-12">
             <article className="min-w-0">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-amber-600">Destination overview</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-estate-gold">Destination overview</p>
               <h2 className="mb-4 text-2xl font-bold sm:text-3xl">Plan a trip that fits you</h2>
               <p className="mb-8 leading-7 text-muted-foreground">{guide.intro}</p>
 
@@ -222,7 +222,7 @@ const TravelDestination = () => {
               <ul className="mb-9 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {guide.highlights.map((highlight) => (
                   <li key={highlight} className="flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4">
-                    <MapPin size={18} className="mt-1 shrink-0 text-amber-600" />
+                    <MapPin size={18} className="mt-1 shrink-0 text-estate-gold" />
                     <span className="leading-6">{highlight}</span>
                   </li>
                 ))}
@@ -286,11 +286,11 @@ const TravelDestination = () => {
                 <div><h2 className="font-bold">Travel support</h2><p className="text-sm text-muted-foreground">Plan with a consultant</p></div>
               </div>
               <div className="mb-5 flex items-start gap-3">
-                <CalendarDays size={18} className="mt-1 shrink-0 text-amber-600" />
+                <CalendarDays size={18} className="mt-1 shrink-0 text-estate-gold" />
                 <div><p className="font-semibold">Dates and availability</p><p className="text-sm leading-6 text-muted-foreground">Your quote is confirmed after your dates and requirements are reviewed.</p></div>
               </div>
               <div className="mb-5 flex items-start gap-3">
-                <CircleHelp size={18} className="mt-1 shrink-0 text-amber-600" />
+                <CircleHelp size={18} className="mt-1 shrink-0 text-estate-gold" />
                 <div><p className="font-semibold">Clear next steps</p><p className="text-sm leading-6 text-muted-foreground">We will review your enquiry and explain the available options and required documents.</p></div>
               </div>
               <p className="mb-5 border-t border-border pt-4 text-sm leading-6 text-muted-foreground">Prices shown are indicative starting points, not a confirmed booking or guarantee of visa, job or residence approval. Final costs and availability depend on your requirements and current conditions.</p>

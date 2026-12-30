@@ -51,6 +51,19 @@ interface Blackout {
   reason: string | null;
 }
 
+const formatDateForInput = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getNextDate = (value: string) => {
+  if (!value) return '';
+  const [year, month, day] = value.split('-').map(Number);
+  return formatDateForInput(new Date(year, month - 1, day + 1));
+};
+
 const TravelsBookingForm: React.FC<Props> = ({
   initialPackage = '',
   initialDestination = '',
@@ -142,26 +155,13 @@ const TravelsBookingForm: React.FC<Props> = ({
       return null;
     }
 
-    const dep = new Date(form.departure);
-    const ret = new Date(form.return);
-
-    if (
-      isNaN(dep.getTime()) ||
-      isNaN(ret.getTime()) ||
-      ret < dep
-    ) {
-      return null;
-    }
+    // ISO date input values sort chronologically as YYYY-MM-DD strings.
+    // Return dates must be strictly later than departure dates.
+    if (form.return <= form.departure) return null;
 
     const conflict = blackouts.find((b) => {
-      if (b.package !== form.package) {
-        return false;
-      }
-
-      const s = new Date(b.start_date);
-      const e = new Date(b.end_date);
-
-      return dep <= e && ret >= s;
+      if (b.package !== form.package) return false;
+      return form.departure <= b.end_date && form.return >= b.start_date;
     });
 
     if (!conflict) {
@@ -214,10 +214,7 @@ const TravelsBookingForm: React.FC<Props> = ({
     // DATE VALIDATION
     // ----------------------------------------------------------
 
-    if (
-      new Date(result.data.return) <
-      new Date(result.data.departure)
-    ) {
+    if (result.data.return <= result.data.departure) {
       setErrors({
         return: 'Return date must be after departure',
       });
@@ -381,9 +378,7 @@ const TravelsBookingForm: React.FC<Props> = ({
   // TODAY'S DATE
   // ============================================================
 
-  const today = new Date()
-    .toISOString()
-    .split('T')[0];
+  const today = formatDateForInput(new Date());
 
   // ============================================================
   // RENDER
@@ -644,9 +639,7 @@ const TravelsBookingForm: React.FC<Props> = ({
                 <Input
                   id="return"
                   type="date"
-                  min={
-                    form.departure || today
-                  }
+                  min={form.departure ? getNextDate(form.departure) : today}
                   value={form.return}
                   onChange={(e) =>
                     set(

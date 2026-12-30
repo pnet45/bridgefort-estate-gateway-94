@@ -22,10 +22,26 @@ interface Booking {
 }
 
 const statusMeta: Record<string, { icon: React.ElementType; label: string; colour: string; bg: string }> = {
-  received: { icon: Clock, label: 'Received', colour: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
-  confirmed: { icon: CheckCircle2, label: 'Confirmed', colour: 'text-green-600', bg: 'bg-green-50 border-green-200' },
-  rejected: { icon: XCircle, label: 'Rejected', colour: 'text-red-600', bg: 'bg-red-50 border-red-200' },
-  cancelled: { icon: Ban, label: 'Cancelled', colour: 'text-gray-600', bg: 'bg-gray-50 border-gray-200' },
+  received: {
+    icon: Clock, label: 'Received',
+    colour: 'text-blue-700 dark:text-blue-200',
+    bg: 'bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-800',
+  },
+  confirmed: {
+    icon: CheckCircle2, label: 'Confirmed',
+    colour: 'text-green-700 dark:text-green-200',
+    bg: 'bg-green-50 border-green-200 dark:bg-green-950/40 dark:border-green-800',
+  },
+  rejected: {
+    icon: XCircle, label: 'Rejected',
+    colour: 'text-red-700 dark:text-red-200',
+    bg: 'bg-red-50 border-red-200 dark:bg-red-950/40 dark:border-red-800',
+  },
+  cancelled: {
+    icon: Ban, label: 'Cancelled',
+    colour: 'text-gray-700 dark:text-gray-200',
+    bg: 'bg-gray-50 border-gray-200 dark:bg-gray-900/60 dark:border-gray-700',
+  },
 };
 
 const TravelBookingStatus = () => {
@@ -33,24 +49,50 @@ const TravelBookingStatus = () => {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
     let active = true;
     const fetchBooking = async () => {
-      const { data, error } = await supabase.rpc('get_travel_booking_by_token', { _token: token });
-      if (!active) return;
-      if (error || !data || (Array.isArray(data) && data.length === 0)) {
-        setNotFound(true);
-      } else {
-        setBooking(Array.isArray(data) ? data[0] : data);
+      try {
+        const { data, error } = await supabase.rpc('get_travel_booking_by_token', { _token: token });
+        if (!active) return;
+        if (error) {
+          setLoadError(true);
+          setLoading(false);
+          return;
+        }
+        if (!data || (Array.isArray(data) && data.length === 0)) {
+          setNotFound(true);
+        } else {
+          setNotFound(false);
+          setBooking(Array.isArray(data) ? data[0] : data);
+        }
+        setLoadError(false);
+        setLoading(false);
+      } catch {
+        if (!active) return;
+        setLoadError(true);
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetchBooking();
-    const t = setInterval(fetchBooking, 15000);
-    return () => { active = false; clearInterval(t); };
-  }, [token]);
+    void fetchBooking();
+    const t = window.setInterval(() => { void fetchBooking(); }, 15000);
+    return () => { active = false; window.clearInterval(t); };
+  }, [token, retryVersion]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    setLoadError(false);
+    setNotFound(false);
+    setRetryVersion((version) => version + 1);
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -65,6 +107,12 @@ const TravelBookingStatus = () => {
             <div className="text-center py-20">
               <Loader2 className="animate-spin mx-auto mb-4 text-muted-foreground" />
               <p className="text-muted-foreground">Loading booking…</p>
+            </div>
+          ) : loadError && !booking ? (
+            <div className="bg-card border rounded-2xl p-8 text-center">
+              <h1 className="font-display text-2xl font-bold mb-2">We couldn't load your booking</h1>
+              <p className="text-muted-foreground mb-6">There may be a temporary connection issue. Your booking has not been changed. Please try again.</p>
+              <Button variant="cta" onClick={retryLoad}>Try again</Button>
             </div>
           ) : notFound || !booking ? (
             <div className="bg-card border rounded-2xl p-10 text-center">
@@ -87,7 +135,13 @@ const TravelBookingStatus = () => {
                 </div>
 
                 <div className="p-8">
-                  <div className={`flex items-start gap-4 rounded-xl border p-5 mb-8 ${meta.bg}`}>
+                  {loadError && (
+                    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+                      <span>We couldn't refresh the latest status. Showing the last available update.</span>
+                      <Button size="sm" variant="outline" onClick={retryLoad}>Refresh status</Button>
+                    </div>
+                  )}
+                  <div aria-live="polite" className={`flex items-start gap-4 rounded-xl border p-5 mb-8 ${meta.bg}`}>
                     <Icon className={`shrink-0 ${meta.colour}`} size={32} />
                     <div className="flex-1">
                       <h2 className={`font-display text-xl font-bold ${meta.colour}`}>{meta.label}</h2>
@@ -95,7 +149,7 @@ const TravelBookingStatus = () => {
                         Last updated {new Date(booking.updated_at).toLocaleString()}
                       </p>
                       {booking.status_note && (
-                        <p className="mt-3 text-sm bg-white/60 rounded-lg p-3 border">{booking.status_note}</p>
+                        <p className="mt-3 rounded-lg border border-border bg-card/90 p-3 text-sm text-card-foreground">{booking.status_note}</p>
                       )}
                       {booking.status === 'received' && (
                         <p className="mt-3 text-sm text-muted-foreground">
@@ -103,7 +157,7 @@ const TravelBookingStatus = () => {
                         </p>
                       )}
                       {booking.status === 'confirmed' && (
-                        <p className="mt-3 text-sm text-green-700">
+                        <p className="mt-3 text-sm text-green-700 dark:text-green-300">
                           Your trip is confirmed. Our consultant will reach out with payment & travel documents.
                         </p>
                       )}
