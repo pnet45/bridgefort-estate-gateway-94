@@ -35,7 +35,7 @@ const ServiceCard = ({
         <div className="md:w-2/5">
             <img 
               alt={imageAlt} 
-              className="w-full h-64 md:h-full object-cover" 
+              className="w-full h-56 sm:h-64 md:h-full object-cover" 
               src={imageSrc}
               loading="lazy"
               onError={(e) => {
@@ -44,17 +44,17 @@ const ServiceCard = ({
               }}
             />
         </div>
-        <div className="md:w-3/5 p-6">
+        <div className="min-w-0 md:w-3/5 p-5 sm:p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="bg-estate-blue bg-opacity-10 p-3 rounded-full">
               {icon}
             </div>
             <h3 className="text-xl font-semibold">{title}</h3>
           </div>
-          <p className="text-gray-600 mb-4">
+          <p className="text-muted-foreground mb-4">
             {description}
           </p>
-          <ul className="list-disc pl-5 mb-4 text-gray-600 space-y-1">
+          <ul className="list-disc pl-5 mb-4 text-muted-foreground space-y-1">
             {bulletPoints.map((point, index) => (
               <li key={index}>{point}</li>
             ))}
