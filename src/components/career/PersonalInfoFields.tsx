@@ -17,7 +17,7 @@ const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({
 }) => (
   <div className="grid md:grid-cols-2 gap-4">
     <div className="space-y-2">
-      <Label htmlFor="full_name" className="text-gray-900">Full Name *</Label>
+      <Label htmlFor="full_name" className="text-foreground">Full Name *</Label>
       <Input
         id="full_name"
         value={fullName}
@@ -26,7 +26,7 @@ const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({
       />
     </div>
     <div className="space-y-2">
-      <Label htmlFor="email" className="text-gray-900">Email Address *</Label>
+      <Label htmlFor="email" className="text-foreground">Email Address *</Label>
       <Input
         id="email"
         type="email"
@@ -36,7 +36,7 @@ const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({
       />
     </div>
     <div className="md:col-span-2 space-y-2">
-      <Label htmlFor="phone" className="text-gray-900">Phone Number *</Label>
+      <Label htmlFor="phone" className="text-foreground">Phone Number *</Label>
       <Input
         id="phone"
         type="tel"

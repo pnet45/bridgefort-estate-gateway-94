@@ -15,12 +15,12 @@ const incentives = [
 ];
 
 const IncentivePrograms = () => (
-  <section className="py-10 bg-white">
+  <section className="py-10 bg-background">
     <div className="container-custom">
       <h2 className="text-2xl md:text-3xl font-bold mb-8 text-center">Incentive Programs</h2>
       <div className="grid md:grid-cols-2 gap-8">
         {incentives.map((ic, i) => (
-          <div key={i} className="bg-gray-50 rounded-lg shadow flex flex-col md:flex-row items-stretch overflow-hidden">
+          <div key={i} className="bg-card border border-border rounded-lg shadow flex flex-col md:flex-row items-stretch overflow-hidden">
             <div className="md:w-2/5 h-44 md:h-auto overflow-hidden">
               <img 
                 src={ic.image} 
@@ -35,7 +35,7 @@ const IncentivePrograms = () => (
             </div>
             <div className="md:w-3/5 p-6 flex flex-col">
               <h3 className="font-bold text-xl text-estate-blue mb-2">{ic.name}</h3>
-              <p className="text-gray-700">{ic.detail}</p>
+              <p className="text-muted-foreground">{ic.detail}</p>
             </div>
           </div>
         ))}

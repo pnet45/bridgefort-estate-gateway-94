@@ -20,12 +20,12 @@ const UpcomingTrainingEvents = () => {
 
   if (loading && allEvents.length === 0) {
     return (
-      <section className="py-16 bg-gray-50" aria-label="Loading upcoming training">
+      <section className="py-16 bg-muted/40" aria-label="Loading upcoming training">
         <div className="container-custom">
           <div className="mb-12 h-8 w-64 animate-pulse rounded bg-slate-200" />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="overflow-hidden rounded-xl bg-white shadow">
+              <div key={index} className="overflow-hidden rounded-xl bg-card border border-border shadow">
                 <div className="h-48 animate-pulse bg-slate-200" />
                 <div className="space-y-3 p-5">
                   <div className="h-5 w-4/5 animate-pulse rounded bg-slate-200" />
@@ -41,11 +41,11 @@ const UpcomingTrainingEvents = () => {
   }
 
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-muted/40">
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-estate-blue mb-4">Upcoming Training</h2>
-          <p className="text-gray-600 max-w-3xl mx-auto">
+          <p className="text-muted-foreground max-w-3xl mx-auto">
             Don't miss these exclusive training opportunities designed to transform your sales and business success.
           </p>
         </div>
@@ -61,7 +61,7 @@ const UpcomingTrainingEvents = () => {
 
         {filteredEvents.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No events found matching your filters.</p>
+            <p className="text-muted-foreground text-lg">No events found matching your filters.</p>
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

@@ -18,12 +18,12 @@ const investmentItems = [
 ];
 
 const InvestmentSpotlight = () => (
-  <section className="py-10 bg-gray-50">
+  <section className="py-10 bg-muted/40">
     <div className="container-custom">
       <h2 className="text-2xl md:text-3xl font-bold mb-8 text-center">Investment Spotlight</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {investmentItems.map((item, i) => (
-          <div key={i} className="rounded-lg shadow overflow-hidden bg-white flex flex-col md:flex-row transition">
+          <div key={i} className="rounded-lg shadow overflow-hidden bg-card border border-border flex flex-col md:flex-row transition">
             <div className="md:w-1/3 h-44 md:h-52 overflow-hidden">
               <img 
                 src={item.img} 
@@ -38,7 +38,7 @@ const InvestmentSpotlight = () => (
             </div>
             <div className="md:w-2/3 p-6 flex flex-col">
               <h3 className="font-bold text-xl md:text-2xl text-estate-blue mb-2">{item.title}</h3>
-              <p className="text-gray-700 mb-3">{item.text}</p>
+              <p className="text-muted-foreground mb-3">{item.text}</p>
               {item.cta && (
                 <Link to={item.cta.url}
                   className="self-start bg-estate-blue text-white px-4 py-2 rounded shadow hover:bg-estate-blue/90 text-sm font-medium"

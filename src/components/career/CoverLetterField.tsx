@@ -10,7 +10,7 @@ export interface CoverLetterFieldProps {
 
 const CoverLetterField: React.FC<CoverLetterFieldProps> = ({ value, onChange }) => (
   <div className="space-y-2">
-    <Label htmlFor="cover_letter" className="text-gray-900">Cover Letter</Label>
+    <Label htmlFor="cover_letter" className="text-foreground">Cover Letter</Label>
     <Textarea
           maxLength={3000}
       id="cover_letter"

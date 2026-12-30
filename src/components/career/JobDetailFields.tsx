@@ -35,7 +35,7 @@ const JobDetailFields: React.FC<JobDetailFieldsProps> = ({
 }) => (
   <div className="grid md:grid-cols-3 gap-4">
     <div className="space-y-2 md:col-span-1">
-      <Label htmlFor="position" className="text-gray-900">Position Applied For *</Label>
+      <Label htmlFor="position" className="text-foreground">Position Applied For *</Label>
       <Select value={position} onValueChange={(v) => onChange('position', v)}>
         <SelectTrigger>
           <SelectValue placeholder="Select position" />
@@ -48,7 +48,7 @@ const JobDetailFields: React.FC<JobDetailFieldsProps> = ({
       </Select>
     </div>
     <div className="space-y-2 md:col-span-1">
-      <Label htmlFor="gender" className="text-gray-900">Gender</Label>
+      <Label htmlFor="gender" className="text-foreground">Gender</Label>
       <Select value={gender} onValueChange={(v) => onChange('gender', v)}>
         <SelectTrigger>
           <SelectValue placeholder="Select gender" />
@@ -61,7 +61,7 @@ const JobDetailFields: React.FC<JobDetailFieldsProps> = ({
       </Select>
     </div>
     <div className="space-y-2 md:col-span-1">
-      <Label htmlFor="date_of_birth" className="text-gray-900">Date of Birth</Label>
+      <Label htmlFor="date_of_birth" className="text-foreground">Date of Birth</Label>
       <Input
         id="date_of_birth"
         type="date"
@@ -70,7 +70,7 @@ const JobDetailFields: React.FC<JobDetailFieldsProps> = ({
       />
     </div>
     <div className="space-y-2 md:col-span-1">
-      <Label htmlFor="experience" className="text-gray-900">Years of Experience</Label>
+      <Label htmlFor="experience" className="text-foreground">Years of Experience</Label>
       <Input
         id="experience"
         value={experience}
