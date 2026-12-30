@@ -307,7 +307,7 @@ const BlogPost = () => {
           <button
             type="button"
             onClick={handleBackToBlog}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:border-estate-blue/40 hover:text-estate-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-blue focus-visible:ring-offset-2"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-estate-blue/40 hover:text-estate-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-blue focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to Blog
@@ -328,9 +328,9 @@ const BlogPost = () => {
           </div>
         ) : error ? (
           <div className="container-custom">
-            <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
-              <h2 className="text-xl text-red-800 font-medium mb-2">Error</h2>
-              <p className="text-red-700">{error}</p>
+            <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-6 text-center">
+              <h2 className="text-xl text-destructive font-medium mb-2">Error</h2>
+              <p className="text-destructive">{error}</p>
             </div>
           </div>
         ) : mergedPost ? (
