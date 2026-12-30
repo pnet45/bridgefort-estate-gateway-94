@@ -520,11 +520,11 @@ const Auth = ({
       : 'Create Account';
 
   return (
-    <div className="lg:h-screen lg:overflow-hidden flex flex-col lg:grid lg:grid-cols-2">
+    <div className="flex flex-col bg-background text-foreground lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* Form column — scrolls internally on short viewports so every field,
           the reCAPTCHA checkbox, and the submit button always stay reachable
           no matter how long the form or how short the screen. */}
-      <div className="relative flex flex-col lg:h-screen lg:overflow-y-auto">
+      <div className="relative flex flex-col bg-background text-foreground lg:h-screen lg:overflow-y-auto">
         <div className="bg-estate-blue py-3 px-4 sm:px-6 flex items-center justify-between shrink-0 relative z-10">
           <h1 className="text-lg sm:text-xl font-bold text-white truncate">{resolvedTitle}</h1>
           <Button
@@ -548,7 +548,7 @@ const Auth = ({
           <div className="absolute inset-0 lg:hidden bg-black/55" aria-hidden="true" />
 
           <div className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-8">
-            <div className="w-full max-w-md mx-auto bg-white/75 backdrop-blur-xl lg:backdrop-blur-none lg:bg-transparent border border-white/40 lg:border-0 rounded-2xl lg:rounded-none shadow-[0_8px_40px_rgba(0,0,0,0.45)] lg:shadow-none p-6 sm:p-8 lg:p-0">
+            <div className="mx-auto w-full max-w-md rounded-2xl border border-white/40 bg-white/95 p-6 text-slate-950 shadow-[0_8px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8 dark:border-border dark:bg-card dark:text-foreground lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none dark:lg:bg-transparent">
           {isLogin && (
             <>
               <div className="mb-5 rounded-xl border border-amber-400/50 bg-amber-50/90 dark:bg-amber-950/30 p-4 text-center shadow-sm">
@@ -876,7 +876,7 @@ const Auth = ({
           </div>
           {isLogin && (
             <div className="mt-4 text-center">
-              <Link to="/auth/otp-reset" className="text-sm text-gray-600 hover:underline">
+              <Link to="/auth/otp-reset" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
                 Forgot Password?
               </Link>
             </div>
@@ -886,7 +886,7 @@ const Auth = ({
         </div>
 
         {/* Copyright + company name, pinned bottom-left of the form column */}
-        <div className="shrink-0 px-4 sm:px-6 py-4 text-xs text-slate-500 relative z-10">
+        <div className="relative z-10 shrink-0 px-4 py-4 text-xs text-muted-foreground sm:px-6">
           © {new Date().getFullYear()} Bridgefort Homes Development Ltd. All rights reserved.
         </div>
       </div>
