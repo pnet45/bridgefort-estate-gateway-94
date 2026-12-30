@@ -8,11 +8,11 @@ interface ROITableProps {
 
 const ROITable: React.FC<ROITableProps> = ({ isLoaded }) => {
   return (
-    <div className="mb-16 bg-white rounded-lg shadow-lg overflow-hidden">
-      <div className="p-8">
+    <div className="mb-16 bg-card border border-border rounded-lg shadow-lg overflow-hidden">
+      <div className="p-4 sm:p-6 md:p-8">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold mb-4">Projected Profit</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             Our Buy and Resell program offers guaranteed profit on your land trading. Here's what you can expect based on 12 to 24 months trading period.
           </p>
         </div>
@@ -32,25 +32,25 @@ const ROITable: React.FC<ROITableProps> = ({ isLoaded }) => {
                 <TableRow>
                   <TableCell className="font-semibold">Individual</TableCell>
                   <TableCell>Naira (₦)</TableCell>
-                  <TableCell className="text-estate-blue font-semibold">25%</TableCell>
+                  <TableCell className="text-estate-blue dark:text-blue-300 font-semibold">25%</TableCell>
                   <TableCell className="text-estate-blue font-semibold">50%</TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell className="font-semibold">Corporate</TableCell>
                   <TableCell>Naira (₦)</TableCell>
-                  <TableCell className="text-estate-red font-semibold">30%</TableCell>
+                  <TableCell className="text-estate-red dark:text-red-300 font-semibold">30%</TableCell>
                   <TableCell className="text-estate-red font-semibold">60%</TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell className="font-semibold">Individual</TableCell>
                   <TableCell>USD ($)</TableCell>
-                  <TableCell className="text-green-600 font-semibold">20%</TableCell>
+                  <TableCell className="text-green-700 dark:text-green-300 font-semibold">20%</TableCell>
                   <TableCell className="text-green-600 font-semibold">40%</TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell className="font-semibold">Corporate</TableCell>
                   <TableCell>USD ($)</TableCell>
-                  <TableCell className="text-purple-600 font-semibold">30%</TableCell>
+                  <TableCell className="text-purple-700 dark:text-purple-300 font-semibold">30%</TableCell>
                   <TableCell className="text-purple-600 font-semibold">60%</TableCell>
                 </TableRow>
               </TableBody>
