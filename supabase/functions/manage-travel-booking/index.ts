@@ -87,12 +87,20 @@ serve(async (req) => {
       // A real status transition uses compare-and-set so stale admin screens
       // cannot overwrite a newer decision.
       if (status === booking.status) {
-        const { error: noteErr } = await supabase
+        const { data: noteUpdated, error: noteErr } = await supabase
           .from("travel_bookings")
           .update({ status_note: statusNote })
           .eq("id", bookingId)
-          .eq("status", booking.status);
+          .eq("status", booking.status)
+          .select("id")
+          .maybeSingle();
         if (noteErr) throw noteErr;
+        if (!noteUpdated) {
+          return response({
+            error: "This booking was updated by another administrator. Refresh the booking and try again.",
+            code: "BOOKING_STATUS_CONFLICT",
+          }, 409);
+        }
         return response({ success: true, status, unchanged: true });
       }
 
