@@ -2,16 +2,16 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 const CareerHero = () => {
   return <section className="relative pt-[88px] lg:pt-[104px]">
-      <div className="h-[50vh] bg-cover bg-center" style={{
+      <div className="relative h-[60vh] min-h-[520px] max-h-[760px] bg-cover bg-center" style={{
       backgroundImage: 'url(/lovable-uploads/b006d931-462b-4646-97c9-0b2f3bc1d210.jpg)'
     }}>
-        <div className="absolute inset-0 hero-overlay flex items-center">
+        <div className="absolute inset-0 hero-overlay flex items-center py-10">
           <div className="container-custom text-white">
             <div className="max-w-3xl rounded-none mx-0 px-0 py-px my-px">
-              <h1 className="text-4xl md:text-6xl font-bold mb-6 animate-slide-in-left text-gradient">
+              <h1 className="text-3xl font-bold leading-tight text-white sm:text-4xl md:text-6xl mb-6 animate-slide-in-left">
                 Build Your Career With Us
               </h1>
-              <p className="text-xl mb-8 animate-fade-in py-[16px] my-[45px] hero-text">
+              <p className="mb-8 max-w-2xl text-base leading-7 text-white/95 animate-fade-in sm:text-lg md:text-xl hero-text">
                 Join Nigeria's leading real estate company and be part of a team that's 
                 transforming the property investment landscape across the country.
               </p>
