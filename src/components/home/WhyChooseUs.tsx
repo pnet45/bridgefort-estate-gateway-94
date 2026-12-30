@@ -15,7 +15,7 @@ const reasons = [
   {
     icon: Wallet,
     title: 'High Returns',
-    body: 'Our properties consistently deliver above-market returns for investors.'
+    body: 'Explore property opportunities designed around long-term value and informed investment.'
   },
   {
     icon: Clock,
@@ -26,29 +26,33 @@ const reasons = [
 
 const WhyChooseUs = () => {
   return (
-    <section className="section-padding relative overflow-hidden bg-gradient-to-br from-estate-darkBlue via-estate-blue to-estate-purpleLight">
+    <section className="section-padding relative overflow-hidden bg-background text-foreground">
       <div className="container-custom relative z-10">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4 text-white font-display">
+        <div className="text-center mb-8 md:mb-10">
+          <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.16em] text-estate-purple dark:text-purple-300 mb-3">
+            The Bridgefort Difference
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold mb-3 text-foreground font-display">
             Why Choose Bridgefort Homes Development Ltd
           </h2>
-          <p className="max-w-2xl mx-auto text-white/80">
+          <p className="max-w-2xl mx-auto text-sm sm:text-base text-muted-foreground">
             We are committed to providing exceptional service and investment opportunities.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {reasons.map(({ icon: Icon, title, body }, index) => (
-            <div
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+          {reasons.map(({ icon: Icon, title, body }) => (
+            <article
               key={title}
-              className="glass-card rounded-2xl p-6 text-center animate-fade-in"
-              style={{ animationDelay: `${index * 0.1}s` }}
+              className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 sm:p-5 text-left shadow-sm transition-colors hover:border-estate-purple/40 hover:bg-muted/40 md:flex-col md:items-center md:p-5 md:text-center"
             >
-              <div className="bg-white/15 border border-white/20 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                <Icon size={28} className="text-white" />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-estate-purple/15 bg-estate-purple/10 dark:border-purple-300/20 dark:bg-purple-400/10 md:mb-1">
+                <Icon size={24} strokeWidth={1.8} className="text-estate-purple dark:text-purple-300" aria-hidden="true" />
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-white">{title}</h3>
-              <p className="text-white/80">{body}</p>
-            </div>
+              <div className="min-w-0">
+                <h3 className="text-base sm:text-lg font-semibold mb-1 text-foreground">{title}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
+              </div>
+            </article>
           ))}
         </div>
       </div>
