@@ -3,12 +3,12 @@ import React from 'react';
 
 const TeamCulture = () => {
   return (
-    <section className="bg-gray-50 py-16">
+    <section className="bg-muted/40 py-16">
       <div className="container-custom">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="text-3xl font-bold mb-6">Our Team Culture</h2>
-            <p className="text-gray-600 mb-6">
+            <p className="text-muted-foreground mb-6">
               At Bridgefort Homes Development Ltd, we foster a culture of excellence, integrity, and collaboration. 
               Our team is built around the TEAMWORK philosophy - Together Everyone Achieves More.
             </p>
@@ -20,7 +20,7 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Teamwork:</span> We believe that collaboration leads to better solutions and outcomes.</p>
+                <p className="text-foreground"><span className="font-semibold">Teamwork:</span> We believe that collaboration leads to better solutions and outcomes.</p>
               </div>
               
               <div className="flex items-start">
@@ -29,7 +29,7 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Excellence:</span> We strive for the highest standards in everything we do.</p>
+                <p className="text-foreground"><span className="font-semibold">Excellence:</span> We strive for the highest standards in everything we do.</p>
               </div>
               
               <div className="flex items-start">
@@ -38,7 +38,7 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Accountability:</span> We take responsibility for our actions and commitments.</p>
+                <p className="text-foreground"><span className="font-semibold">Accountability:</span> We take responsibility for our actions and commitments.</p>
               </div>
               
               <div className="flex items-start">
@@ -47,7 +47,7 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Mutual Respect:</span> We value diverse perspectives and treat each other with dignity.</p>
+                <p className="text-foreground"><span className="font-semibold">Mutual Respect:</span> We value diverse perspectives and treat each other with dignity.</p>
               </div>
               
               <div className="flex items-start">
@@ -56,7 +56,7 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Work-Life Balance:</span> We promote wellness and balance for long-term success.</p>
+                <p className="text-foreground"><span className="font-semibold">Work-Life Balance:</span> We promote wellness and balance for long-term success.</p>
               </div>
               
               <div className="flex items-start">
@@ -65,11 +65,11 @@ const TeamCulture = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-gray-700"><span className="font-semibold">Opportunity for Growth:</span> We invest in continuous learning and development.</p>
+                <p className="text-foreground"><span className="font-semibold">Opportunity for Growth:</span> We invest in continuous learning and development.</p>
               </div>
             </div>
             
-            <p className="text-gray-600 font-medium italic">
+            <p className="text-muted-foreground font-medium italic">
               "Our people are our greatest asset. We're committed to creating an environment where every team member can thrive and grow with us."
             </p>
           </div>

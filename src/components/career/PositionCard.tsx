@@ -1,5 +1,5 @@
 
-import React from "react";
+import React, { useId } from "react";
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Briefcase, MapPin, Clock, ChevronDown, ChevronUp, Banknote } from 'lucide-react';
@@ -12,15 +12,21 @@ interface PositionCardProps {
   onApply: (title: string) => void;
 }
 
-const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggle, onApply }) => (
+const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggle, onApply }) => {
+  const detailsId = useId();
+
+  return (
   <Card className={`overflow-hidden transition-all duration-300 ${expanded ? 'shadow-lg' : 'shadow-md'}`}>
-    <div 
-      className="p-6 cursor-pointer flex justify-between items-center"
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={detailsId}
+      className="flex w-full items-center justify-between p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-estate-blue"
       onClick={onToggle}
     >
       <div className="flex-grow">
         <h3 className="text-xl font-semibold">{position.title}</h3>
-        <div className="flex flex-wrap gap-4 mt-2 text-sm text-gray-600">
+        <div className="flex flex-wrap gap-4 mt-2 text-sm text-muted-foreground">
           <div className="flex items-center">
             <MapPin size={16} className="mr-1" />
             {position.location}
@@ -38,14 +44,13 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
       <div className="text-estate-blue">
         {expanded ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
       </div>
-    </div>
-    {expanded && (
-      <CardContent className="pb-6">
-        <div className="border-t border-gray-200 pt-4">
-          <p className="mb-4 text-gray-700">{position.description}</p>
+    </button>
+    <CardContent id={detailsId} hidden={!expanded} className="pb-6">
+        <div className="border-t border-border pt-4">
+          <p className="mb-4 text-foreground">{position.description}</p>
           <div className="mb-4">
             <h4 className="font-semibold text-lg mb-2">Responsibilities:</h4>
-            <ul className="list-disc pl-5 space-y-1 text-gray-700">
+            <ul className="list-disc pl-5 space-y-1 text-foreground">
               {position.responsibilities.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -53,7 +58,7 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
           </div>
           <div className="mb-4">
             <h4 className="font-semibold text-lg mb-2">Requirements:</h4>
-            <ul className="list-disc pl-5 space-y-1 text-gray-700">
+            <ul className="list-disc pl-5 space-y-1 text-foreground">
               {position.requirements.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -73,9 +78,9 @@ const PositionCard: React.FC<PositionCardProps> = ({ position, expanded, onToggl
             </Button>
           </div>
         </div>
-      </CardContent>
-    )}
+    </CardContent>
   </Card>
-);
+  );
+};
 
 export default PositionCard;
