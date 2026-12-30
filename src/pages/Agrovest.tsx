@@ -337,7 +337,7 @@ const Agrovest: React.FC = () => {
                 <Label className="text-green-100 text-xs">Number of {selected.unitPlural}</Label>
                 <div className="flex items-center gap-2 bg-white/90 rounded-lg px-2 py-1">
                   <button
-                    className="p-1 text-green-800 hover:text-green-950 disabled:opacity-40"
+                    className="p-1 text-green-800 dark:text-green-300 hover:text-green-950 disabled:opacity-40"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     disabled={quantity <= 1}
                     aria-label={`Decrease ${selected.unitPlural}`}
@@ -346,7 +346,7 @@ const Agrovest: React.FC = () => {
                   </button>
                   <span className="w-6 text-center font-semibold text-green-950">{quantity}</span>
                   <button
-                    className="p-1 text-green-800 hover:text-green-950"
+                    className="p-1 text-green-800 dark:text-green-300 hover:text-green-950"
                     onClick={() => setQuantity((q) => Math.min(MAX_AGROVEST_UNITS, q + 1))}
                     disabled={quantity >= MAX_AGROVEST_UNITS}
                     aria-label={`Increase ${selected.unitPlural}`}
@@ -383,10 +383,10 @@ const Agrovest: React.FC = () => {
       </section>
 
       {/* Agricultural operations */}
-      <section className="section-padding bg-white">
+      <section className="section-padding bg-background">
         <div className="container-custom">
           <div className="mx-auto mb-10 max-w-3xl text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700">Choose your participation</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-green-700 dark:text-green-300">Choose your participation</p>
             <h2 className="mt-2 text-3xl font-extrabold text-green-950 md:text-4xl">Join the Agricultural Operations</h2>
             <p className="mt-3 text-muted-foreground">Select one or more plots, ponds or livestock pairs. Bridgefort Agrovest manages cultivation, production, harvesting, processing and market coordination for participating clients.</p>
           </div>
@@ -397,7 +397,7 @@ const Agrovest: React.FC = () => {
                 <CardContent className="p-5">
                   <h3 className="font-extrabold text-green-950">{option.label}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{option.description}</p>
-                  <div className="mt-4 flex items-end justify-between gap-3"><div><p className="text-xs text-muted-foreground">Subscription price</p><p className="text-xl font-black text-green-800">₦{option.price.toLocaleString()}</p><p className="text-xs text-muted-foreground">per {option.unit}</p></div><Button size="sm" onClick={() => { setSector(key); setQuantity(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{sector === key ? 'Selected' : 'Choose'}</Button></div>
+                  <div className="mt-4 flex items-end justify-between gap-3"><div><p className="text-xs text-muted-foreground">Subscription price</p><p className="text-xl font-black text-green-800 dark:text-green-300">₦{option.price.toLocaleString()}</p><p className="text-xs text-muted-foreground">per {option.unit}</p></div><Button size="sm" onClick={() => { setSector(key); setQuantity(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{sector === key ? 'Selected' : 'Choose'}</Button></div>
                 </CardContent>
               </Card>
             ))}
@@ -406,11 +406,11 @@ const Agrovest: React.FC = () => {
       </section>
 
       {/* Trust badges */}
-      <section className="bg-green-50 border-b border-green-100">
+      <section className="bg-green-50 dark:bg-green-950/30 dark:bg-green-950/35 border-b border-green-100 dark:border-green-800/60">
         <div className="container-custom py-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {trustBadges.map((b) => (
-              <div key={b.label} className="flex items-center gap-2 text-green-800">
+              <div key={b.label} className="flex items-center gap-2 text-green-800 dark:text-green-300">
                 <b.icon className="h-5 w-5 text-green-600 shrink-0" />
                 <span className="text-sm font-medium">{b.label}</span>
               </div>
@@ -422,7 +422,7 @@ const Agrovest: React.FC = () => {
       {/* Company Profile */}
       <section className="section-padding">
         <div className="container-custom max-w-4xl">
-          <h2 className="text-3xl md:text-4xl font-bold text-green-900 text-center mb-3">Company Profile</h2>
+          <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 text-center mb-3">Company Profile</h2>
           <p className="text-muted-foreground text-center mb-8">
             Bridgefort Agrovest Scheme is a flagship agricultural investment initiative of
             Bridgefort Homes Development Ltd, created to enable individuals, families,
@@ -430,9 +430,9 @@ const Agrovest: React.FC = () => {
             commercial agriculture without requiring farming experience.
           </p>
           <div className="grid sm:grid-cols-2 gap-6">
-            <Card className="border-green-100 bg-green-50/60">
+            <Card className="border-green-100 bg-green-50 dark:bg-green-950/30/60 dark:bg-green-950/25">
               <CardContent className="p-6">
-                <h3 className="font-bold text-green-900 mb-2">Our Vision</h3>
+                <h3 className="font-bold text-green-900 dark:text-green-200 mb-2">Our Vision</h3>
                 <p className="text-sm text-muted-foreground">
                   To build one of Nigeria's leading integrated agricultural investment estates,
                   where participants share in net profits generated through professionally managed
@@ -440,9 +440,9 @@ const Agrovest: React.FC = () => {
                 </p>
               </CardContent>
             </Card>
-            <Card className="border-green-100 bg-green-50/60">
+            <Card className="border-green-100 bg-green-50 dark:bg-green-950/30/60 dark:bg-green-950/25">
               <CardContent className="p-6">
-                <h3 className="font-bold text-green-900 mb-2">Our Mission</h3>
+                <h3 className="font-bold text-green-900 dark:text-green-200 mb-2">Our Mission</h3>
                 <p className="text-sm text-muted-foreground">
                   To make commercial agriculture more accessible through professionally managed
                   operations, structured participation and sustainable value creation.
@@ -481,7 +481,7 @@ const Agrovest: React.FC = () => {
               harvesting and marketing — while investors receive agreed profit shares.
             </p>
             <p className="text-xl font-extrabold tracking-wide">
-              You Invest. <span className="text-amber-300 tracking-wide">We Farm.</span> <span className="text-green-900 font-extrabold tracking-wide">You Earn.</span>
+              You Invest. <span className="text-amber-300 tracking-wide">We Farm.</span> <span className="text-green-900 dark:text-green-200 font-extrabold tracking-wide">You Earn.</span>
             </p>
           </Glass>
         </div>
@@ -491,7 +491,7 @@ const Agrovest: React.FC = () => {
       <section className="section-padding">
         <div className="container-custom">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-green-900 mb-3">Our Agricultural Sectors</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 mb-3">Our Agricultural Sectors</h2>
             <p className="text-muted-foreground">
               Bridgefort Agrovest Estate consists of three major farming divisions. As an
               investor, you choose which sector your plot is invested in.
@@ -500,8 +500,8 @@ const Agrovest: React.FC = () => {
           <div className="grid sm:grid-cols-3 gap-6">
             <Card className="border-green-100 group overflow-hidden">
               <CardContent className="p-8 text-center">
-                <Wheat className="h-10 w-10 text-green-700 mx-auto mb-4 transition-transform duration-500" />
-                <h3 className="text-xl font-bold text-green-900 mb-3">Cash Crops</h3>
+                <Wheat className="h-10 w-10 text-green-700 dark:text-green-300 mx-auto mb-4 transition-transform duration-500" />
+                <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-3">Cash Crops</h3>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   {['Oil Palm', 'Cocoa', 'Rubber', 'Ginger', 'Lemon', 'Other approved commercial crops'].map((i) => (
                     <li key={i}>{i}</li>
@@ -511,8 +511,8 @@ const Agrovest: React.FC = () => {
             </Card>
             <Card className="border-green-100 group overflow-hidden">
               <CardContent className="p-8 text-center">
-                <Leaf className="h-10 w-10 text-green-700 mx-auto mb-4 transition-transform duration-500" />
-                <h3 className="text-xl font-bold text-green-900 mb-3">Food Crops</h3>
+                <Leaf className="h-10 w-10 text-green-700 dark:text-green-300 mx-auto mb-4 transition-transform duration-500" />
+                <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-3">Food Crops</h3>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   {['Cassava', 'Maize', 'Vegetables', 'Other staple crops'].map((i) => (
                     <li key={i}>{i}</li>
@@ -522,8 +522,8 @@ const Agrovest: React.FC = () => {
             </Card>
             <Card className="border-green-100 group overflow-hidden">
               <CardContent className="p-8 text-center">
-                <Beef className="h-10 w-10 text-green-700 mx-auto mb-4 transition-transform duration-500" />
-                <h3 className="text-xl font-bold text-green-900 mb-3">Livestock</h3>
+                <Beef className="h-10 w-10 text-green-700 dark:text-green-300 mx-auto mb-4 transition-transform duration-500" />
+                <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-3">Livestock</h3>
                 <ul className="text-sm text-muted-foreground space-y-1">
                   {['Poultry', 'Fish Farming', 'Cattle', 'Goat', 'Sheep', 'Other approved livestock'].map((i) => (
                     <li key={i}>{i}</li>
@@ -581,10 +581,10 @@ const Agrovest: React.FC = () => {
         </div>
 
         {/* Why investors choose agricultural assets — icon stat grid */}
-        <div className="section-padding bg-white">
+        <div className="section-padding bg-background">
           <div className="container-custom">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <h3 className="text-2xl md:text-3xl font-bold text-green-900 mb-3">
+              <h3 className="text-2xl md:text-3xl font-bold text-green-900 dark:text-green-200 mb-3">
                 Why Investors Choose Agricultural Assets
               </h3>
               <p className="text-muted-foreground text-sm">
@@ -597,8 +597,8 @@ const Agrovest: React.FC = () => {
               {whyChooseAg.map((item) => (
                 <Card key={item.title} className="border-green-100">
                   <CardContent className="p-6">
-                    <item.icon className="h-8 w-8 text-green-700 mb-3" />
-                    <h4 className="font-bold text-green-900 mb-2 text-sm">{item.title}</h4>
+                    <item.icon className="h-8 w-8 text-green-700 dark:text-green-300 mb-3" />
+                    <h4 className="font-bold text-green-900 dark:text-green-200 mb-2 text-sm">{item.title}</h4>
                     <p className="text-xs text-muted-foreground">{item.text}</p>
                   </CardContent>
                 </Card>
@@ -612,10 +612,10 @@ const Agrovest: React.FC = () => {
         </div>
 
         {/* Major types of agricultural investments — real photo card grid */}
-        <div className="section-padding bg-green-50">
+        <div className="section-padding bg-green-50 dark:bg-green-950/30">
           <div className="container-custom">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <h3 className="text-2xl md:text-3xl font-bold text-green-900 mb-3">
+              <h3 className="text-2xl md:text-3xl font-bold text-green-900 dark:text-green-200 mb-3">
                 Major Types of Agricultural Investments
               </h3>
               <p className="text-muted-foreground text-sm">
@@ -626,7 +626,7 @@ const Agrovest: React.FC = () => {
               {investmentAssetTypes.map((t) => (
                 <div
                   key={t.title}
-                  className="rounded-2xl overflow-hidden bg-white border border-green-100 shadow-sm group"
+                  className="rounded-2xl overflow-hidden bg-card border border-green-100 dark:border-green-800/60 shadow-sm group"
                 >
                   <div className="aspect-[16/9] overflow-hidden">
                     <OptimizedImg
@@ -636,7 +636,7 @@ const Agrovest: React.FC = () => {
                     />
                   </div>
                   <div className="p-6">
-                    <h4 className="font-bold text-green-900 mb-2">{t.title}</h4>
+                    <h4 className="font-bold text-green-900 dark:text-green-200 mb-2">{t.title}</h4>
                     <p className="text-sm text-muted-foreground">{t.text}</p>
                   </div>
                 </div>
@@ -646,10 +646,10 @@ const Agrovest: React.FC = () => {
         </div>
 
         {/* Core financial indicators — icon stat row */}
-        <div className="section-padding bg-white">
+        <div className="section-padding bg-background">
           <div className="container-custom">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <h3 className="text-2xl md:text-3xl font-bold text-green-900 mb-3">
+              <h3 className="text-2xl md:text-3xl font-bold text-green-900 dark:text-green-200 mb-3">
                 Core Financial Indicators for Evaluation
               </h3>
               <p className="text-muted-foreground text-sm">
@@ -659,9 +659,9 @@ const Agrovest: React.FC = () => {
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {financialIndicators.map((item) => (
-                <div key={item.title} className="bg-green-50 border border-green-100 rounded-2xl p-6">
-                  <item.icon className="h-7 w-7 text-green-700 mb-3" />
-                  <h4 className="font-bold text-green-900 mb-2 text-sm">{item.title}</h4>
+                <div key={item.title} className="bg-green-50 dark:bg-green-950/30 dark:bg-green-950/30 border border-green-100 dark:border-green-800/60 rounded-2xl p-6">
+                  <item.icon className="h-7 w-7 text-green-700 dark:text-green-300 mb-3" />
+                  <h4 className="font-bold text-green-900 dark:text-green-200 mb-2 text-sm">{item.title}</h4>
                   <p className="text-xs text-muted-foreground">{item.text}</p>
                 </div>
               ))}
@@ -807,10 +807,10 @@ const Agrovest: React.FC = () => {
         </div>
 
         {/* Practical scenarios — icon cards (deliberate contrast: no photos here) */}
-        <div className="section-padding bg-white">
+        <div className="section-padding bg-background">
           <div className="container-custom">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <h3 className="text-2xl md:text-3xl font-bold text-green-900 mb-3">
+              <h3 className="text-2xl md:text-3xl font-bold text-green-900 dark:text-green-200 mb-3">
                 Practical Scenarios in Agricultural Investing
               </h3>
             </div>
@@ -820,11 +820,11 @@ const Agrovest: React.FC = () => {
                   <CardContent className="p-6">
                     <div className="flex items-center gap-2 mb-4">
                       <div className="h-10 w-10 rounded-full bg-green-700/10 flex items-center justify-center shrink-0">
-                        <s.icon className="h-5 w-5 text-green-700" />
+                        <s.icon className="h-5 w-5 text-green-700 dark:text-green-300" />
                       </div>
-                      <span className="text-xs font-bold text-green-700 uppercase tracking-wide">{s.tag}</span>
+                      <span className="text-xs font-bold text-green-700 dark:text-green-300 uppercase tracking-wide">{s.tag}</span>
                     </div>
-                    <h4 className="font-bold text-green-900 mb-2">{s.title}</h4>
+                    <h4 className="font-bold text-green-900 dark:text-green-200 mb-2">{s.title}</h4>
                     <p className="text-sm text-muted-foreground">{s.text}</p>
                   </CardContent>
                 </Card>
@@ -843,7 +843,7 @@ const Agrovest: React.FC = () => {
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               {commonPitfalls.map((p) => (
-                <div key={p.title} className="bg-white border border-amber-200 rounded-xl p-5 flex gap-3">
+                <div key={p.title} className="bg-card border border-amber-200 dark:border-amber-800/60 rounded-xl p-5 flex gap-3">
                   <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-semibold text-amber-900 text-sm mb-1">{p.title}</p>
@@ -947,7 +947,7 @@ const Agrovest: React.FC = () => {
       <section className="section-padding">
         <div className="container-custom">
           <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-green-900 mb-3">Future Value-Added Operations</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 mb-3">Future Value-Added Operations</h2>
             <p className="text-muted-foreground">
               Designed to increase profitability over time, Bridgefort Agrovest Estate also plans
               to develop:
@@ -957,7 +957,7 @@ const Agrovest: React.FC = () => {
             {futureOps.map((op) => (
               <span
                 key={op}
-                className="inline-flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 text-sm font-medium px-4 py-2 rounded-full"
+                className="inline-flex items-center gap-2 bg-green-50 dark:bg-green-950/30 border border-green-200 text-green-800 dark:text-green-300 text-sm font-medium px-4 py-2 rounded-full"
               >
                 <Factory className="h-4 w-4 text-green-600" /> {op}
               </span>
@@ -967,10 +967,10 @@ const Agrovest: React.FC = () => {
       </section>
 
       {/* What participants are joining + Investment scheme */}
-      <section className="section-padding bg-green-50">
+      <section className="section-padding bg-green-50 dark:bg-green-950/30">
         <div className="container-custom grid lg:grid-cols-2 gap-10 items-start">
           <div>
-            <h2 className="text-3xl font-bold text-green-900 mb-4">What Participants Are Joining</h2>
+            <h2 className="text-3xl font-bold text-green-900 dark:text-green-200 mb-4">What Participants Are Joining</h2>
             <ul className="space-y-3">
               {[
                 'Food Crops Farming — ₦800,000 per plot.',
@@ -988,9 +988,9 @@ const Agrovest: React.FC = () => {
           </div>
           <Card className="border-green-200">
             <CardContent className="p-8">
-              <h3 className="text-xl font-bold text-green-900 mb-1">Current Participation Option</h3>
+              <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-1">Current Participation Option</h3>
               <p className="text-sm text-muted-foreground mb-4">{selected.label}</p>
-              <p className="text-4xl font-extrabold text-green-800">
+              <p className="text-4xl font-extrabold text-green-800 dark:text-green-300">
                 ₦{selected.price.toLocaleString()} <span className="text-base font-medium text-muted-foreground">per {selected.unit}</span>
               </p>
               <p className="text-sm text-muted-foreground mb-4">
@@ -1003,7 +1003,7 @@ const Agrovest: React.FC = () => {
                 <Button className="bg-green-700 hover:bg-green-800" onClick={handleAddToCart}>
                   <ShoppingCart className="mr-2 h-4 w-4" /> Add {quantity} {selected.unit}{quantity === 1 ? '' : 's'} to Cart
                 </Button>
-                <Button variant="outline" className="border-green-300 text-green-800" onClick={handleDownloadForm}>
+                <Button variant="outline" className="border-green-300 text-green-800 dark:text-green-300" onClick={handleDownloadForm}>
                   <Download className="mr-2 h-4 w-4" /> Download Form
                 </Button>
               </div>
@@ -1016,7 +1016,7 @@ const Agrovest: React.FC = () => {
       <section id="profit-sharing" className="section-padding">
         <div className="container-custom">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-green-900 mb-3">
+            <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 mb-3">
               Bridgefort Agrovest Profit Shares
             </h2>
             <p className="text-muted-foreground">
@@ -1032,7 +1032,7 @@ const Agrovest: React.FC = () => {
                 <CardContent className="p-5 text-center">
                   <p className="text-sm font-semibold text-muted-foreground mb-1">{p.year}</p>
                   <p className="text-xs text-muted-foreground mb-3">({p.cadence})</p>
-                  <p className="text-2xl font-extrabold text-green-700 transition-transform duration-300">
+                  <p className="text-2xl font-extrabold text-green-700 dark:text-green-300 transition-transform duration-300">
                     {p.range}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">Share of Net Profits</p>
@@ -1041,10 +1041,10 @@ const Agrovest: React.FC = () => {
             ))}
           </div>
 
-          <div className="bg-green-50 border border-green-100 rounded-2xl p-8">
+          <div className="bg-green-50 dark:bg-green-950/30 dark:bg-green-950/30 border border-green-100 dark:border-green-800/60 rounded-2xl p-8">
             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
               <div>
-                <h3 className="text-lg font-bold text-green-900 mb-1">Profit-Share Payment Schedule</h3>
+                <h3 className="text-lg font-bold text-green-900 dark:text-green-200 mb-1">Profit-Share Payment Schedule</h3>
                 <p className="text-sm text-muted-foreground">
                   Year 1 is paid annually. Beginning from Year 2, profit shares are paid quarterly.
                 </p>
@@ -1053,14 +1053,14 @@ const Agrovest: React.FC = () => {
                 {['March', 'June', 'September', 'December'].map((m) => (
                   <span
                     key={m}
-                    className="inline-flex items-center gap-2 bg-white border border-green-200 rounded-full px-4 py-2 text-sm font-semibold text-green-800"
+                    className="inline-flex items-center gap-2 bg-white border border-green-200 rounded-full px-4 py-2 text-sm font-semibold text-green-800 dark:text-green-300"
                   >
                     <Calendar className="h-4 w-4 text-green-600" /> {m}
                   </span>
                 ))}
               </div>
             </div>
-            <div className="mt-6 flex items-center gap-2 text-green-800 font-semibold text-sm">
+            <div className="mt-6 flex items-center gap-2 text-green-800 dark:text-green-300 font-semibold text-sm">
               <RefreshCw className="h-4 w-4" /> Standard contract runs 5 years — renewable thereafter.
             </div>
           </div>
@@ -1089,7 +1089,7 @@ const Agrovest: React.FC = () => {
         <div className="container-custom grid lg:grid-cols-2 gap-8">
           <Card className="border-green-100">
             <CardContent className="p-8">
-              <h3 className="text-xl font-bold text-green-900 mb-3">Renewal Option</h3>
+              <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-3">Renewal Option</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 At the end of the initial five-year contract, an investor may:
               </p>
@@ -1109,7 +1109,7 @@ const Agrovest: React.FC = () => {
           </Card>
           <Card className="border-green-100">
             <CardContent className="p-8">
-              <h3 className="text-xl font-bold text-green-900 mb-3">Land Ownership Explained</h3>
+              <h3 className="text-xl font-bold text-green-900 dark:text-green-200 mb-3">Land Ownership Explained</h3>
               <p className="text-sm text-muted-foreground">
                 Under Nigeria's Land Use Act, all land is held by State Governments and granted on
                 long-term lease arrangements. Therefore, ownership under Bridgefort Agrovest
@@ -1122,10 +1122,10 @@ const Agrovest: React.FC = () => {
       </section>
 
       {/* Why our model works + why invest with us */}
-      <section className="section-padding bg-green-50">
+      <section className="section-padding bg-green-50 dark:bg-green-950/30">
         <div className="container-custom">
           <div className="text-center max-w-2xl mx-auto mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-green-900 mb-3">Why Our Model Works</h2>
+            <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 mb-3">Why Our Model Works</h2>
             <p className="text-muted-foreground">
               Professional Farm Management + Modern Agricultural Practices + Commercial Scale
               Production + Experienced Agricultural Experts + Sustainable Farming = Long-Term
@@ -1136,10 +1136,10 @@ const Agrovest: React.FC = () => {
             {whyInvestWithUs.map((item) => (
               <div
                 key={item}
-                className="flex items-center gap-2 bg-white border border-green-100 rounded-xl p-3"
+                className="flex items-center gap-2 bg-card border border-green-100 dark:border-green-800/60 rounded-xl p-3"
               >
                 <CheckCircle2 className="h-4 w-4 text-green-600 shrink-0" />
-                <span className="text-xs sm:text-sm text-green-900 font-medium">{item}</span>
+                <span className="text-xs sm:text-sm text-green-900 dark:text-green-200 font-medium">{item}</span>
               </div>
             ))}
           </div>
@@ -1149,15 +1149,15 @@ const Agrovest: React.FC = () => {
       {/* Who can invest */}
       <section className="section-padding">
         <div className="container-custom text-center">
-          <h2 className="text-3xl md:text-4xl font-bold text-green-900 mb-3 flex items-center justify-center gap-2">
-            <Users className="h-8 w-8 text-green-700" /> Who Can Invest?
+          <h2 className="text-3xl md:text-4xl font-bold text-green-900 dark:text-green-200 mb-3 flex items-center justify-center gap-2">
+            <Users className="h-8 w-8 text-green-700 dark:text-green-300" /> Who Can Invest?
           </h2>
           <p className="text-muted-foreground mb-8">No farming experience is required.</p>
           <div className="flex flex-wrap justify-center gap-3 max-w-3xl mx-auto">
             {whoCanInvest.map((w) => (
               <span
                 key={w}
-                className="bg-green-700/10 text-green-800 text-sm font-medium px-4 py-2 rounded-full border border-green-200"
+                className="bg-green-700/10 text-green-800 dark:text-green-300 text-sm font-medium px-4 py-2 rounded-full border border-green-200"
               >
                 {w}
               </span>
@@ -1191,10 +1191,10 @@ const Agrovest: React.FC = () => {
       {/* Our commitment */}
       <section className="section-padding">
         <div className="container-custom">
-          <h2 className="text-2xl md:text-3xl font-bold text-green-900 text-center mb-8">Our Commitment</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-green-900 dark:text-green-200 text-center mb-8">Our Commitment</h2>
           <div className="flex flex-wrap justify-center gap-3">
             {['Sustainable Agriculture', 'Transparency', 'Professional Farm Management', 'Investor Satisfaction', 'Food Security', 'Wealth Creation', 'Environmental Responsibility', 'Long-Term Growth'].map((c) => (
-              <span key={c} className="inline-flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 text-sm font-medium px-4 py-2 rounded-full">
+              <span key={c} className="inline-flex items-center gap-2 bg-green-50 dark:bg-green-950/30 border border-green-200 text-green-800 dark:text-green-300 text-sm font-medium px-4 py-2 rounded-full">
                 <Leaf className="h-4 w-4 text-green-600" /> {c}
               </span>
             ))}
