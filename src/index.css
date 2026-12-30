@@ -1515,3 +1515,16 @@ body:has(.admin-theme-light) .admin-estate-plot-dialog :is(input,textarea,[role=
 body:has(.admin-theme-dark) .admin-estate-plot-dialog :is(input,textarea,[role="combobox"]) {
   background: #12101a !important; color: #f4f1f8 !important; border-color: #4b4358 !important;
 }
+
+
+/* Agrovest pages: retain the green brand in light mode and use readable
+   theme tokens for cards, labels and surfaces in dark mode. */
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.bg-white, .bg-white\/90, .bg-green-50, .bg-green-50\/60) {
+  background-color: hsl(var(--card)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.border-green-100, .border-green-200) {
+  border-color: hsl(var(--border)) !important;
+}
+.dark :is(.agrovest-page, .agrovest-category-page) :is(.text-green-950, .text-green-900, .text-green-800, .text-green-700, .text-green-600):not(.bg-amber-400):not(.bg-amber-500) {
+  color: hsl(var(--foreground)) !important;
+}
