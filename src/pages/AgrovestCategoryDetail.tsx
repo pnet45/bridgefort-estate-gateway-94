@@ -80,7 +80,7 @@ const AgrovestCategoryDetail: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="agrovest-category-page flex min-h-screen flex-col overflow-x-clip">
       <Navbar />
 
       {/* Hero */}
