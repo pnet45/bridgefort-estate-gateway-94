@@ -47,12 +47,12 @@ const FAQ: React.FC = () => {
     <div className="mb-16">
       <div className="text-center mb-8">
         <h2 className="text-3xl font-bold mb-4">Frequently Asked Questions</h2>
-        <p className="text-gray-600 max-w-2xl mx-auto">
+        <p className="text-muted-foreground max-w-2xl mx-auto">
           Find answers to the most common questions about our Buy and Resell program.
         </p>
       </div>
 
-      <div className="bg-white rounded-lg shadow-lg p-6">
+      <div className="bg-card border border-border rounded-lg shadow-lg p-4 sm:p-6">
         <Accordion type="single" collapsible className="w-full">
           {faqs.map((faq, index) => (
             <AccordionItem key={index} value={`item-${index}`}>
