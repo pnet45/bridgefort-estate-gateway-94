@@ -29,11 +29,11 @@ const EstateProperties = () => {
         </section>
 
         {/* Properties Section */}
-        <section className="section-padding bg-gray-50">
+        <section className="section-padding bg-muted/40">
           <div className="container-custom">
             <div className="text-center mb-12">
               <h2 className="text-3xl font-bold mb-4">Available Estate Land Plots</h2>
-              <p className="text-gray-600 max-w-2xl mx-auto">
+              <p className="text-muted-foreground max-w-2xl mx-auto">
                 Browse our collection of premium land estates with flexible payment plans and secure documentation.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-4">
@@ -58,24 +58,24 @@ const EstateProperties = () => {
         </section>
 
         {/* Features Section */}
-        <section className="section-padding bg-white">
+        <section className="section-padding bg-background">
           <div className="container-custom">
             <h2 className="text-3xl font-bold text-center mb-12">Why Invest in Our Estates?</h2>
             <div className="grid md:grid-cols-3 gap-8">
               <div className="text-center">
                 <MapPin size={50} className="text-estate-blue mx-auto mb-4" />
                 <h3 className="text-xl font-semibold mb-3">Strategic Locations</h3>
-                <p className="text-gray-600">Properties in rapidly developing areas with excellent growth potential</p>
+                <p className="text-muted-foreground">Properties in rapidly developing areas with excellent growth potential</p>
               </div>
               <div className="text-center">
                 <Layers size={50} className="text-estate-red mx-auto mb-4" />
                 <h3 className="text-xl font-semibold mb-3">Secure Documentation</h3>
-                <p className="text-gray-600">All properties come with proper documentation and clear titles</p>
+                <p className="text-muted-foreground">All properties come with proper documentation and clear titles</p>
               </div>
               <div className="text-center">
                 <TrendingUp size={50} className="text-green-600 mx-auto mb-4" />
                 <h3 className="text-xl font-semibold mb-3">High ROI Potential</h3>
-                <p className="text-gray-600">Carefully selected locations with strong appreciation potential</p>
+                <p className="text-muted-foreground">Carefully selected locations with strong appreciation potential</p>
               </div>
             </div>
           </div>

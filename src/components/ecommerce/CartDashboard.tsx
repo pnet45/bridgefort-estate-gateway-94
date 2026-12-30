@@ -192,8 +192,8 @@ const CartDashboard: React.FC<CartDashboardProps> = ({ tabType }) => {
       ) : (
         <Card>
           <CardContent className="text-center py-8">
-            <Home className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <p className="text-gray-600">No properties found</p>
+            <Home className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">No properties found</p>
           </CardContent>
         </Card>
       )}
@@ -232,8 +232,8 @@ const CartDashboard: React.FC<CartDashboardProps> = ({ tabType }) => {
       ) : (
         <Card>
           <CardContent className="text-center py-8">
-            <CreditCard className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <p className="text-gray-600">No payments found</p>
+            <CreditCard className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">No payments found</p>
           </CardContent>
         </Card>
       )}
@@ -271,8 +271,8 @@ const CartDashboard: React.FC<CartDashboardProps> = ({ tabType }) => {
       ) : (
         <Card>
           <CardContent className="text-center py-8">
-            <Eye className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-            <p className="text-gray-600">No inspections booked</p>
+            <Eye className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">No inspections booked</p>
           </CardContent>
         </Card>
       )}
@@ -282,9 +282,9 @@ const CartDashboard: React.FC<CartDashboardProps> = ({ tabType }) => {
   const renderDocuments = () => (
     <Card>
       <CardContent className="text-center py-8">
-        <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+        <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
         <h3 className="text-lg font-semibold mb-2">Document Management</h3>
-        <p className="text-gray-600 mb-4">Access and manage your property documents</p>
+        <p className="text-muted-foreground mb-4">Access and manage your property documents</p>
         <Badge variant="outline">Coming Soon</Badge>
       </CardContent>
     </Card>
@@ -293,9 +293,9 @@ const CartDashboard: React.FC<CartDashboardProps> = ({ tabType }) => {
   const renderInstallments = () => (
     <Card>
       <CardContent className="text-center py-8">
-        <Calendar className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+        <Calendar className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
         <h3 className="text-lg font-semibold mb-2">Installment Plans</h3>
-        <p className="text-gray-600 mb-4">View and manage your payment schedules</p>
+        <p className="text-muted-foreground mb-4">View and manage your payment schedules</p>
         <Badge variant="outline">Coming Soon</Badge>
       </CardContent>
     </Card>

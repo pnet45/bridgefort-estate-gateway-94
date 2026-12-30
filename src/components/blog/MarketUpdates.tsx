@@ -44,7 +44,7 @@ const MarketUpdates = () => {
   }, [carouselApi.current]);
 
   return (
-    <section className="py-10 bg-gray-50">
+    <section className="py-10 bg-muted/40">
       <div className="container-custom">
         <h2 className="text-2xl md:text-3xl font-bold mb-8 text-center">Market Updates</h2>
         <Carousel
@@ -62,7 +62,7 @@ const MarketUpdates = () => {
                 key={i}
                 className="basis-full md:basis-1/2 px-3 transition-transform duration-700 animate-slide-in-right"
               >
-                <div className="rounded-lg overflow-hidden shadow bg-white flex flex-col md:flex-row box-border h-full animate-[scale-in_0.4s_cubic-bezier(0.4,0,0.6,1)]">
+                <div className="rounded-lg overflow-hidden shadow bg-card border border-border flex flex-col md:flex-row box-border h-full animate-[scale-in_0.4s_cubic-bezier(0.4,0,0.6,1)]">
                   <div className="md:w-1/3 h-44 md:h-52 overflow-hidden flex items-center">
                     <img
                       src={u.img}
@@ -75,7 +75,7 @@ const MarketUpdates = () => {
                     <h3 className="font-bold text-xl text-estate-blue mb-2">
                       {u.title}
                     </h3>
-                    <p className="text-gray-700">{u.details}</p>
+                    <p className="text-muted-foreground">{u.details}</p>
                   </div>
                 </div>
               </CarouselItem>

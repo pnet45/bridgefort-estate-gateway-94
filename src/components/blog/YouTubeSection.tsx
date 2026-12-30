@@ -3,11 +3,11 @@ import React from 'react';
 
 const YouTubeSection = () => {
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-muted/40">
       <div className="container-custom">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-bold mb-4">Featured Videos</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">
+          <p className="text-muted-foreground max-w-2xl mx-auto">
             Watch our latest property showcases and real estate insights on our YouTube channel.
           </p>
         </div>
@@ -27,11 +27,11 @@ const YouTubeSection = () => {
           
           <div className="space-y-4">
             <h3 className="text-2xl font-bold text-estate-blue">Bridgefort County</h3>
-            <p className="text-gray-700">
+            <p className="text-muted-foreground">
               Explore our premium lagoon front estate offering exceptional investment opportunities. 
               This exclusive showcase provides a glimpse into luxury living at its finest.
             </p>
-            <p className="text-gray-700">
+            <p className="text-muted-foreground">
               Located in a prime area with excellent appreciation prospects, Bridgefort County 
               represents one of our most prestigious developments.
             </p>

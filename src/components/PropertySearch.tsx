@@ -153,7 +153,7 @@ const PropertySearch = () => {
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder="Name, location, price..."
-                  className="input-field w-full text-black focus:text-black"
+                  className="input-field w-full text-foreground focus:text-foreground"
                   autoFocus
                 />
               </div>
@@ -164,7 +164,7 @@ const PropertySearch = () => {
                   id="location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="input-field w-full text-black focus:text-black"
+                  className="input-field w-full text-foreground focus:text-foreground"
                 >
                   <option value="">Any Location</option>
                   <option value="lagos">Lagos</option>
@@ -190,7 +190,7 @@ const PropertySearch = () => {
                   id="propertyType"
                   value={propertyType}
                   onChange={(e) => setPropertyType(e.target.value)}
-                  className="input-field w-full text-black focus:text-black"
+                  className="input-field w-full text-foreground focus:text-foreground"
                 >
                   <option value="">Any Type</option>
                   <option value="land">Land</option>
@@ -211,7 +211,7 @@ const PropertySearch = () => {
                   id="priceRange"
                   value={priceRange}
                   onChange={(e) => setPriceRange(e.target.value)}
-                  className="input-field w-full text-black focus:text-black"
+                  className="input-field w-full text-foreground focus:text-foreground"
                 >
                   <option value="">Any Price</option>
                   <option value="0-10000000">₦0 - ₦10M</option>
@@ -259,7 +259,7 @@ const PropertySearch = () => {
                       value={searchLabel}
                       onChange={(e) => setSearchLabel(e.target.value)}
                       placeholder="Name this search (e.g. 'Lagos land under 30M')"
-                      className="input-field flex-1 text-black focus:text-black text-sm"
+                      className="input-field flex-1 text-foreground focus:text-foreground text-sm"
                       autoFocus
                     />
                     <button

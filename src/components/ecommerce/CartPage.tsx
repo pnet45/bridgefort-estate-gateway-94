@@ -40,7 +40,7 @@ const CartPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <div className="pt-[88px] lg:pt-[104px]">
         <div className="container-custom py-8">
