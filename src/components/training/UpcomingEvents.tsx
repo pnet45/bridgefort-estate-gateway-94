@@ -41,12 +41,12 @@ const UpcomingEvents = () => {
 
   if (loading && events.length === 0) {
     return (
-      <section className="py-16 bg-gray-50" aria-label="Loading training events">
+      <section className="py-16 bg-muted/40" aria-label="Loading training events">
         <div className="container-custom">
           <div className="mb-10 h-8 w-64 mx-auto animate-pulse rounded bg-slate-200" />
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }, (_, index) => (
-              <div key={index} className="overflow-hidden rounded-xl bg-white shadow">
+              <div key={index} className="overflow-hidden rounded-xl bg-card border border-border shadow">
                 <div className="h-60 animate-pulse bg-slate-200" />
                 <div className="space-y-3 p-6">
                   <div className="h-5 w-4/5 animate-pulse rounded bg-slate-200" />
@@ -77,22 +77,22 @@ const UpcomingEvents = () => {
         <h3 className="text-xl font-semibold mb-3">{event.title}</h3>
         
         <div className="space-y-3 mb-5">
-          <div className="flex items-center text-gray-600">
+          <div className="flex items-center text-muted-foreground">
             <Calendar size={18} className="mr-3 text-estate-blue" />
             <span>{event.date}</span>
           </div>
           
-          <div className="flex items-center text-gray-600">
+          <div className="flex items-center text-muted-foreground">
             <Clock size={18} className="mr-3 text-estate-blue" />
             <span>{event.time}</span>
           </div>
           
-          <div className="flex items-center text-gray-600">
+          <div className="flex items-center text-muted-foreground">
             <MapPin size={18} className="mr-3 text-estate-blue" />
             <span>{event.location}</span>
           </div>
           
-          <div className="flex items-center text-gray-600">
+          <div className="flex items-center text-muted-foreground">
             <Users size={18} className="mr-3 text-estate-blue" />
             <span>{event.capacity}</span>
           </div>
@@ -100,7 +100,7 @@ const UpcomingEvents = () => {
         
         {isPast ? (
           <button 
-            className="w-full bg-gray-600 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded transition duration-300"
+            className="w-full bg-slate-700 hover:bg-slate-800 dark:bg-slate-200 dark:hover:bg-white dark:text-slate-950 text-white font-medium py-2 px-4 rounded transition duration-300"
             onClick={() => setShowAllEvents(true)}
           >
             View Events
@@ -120,14 +120,14 @@ const UpcomingEvents = () => {
       </CardContent>
     </Card>
   );
-  return <section className="py-16 bg-gray-50">
+  return <section className="py-16 bg-muted/40">
       <div className="container-custom">
         {/* Upcoming Events Section */}
         {upcomingEvents.length > 0 && (
           <>
             <div className="text-center mb-10">
               <h2 className="text-3xl font-bold mb-4">Upcoming Events</h2>
-              <p className="text-gray-600 max-w-3xl mx-auto">
+              <p className="text-muted-foreground max-w-3xl mx-auto">
                 Join our in-person training events for hands-on learning and networking opportunities with industry experts.
               </p>
             </div>
@@ -143,7 +143,7 @@ const UpcomingEvents = () => {
           <>
             <div className="text-center mb-10">
               <h2 className="text-3xl font-bold mb-4">Past Events</h2>
-              <p className="text-gray-600 max-w-3xl mx-auto">
+              <p className="text-muted-foreground max-w-3xl mx-auto">
                 Review our previous training events and see what we've accomplished together.
               </p>
             </div>
@@ -157,7 +157,7 @@ const UpcomingEvents = () => {
         {upcomingEvents.length === 0 && pastEvents.length === 0 && (
           <div className="text-center">
             <h2 className="text-3xl font-bold mb-4">Training Events</h2>
-            <p className="text-gray-600">No events available at this time.</p>
+            <p className="text-muted-foreground">No events available at this time.</p>
           </div>
         )}
         
