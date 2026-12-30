@@ -26,7 +26,7 @@ const ProcessSteps: React.FC<ProcessStepsProps> = ({
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4">YOU CAN START EARNING THROUGH 3 EASY STEPS</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">How do I start trading?</p>
+          <p className="text-muted-foreground max-w-2xl mx-auto">How do I start trading?</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -38,8 +38,8 @@ const ProcessSteps: React.FC<ProcessStepsProps> = ({
                   <step.icon size={28} className="text-white" />
                 </div>
                 <h3 className="text-xl font-semibold mb-3">{step.title}</h3>
-                <p className="text-gray-600 mb-4">{step.description}</p>
-                <div className="bg-green-50 px-4 py-2 rounded-full">
+                <p className="text-muted-foreground mb-4">{step.description}</p>
+                <div className="bg-green-50 dark:bg-green-950/30 px-4 py-2 rounded-full">
                   <p className="text-green-700 font-semibold">Reward: {step.reward}</p>
                 </div>
               </div>
