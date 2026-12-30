@@ -83,11 +83,33 @@ serve(async (req) => {
       const statusNote = body.status_note ? String(body.status_note).trim().slice(0, 2000) : null;
       if (!ALLOWED_STATUSES.includes(status)) return response({ error: "Invalid status" }, 400);
 
-      const { error: upErr } = await supabase
+      // If the selected status is already current, only update its note.
+      // A real status transition uses compare-and-set so stale admin screens
+      // cannot overwrite a newer decision.
+      if (status === booking.status) {
+        const { error: noteErr } = await supabase
+          .from("travel_bookings")
+          .update({ status_note: statusNote })
+          .eq("id", bookingId)
+          .eq("status", booking.status);
+        if (noteErr) throw noteErr;
+        return response({ success: true, status, unchanged: true });
+      }
+
+      const { data: updatedBooking, error: upErr } = await supabase
         .from("travel_bookings")
         .update({ status, status_note: statusNote })
-        .eq("id", bookingId);
+        .eq("id", bookingId)
+        .eq("status", booking.status)
+        .select("id")
+        .maybeSingle();
       if (upErr) throw upErr;
+      if (!updatedBooking) {
+        return response({
+          error: "This booking was updated by another administrator. Refresh the booking and try again.",
+          code: "BOOKING_STATUS_CONFLICT",
+        }, 409);
+      }
 
       const label = status === "confirmed" ? "Confirmed"
         : status === "rejected" ? "Rejected"
@@ -101,7 +123,7 @@ serve(async (req) => {
         const sent = await sendTrackedEmail({
           supabase,
           resend,
-          eventKey: `travel_booking_status:${booking.id}:${status}`,
+          eventKey: `travel_booking_status:${booking.id}:${booking.status}->${status}:${booking.updated_at}`,
           recipientEmail: booking.email,
           recipientUserId: booking.customer_id ?? null,
           recipientName: booking.name,
