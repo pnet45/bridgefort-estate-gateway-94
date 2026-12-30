@@ -13,9 +13,9 @@ const ReferralFields = ({ control, showReferral }: ReferralFieldsProps) => {
   if (!showReferral) return null;
 
   return (
-    <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+    <div className="space-y-4 p-4 bg-muted/50 rounded-lg">
       <h4 className="font-semibold text-estate-blue">Referrer Information</h4>
-      <p className="text-sm text-gray-600">Please provide details of the PBO who referred you:</p>
+      <p className="text-sm text-muted-foreground">Please provide details of the PBO who referred you:</p>
       
       <FormField
         control={control}
