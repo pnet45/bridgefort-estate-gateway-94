@@ -3,11 +3,11 @@ import React from 'react';
 
 const YouTubeSection = () => {
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-muted/40">
       <div className="container-custom">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-bold mb-4 text-estate-blue">Bridgefort Homes Development Ltd TV</h2>
-          <p className="text-gray-600 max-w-3xl mx-auto">
+          <p className="text-muted-foreground max-w-3xl mx-auto">
             Watch our latest property videos and get insights into our premium estates and investment opportunities.
           </p>
         </div>
@@ -37,7 +37,7 @@ const YouTubeSection = () => {
               >
                 Visit Our YouTube Channel
               </a>
-              <p className="mt-2 text-sm text-gray-600">@bridgeforthomes</p>
+              <p className="mt-2 text-sm text-muted-foreground">@bridgeforthomes</p>
             </div>
           </div>
         </div>
