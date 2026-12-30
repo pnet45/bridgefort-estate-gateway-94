@@ -36,18 +36,18 @@ const ClientDocumentationOverview: React.FC = () => {
         const rows = properties || [];
         const estateIds = [...new Set(rows.map((row: any) => row.item_property_id).filter(Boolean))];
         const orderIds = [...new Set(rows.map((row: any) => row.order_id).filter(Boolean))];
-        const plots = new Set(rows.map((row: any) => row.plot_id).filter(Boolean));
+        const plots = new Set(rows.filter((row: any) => row.plot_id).map((row: any) => `${row.item_property_id}:${row.plot_id}`));
         const plotCount = plots.size || rows.reduce((total: number, row: any) => total + Number(row.quantity || 0), 0);
         const [paymentsResult, documentsResult] = await Promise.all([
           estateIds.length
-            ? supabase.from("estate_documentation_payments").select("amount,status").in("estate_id", estateIds)
+            ? supabase.from("estate_documentation_payments").select("amount,status,order_id").in("estate_id", estateIds)
             : Promise.resolve({ data: [], error: null }),
           orderIds.length
             ? supabase.from("transaction_documents").select("id").in("order_id", orderIds).eq("status", "sent")
             : Promise.resolve({ data: [], error: null }),
         ]);
         if (paymentsResult.error || documentsResult.error) throw new Error("Documentation summary unavailable");
-        const payments = paymentsResult.data || [];
+        const payments = (paymentsResult.data || []).filter((payment: any) => !payment.order_id || orderIds.includes(payment.order_id));
         const isPaid = (status: string) => ["approved", "paid", "completed", "success"].includes(String(status || "").toLowerCase());
         const verified = payments.filter((payment: any) => isPaid(payment.status)).length;
         const pending = payments.filter((payment: any) => !isPaid(payment.status) && !["rejected", "cancelled"].includes(String(payment.status || "").toLowerCase())).length;
