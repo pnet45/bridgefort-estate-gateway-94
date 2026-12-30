@@ -11,7 +11,7 @@ const SITE_URL = 'https://www.bridgeforthomes.com';
 
 const LocationsIndex = () => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Helmet>
         <title>Land for Sale in Nigeria by Location | Bridgefort Homes</title>
         <meta
@@ -42,8 +42,8 @@ const LocationsIndex = () => {
                   <CardContent className="p-6">
                     <MapPin className="text-estate-blue mb-3" />
                     <h2 className="text-xl font-bold mb-1">{loc.name}</h2>
-                    <p className="text-sm text-gray-500 mb-3">{loc.state} · {loc.region}</p>
-                    <p className="text-sm text-gray-700 mb-4 line-clamp-3">{loc.intro}</p>
+                    <p className="text-sm text-muted-foreground mb-3">{loc.state} · {loc.region}</p>
+                    <p className="text-sm text-muted-foreground mb-4 line-clamp-3">{loc.intro}</p>
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-semibold text-estate-blue">{loc.priceRange}</span>
                       <ArrowRight className="w-4 h-4 text-estate-blue" />

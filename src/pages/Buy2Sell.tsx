@@ -29,7 +29,7 @@ const Buy2Sell = () => {
   const backgroundImage = 'https://images.unsplash.com/photo-1605810230434-7631ac76ec81?ixlib=rb-4.0.3&auto=format&fit=crop&w=1500&q=80';
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Navbar />
 
       {/* Hero Section with updated title */}
