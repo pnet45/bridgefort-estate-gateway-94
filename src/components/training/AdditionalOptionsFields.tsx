@@ -8,14 +8,6 @@ import { AdditionalOptionsFieldsProps } from './types';
 import ReferralFields from './ReferralFields';
 
 const AdditionalOptionsFields = ({ control, showInvitee, setShowInvitee }: AdditionalOptionsFieldsProps) => {
-  const [isPBO, setIsPBO] = React.useState<string>('');
-  const [showReferral, setShowReferral] = React.useState(false);
-
-  const handlePBOChange = (value: string) => {
-    setIsPBO(value);
-    setShowReferral(value === 'No');
-  };
-
   return (
     <div className="space-y-6">
       <div className="border-t pt-6">
@@ -28,11 +20,8 @@ const AdditionalOptionsFields = ({ control, showInvitee, setShowInvitee }: Addit
             <FormItem>
               <FormLabel>Are you a PBO (Professional Business Owner)? *</FormLabel>
               <Select 
-                onValueChange={(value) => {
-                  field.onChange(value);
-                  handlePBOChange(value);
-                }} 
-                defaultValue={field.value}
+                value={field.value}
+                onValueChange={field.onChange}
               >
                 <FormControl>
                   <SelectTrigger>
@@ -49,7 +38,7 @@ const AdditionalOptionsFields = ({ control, showInvitee, setShowInvitee }: Addit
           )}
         />
 
-        <ReferralFields control={control} showReferral={showReferral} />
+        <ReferralFields control={control} showReferral={field.value === "No"} />
       </div>
 
       <div className="space-y-4">
@@ -75,7 +64,7 @@ const AdditionalOptionsFields = ({ control, showInvitee, setShowInvitee }: Addit
         />
 
         {showInvitee && (
-          <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
+          <div className="space-y-4 p-4 bg-muted/50 border border-border rounded-lg">
             <h4 className="font-semibold text-estate-blue">Invitee Information</h4>
             <FormField
               control={control}
