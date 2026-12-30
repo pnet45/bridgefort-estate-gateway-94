@@ -36,11 +36,11 @@ const categories = [
 
 const TrainingCategories = () => {
   return (
-    <section className="py-16 bg-gray-50">
+    <section className="py-16 bg-muted/40">
       <div className="container-custom">
         <div className="text-center mb-10">
           <h2 className="text-3xl font-bold mb-4">Training Categories</h2>
-          <p className="text-gray-600 max-w-3xl mx-auto">
+          <p className="text-muted-foreground max-w-3xl mx-auto">
             Our comprehensive training program covers all aspects of real estate sales and investment. 
             Select a category below to explore our content.
           </p>
@@ -48,13 +48,13 @@ const TrainingCategories = () => {
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {categories.map((category) => (
-            <div key={category.id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
+            <div key={category.id} className="bg-card border border-border rounded-lg shadow-md overflow-hidden hover:shadow-lg transition duration-300">
               <div className={`${category.color} p-4 flex justify-center`}>
                 <category.icon size={40} className="text-white" />
               </div>
               <div className="p-6">
                 <h3 className="text-xl font-semibold mb-2">{category.title}</h3>
-                <p className="text-gray-600 mb-4">{category.description}</p>
+                <p className="text-muted-foreground mb-4">{category.description}</p>
                 <Link 
                   to={`/training#${category.id}`}
                   className="text-estate-blue hover:text-estate-darkBlue font-medium flex items-center"
