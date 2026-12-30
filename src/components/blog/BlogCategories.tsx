@@ -19,10 +19,10 @@ const BlogCategories = () => {
       {categories.map((category, index) => (
         <button 
           key={index}
-          className="bg-white border border-gray-200 text-gray-700 px-4 py-2 rounded-full hover:bg-gray-100 transition flex items-center"
+          className="bg-card border border-border text-foreground px-4 py-2 rounded-full hover:bg-muted transition flex items-center"
         >
           {category.name} 
-          <span className="ml-2 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
+          <span className="ml-2 bg-muted text-muted-foreground text-xs px-2 py-1 rounded-full">
             {category.count}
           </span>
         </button>
