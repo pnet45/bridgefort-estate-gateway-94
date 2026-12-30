@@ -53,7 +53,7 @@ const LocationLanding = () => {
   const otherLocations = locations.filter(l => l.slug !== loc.slug).slice(0, 6);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-background text-foreground">
       <Helmet>
         <title>{loc.metaTitle}</title>
         <meta name="description" content={loc.metaDescription} />
@@ -95,7 +95,7 @@ const LocationLanding = () => {
         </section>
 
         {/* Why Invest */}
-        <section className="py-16 bg-gray-50">
+        <section className="py-16 bg-muted/40">
           <div className="container-custom">
             <h2 className="text-3xl font-bold mb-8 text-center">
               Why Invest in {loc.name}, {loc.state}?
@@ -120,7 +120,7 @@ const LocationLanding = () => {
               <CardContent className="p-6">
                 <MapPin className="text-estate-blue mb-2" />
                 <h3 className="font-bold mb-2">Popular Estates & Areas</h3>
-                <ul className="text-sm space-y-1 text-gray-700">
+                <ul className="text-sm space-y-1 text-muted-foreground">
                   {loc.popularEstates.map(e => <li key={e}>• {e}</li>)}
                 </ul>
               </CardContent>
@@ -130,14 +130,14 @@ const LocationLanding = () => {
                 <TrendingUp className="text-estate-blue mb-2" />
                 <h3 className="font-bold mb-2">Price Range</h3>
                 <p className="text-2xl font-bold text-estate-blue mb-2">{loc.priceRange}</p>
-                <p className="text-sm text-gray-600">{loc.roiNote}</p>
+                <p className="text-sm text-muted-foreground">{loc.roiNote}</p>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="p-6">
                 <ShieldCheck className="text-estate-blue mb-2" />
                 <h3 className="font-bold mb-2">Nearby Communities</h3>
-                <ul className="text-sm space-y-1 text-gray-700">
+                <ul className="text-sm space-y-1 text-muted-foreground">
                   {loc.nearbyCommunities.map(c => <li key={c}>• {c}</li>)}
                 </ul>
               </CardContent>
@@ -155,7 +155,7 @@ const LocationLanding = () => {
               <Card key={i} className="mb-4">
                 <CardContent className="p-6">
                   <h3 className="font-bold mb-2">{f.q}</h3>
-                  <p className="text-gray-700">{f.a}</p>
+                  <p className="text-muted-foreground">{f.a}</p>
                 </CardContent>
               </Card>
             ))}
@@ -175,7 +175,7 @@ const LocationLanding = () => {
                 >
                   <div>
                     <p className="font-semibold">{o.name}</p>
-                    <p className="text-xs text-gray-500">{o.state}</p>
+                    <p className="text-xs text-muted-foreground">{o.state}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-estate-blue group-hover:translate-x-1 transition-transform" />
                 </Link>
