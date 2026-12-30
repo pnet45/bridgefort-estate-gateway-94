@@ -27,16 +27,16 @@ const InvestmentPackages = () => {
       <div className="container-custom">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold mb-4">Our Investment Packages</h2>
-          <p className="text-gray-600 max-w-2xl mx-auto">Choose from our carefully curated investment packages, designed to meet different financial goals and risk profiles.</p>
+          <p className="text-muted-foreground max-w-2xl mx-auto">Choose from our carefully curated investment packages, designed to meet different financial goals and risk profiles.</p>
         </div>
 
         {/* Buy and Resell Feature */}
         <BuyAndResellFeature />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-3 lg:gap-8">
           {investmentPackages.map((pkg, index) => <motion.div 
               key={index} 
-              className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-100 hover:shadow-2xl transition-shadow duration-300"
+              className="bg-card rounded-lg shadow-md overflow-hidden border border-border hover:shadow-2xl transition-shadow duration-300"
               initial={{ opacity: 0, scale: 0.9, y: 30 }}
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               whileHover={{ y: -8, transition: { duration: 0.3 } }}
@@ -45,16 +45,16 @@ const InvestmentPackages = () => {
             >
               <div className="p-6">
                 <div className="bg-estate-blue bg-opacity-10 p-4 rounded-full w-16 h-16 flex items-center justify-center mb-6">
-                  <pkg.icon size={28} className="text-white" />
+                  <pkg.icon size={28} className="text-estate-blue" />
                 </div>
                 <h3 className="text-2xl font-semibold mb-3">{pkg.title}</h3>
-                <p className="text-gray-600 mb-6">{pkg.description}</p>
+                <p className="text-muted-foreground mb-6">{pkg.description}</p>
                 
-                <h4 className="font-semibold text-gray-800 mb-3">Key Features:</h4>
+                <h4 className="font-semibold text-foreground mb-3">Key Features:</h4>
                 <ul className="space-y-2 mb-6">
                   {pkg.features.map((feature, i) => <li key={i} className="flex items-start">
                       <CheckCircle size={18} className="text-estate-blue mr-2 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-600">{feature}</span>
+                      <span className="text-muted-foreground">{feature}</span>
                     </li>)}
                 </ul>
               </div>
