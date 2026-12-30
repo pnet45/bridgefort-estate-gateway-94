@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import WhatsAppChat from '../components/WhatsAppChat';
 import Footer from '../components/Footer';
@@ -17,7 +16,7 @@ const Contact = () => {
           <div className="absolute inset-0 bg-black bg-opacity-60 flex items-center">
             <div className="container-custom text-white">
               <h1 className="text-3xl md:text-5xl font-bold mb-4 text-white animate-scale-in">Contact Us</h1>
-              <p className="text-xl max-w-2xl text-white animate-fade-in">Get in touch with our team of experts for personalized assistance with your real estate needs.</p>
+              <p className="max-w-2xl text-base leading-7 text-white/95 animate-fade-in sm:text-lg md:text-xl">Get in touch with our team of experts for personalized assistance with your real estate needs.</p>
             </div>
           </div>
         </div>
@@ -29,7 +28,7 @@ const Contact = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Contact Information */}
             <div className="lg:col-span-1">
-              <div className="bg-white p-6 rounded-lg shadow-md h-full hover:shadow-lg transition-all duration-300">
+              <div className="bg-card p-6 rounded-lg shadow-md h-full hover:shadow-lg transition-all duration-300">
                 <h2 className="text-2xl font-bold mb-6 animate-fade-in text-left">Get In Touch</h2>
                 <div className="space-y-6 text-left">
                   <div className="flex items-start animate-fade-in">
@@ -38,10 +37,10 @@ const Contact = () => {
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold mb-1">Our Locations</h3>
-                      <p className="text-gray-600 mb-2">Head Office | Plot 117 Wosilat Okoya Seriki Street, Eleganza Gardens Estate, VGC bus stop, Lekki-Ajah, Lagos</p>
-                      <p className="text-gray-600 mb-2">Lagos | Suite 8 Gacoum Plaza Opposite K Close, 23 Road, Festac, Lagos</p>
-                      <p className="text-gray-600 mb-2">Asaba Office | 14 Brecon Avenue, Summit Bus Stop, Asaba</p>
-                      <p className="text-gray-600">Port Harcourt Office | Peter Odili Road, Port Harcourt City</p>
+                      <p className="text-muted-foreground mb-2">Head Office | Plot 117 Wosilat Okoya Seriki Street, Eleganza Gardens Estate, VGC bus stop, Lekki-Ajah, Lagos</p>
+                      <p className="text-muted-foreground mb-2">Lagos | Suite 8 Gacoum Plaza Opposite K Close, 23 Road, Festac, Lagos</p>
+                      <p className="text-muted-foreground mb-2">Asaba Office | 14 Brecon Avenue, Summit Bus Stop, Asaba</p>
+                      <p className="text-muted-foreground">Port Harcourt Office | Peter Odili Road, Port Harcourt City</p>
                     </div>
                   </div>
 
@@ -51,10 +50,10 @@ const Contact = () => {
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold mb-1">Phone</h3>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="tel:+2348030624059" className="hover:text-estate-blue transition duration-200">+234 803 062 4059</a>
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="tel:+2348070710688" className="hover:text-estate-blue transition duration-200">+234 807 071 0688</a>
                       </p>
                     </div>
@@ -66,19 +65,19 @@ const Contact = () => {
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold mb-1">Email</h3>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="mailto:info@bridgeforthomes.com" className="hover:text-estate-blue transition duration-200">info@bridgeforthomes.com</a>
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="mailto:sales@bridgeforthomes.com" className="hover:text-estate-blue transition duration-200">sales@bridgeforthomes.com</a>
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="mailto:admin@bridgeforthomes.com" className="hover:text-estate-blue transition duration-200">admin@bridgeforthomes.com</a>
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="mailto:account@bridgeforthomes.com" className="hover:text-estate-blue transition duration-200">account@bridgeforthomes.com</a>
                       </p>
-                      <p className="text-gray-600">
+                      <p className="text-muted-foreground">
                         <a href="mailto:training@bridgeforthomes.com" className="hover:text-estate-blue transition duration-200">training@bridgeforthomes.com</a>
                       </p>
                     </div>
@@ -90,9 +89,9 @@ const Contact = () => {
                     </div>
                     <div>
                       <h3 className="text-lg font-semibold mb-1">Business Hours</h3>
-                      <p className="text-gray-600">Monday to Friday: 8AM - 5PM</p>
-                      <p className="text-gray-600">Saturday: 9AM - 3PM</p>
-                      <p className="text-gray-600">Sunday: Closed</p>
+                      <p className="text-muted-foreground">Monday to Friday: 8AM - 5PM</p>
+                      <p className="text-muted-foreground">Saturday: 9AM - 3PM</p>
+                      <p className="text-muted-foreground">Sunday: Closed</p>
                     </div>
                   </div>
                 </div>
@@ -161,7 +160,7 @@ const Contact = () => {
 
             {/* Contact Form */}
             <div className="lg:col-span-2">
-              <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 animate-fade-in">
+              <div className="bg-card p-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 animate-fade-in">
                 <h2 className="text-2xl font-bold mb-6">Send Us a Message</h2>
                 <ContactForm />
               </div>
@@ -196,7 +195,7 @@ const Contact = () => {
       {/* Map Section */}
       <section className="py-8 animate-fade-in">
         <div className="container-custom">
-          <div className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300">
+          <div className="bg-card p-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300">
             <h2 className="text-2xl font-bold mb-6">Locate us</h2>
             <div className="rounded-lg overflow-hidden h-[400px]">
               <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3964.494921657449!2d3.5562652739743537!3d6.458803023913895!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x103bf76b19d8d963%3A0x66a842f364d577c8!2sPWAN%20BRIDGEFORT!5e0!3m2!1sen!2sng!4v1745856567136!5m2!1sen!2sng" width="100%" height="100%" style={{
