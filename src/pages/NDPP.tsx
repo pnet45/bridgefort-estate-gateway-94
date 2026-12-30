@@ -9,9 +9,9 @@ const NDPP = () => {
       <Navbar />
       <main className="flex-grow pt-24 pb-16">
         <div className="container-custom">
-          <div className="bg-white rounded-lg shadow-md p-6 md:p-10">
+          <div className="bg-card text-foreground border border-border rounded-lg shadow-md p-6 md:p-10">
             <h1 className="text-3xl md:text-4xl font-bold mb-6 text-estate-blue">Data Protection (NDPA) Policy Statement</h1>
-            <p className="text-gray-600 mb-6">
+            <p className="text-muted-foreground mb-6">
               Company Name: Bridgefort Homes Development Ltd<br />
               Website: www.bridgeforthomes.com
             </p>
@@ -324,7 +324,7 @@ const NDPP = () => {
                 If you have any questions, concerns, or comments about our privacy policy, you may contact our Data Protection Officer. Kindly address your request to "The Data Protection Officer" at 117, Eleganza Gardens Estate, Opp VGC Estate, Lekki, Lagos State, Nigeria or via email (<a href="mailto:dpo@bridgeforthomes.com" className="text-estate-blue hover:underline">dpo@bridgeforthomes.com</a>, <a href="mailto:It@bridgeforthomes.com" className="text-estate-blue hover:underline">It@bridgeforthomes.com</a>).
               </p>
               <p>If you have any further questions or comments about us or our policies, please do not hesitate to contact us.</p>
-              <div className="bg-gray-50 p-4 rounded mt-4">
+              <div className="bg-muted/40 p-4 rounded mt-4">
                 <p><strong>Bridgefort Homes Development Ltd</strong></p>
                 <p>📧 <a href="mailto:info@bridgeforthomes.com" className="text-estate-blue hover:underline">info@bridgeforthomes.com</a></p>
                 <p>📞 <a href="tel:+2348030624059" className="text-estate-blue hover:underline">+234 803 062 4059</a></p>
