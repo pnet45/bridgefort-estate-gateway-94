@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import TestDocumentMode from "@/components/admin/TestDocumentMode";
 import ClientDocumentationStatus from "./ClientDocumentationStatus";
+import ClientDocumentationOverview from "./ClientDocumentationOverview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
@@ -180,11 +181,16 @@ const DocumentationPricingTab: React.FC = () => {
   return (
     <div>
       {loadError && <div role="alert" className="mb-4 flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"><span>{loadError}</span><Button variant="outline" onClick={() => void fetchData()} className="min-h-10">Refresh prices</Button></div>}
-      <div className="mb-5 rounded-3xl border border-violet-200/70 bg-gradient-to-br from-violet-100 via-white to-amber-50 p-5 shadow-[8px_8px_22px_rgba(35,25,55,0.10),-5px_-5px_16px_rgba(255,255,255,0.8)] backdrop-blur-xl dark:border-violet-900/50 dark:from-violet-950/50 dark:via-slate-900 dark:to-amber-950/20">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-800 dark:text-violet-300">Bridgefort Client Services</p>
-        <h2 className="mt-1 text-2xl font-extrabold text-slate-950 dark:text-white">Documentation Centre</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300">View current documentation fees for each estate, understand what each document covers, and follow the payment and issuance status of documents connected to your property. Official documents become available in your account only after Bridgefort has completed and issued them.</p>
+      <div className="relative mb-4 isolate overflow-hidden rounded-3xl border border-violet-900/30 bg-slate-950 shadow-[8px_8px_22px_rgba(35,25,55,0.18)]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1450101499163-c8848c66ca85?auto=format&fit=crop&w=1800&q=85')" }} />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-slate-950/75 dark:bg-slate-950/80" />
+        <div className="relative z-10 min-h-[190px] p-5 sm:min-h-[210px] sm:p-7">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-300">Bridgefort Client Services</p>
+          <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Documentation Centre</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-white/90">View current documentation fees for each estate, understand what each document covers, and follow the payment and issuance status of documents connected to your property. Official documents become available in your account only after Bridgefort has completed and issued them.</p>
+        </div>
       </div>
+      <ClientDocumentationOverview />
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
         <details className="group min-w-0 overflow-hidden rounded-3xl border border-white/70 bg-white/80 shadow-[7px_7px_20px_rgba(35,25,55,0.10),-4px_-4px_14px_rgba(255,255,255,0.85)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 hover:bg-violet-50/50 dark:hover:bg-violet-950/20">
