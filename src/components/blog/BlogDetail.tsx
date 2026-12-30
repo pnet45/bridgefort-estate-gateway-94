@@ -38,7 +38,7 @@ const BlogDetail = ({ post }: BlogDetailProps) => {
   };
 
   return (
-    <article className="max-w-4xl mx-auto p-2 sm:p-8 bg-white rounded-lg shadow-md">
+    <article className="max-w-4xl mx-auto p-2 sm:p-8 bg-card rounded-lg shadow-md">
       {/* Post image (cover) */}
       {post.image_path && (
         <div className="mb-6">
@@ -52,9 +52,9 @@ const BlogDetail = ({ post }: BlogDetailProps) => {
 
       {/* Post header */}
       <div className="mb-6 text-left">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">{post.title}</h1>
+        <h1 className="text-3xl font-bold text-foreground mb-4">{post.title}</h1>
 
-        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 mb-6">
+        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
           <div className="flex items-center">
             <Avatar className="h-8 w-8 mr-2">
               <AvatarFallback>{getAuthorInitials()}</AvatarFallback>
@@ -77,7 +77,7 @@ const BlogDetail = ({ post }: BlogDetailProps) => {
 
         {/* Social share buttons */}
         <div className="mb-6">
-          <p className="text-sm text-gray-500 mb-2">Share this article:</p>
+          <p className="text-sm text-muted-foreground mb-2">Share this article:</p>
           <SocialShareButtons title={post.title} url={currentUrl} />
         </div>
       </div>
@@ -85,18 +85,18 @@ const BlogDetail = ({ post }: BlogDetailProps) => {
       {/* Post excerpt */}
       {post.excerpt && (
         <div className="mb-6">
-          <p className="text-lg text-gray-700 italic text-left">{post.excerpt}</p>
+          <p className="text-lg text-muted-foreground italic text-left">{post.excerpt}</p>
         </div>
       )}
 
       {/* Let the article use the page's natural scroll instead of a nested fixed-height scroller. */}
-      <div className="rounded-md border p-4 bg-gray-50">
+      <div className="rounded-md border p-4 bg-muted/50">
         <BlogPostContent htmlContent={post.content} />
       </div>
 
       {/* Social share buttons (bottom) */}
       <div className="mt-8 pt-4 border-t">
-        <p className="text-sm text-gray-500 mb-2">Share this article:</p>
+        <p className="text-sm text-muted-foreground mb-2">Share this article:</p>
         <SocialShareButtons title={post.title} url={currentUrl} />
       </div>
     </article>
