@@ -50,10 +50,10 @@ export default function BMC() {
                 <Button asChild className="h-12 rounded-full bg-[#3b064d] px-7 font-bold text-white hover:bg-[#511367]">
                   <Link to="/bridgefort-realtors-login">Join the BMC Network <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>
-                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#bd8b1e] px-7 font-bold text-[#3b064d] hover:bg-[#fff8e5] dark:text-white">
+                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#bd8b1e] px-7 font-bold text-[#3b064d] hover:bg-[#fff8e5] dark:text-white dark:hover:text-[#3b064d]">
                   <Link to="/bmc-partner-agreement">Read Partner Agreement</Link>
                 </Button>
-                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#3b064d] px-7 font-bold text-[#3b064d] hover:bg-[#f7f0fb] dark:border-[#d5a62d] dark:text-white">
+                <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#3b064d] px-7 font-bold text-[#3b064d] hover:bg-[#f7f0fb] dark:border-[#d5a62d] dark:text-white dark:hover:text-[#3b064d]">
                   <Link to="/bmc-partner-hub">Open BMC Partner Hub</Link>
                 </Button>
                 <Button asChild variant="outline" className="h-12 rounded-full border-2 border-[#d5a62d] px-7 font-bold text-[#3b064d] hover:bg-[#fff8e5] dark:text-white">
