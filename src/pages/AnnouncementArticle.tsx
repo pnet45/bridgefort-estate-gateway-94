@@ -243,10 +243,10 @@ const AnnouncementArticle = () => {
               </div>
 
               <div className="p-5 sm:p-8 md:p-10">
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-estate-blue leading-tight mb-4">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-estate-blue dark:text-purple-300 leading-tight mb-4">
                   {article.title}
                 </h1>
-                <p className="text-base sm:text-lg text-gray-600 mb-6 leading-relaxed">
+                <p className="text-base sm:text-lg text-muted-foreground mb-6 leading-relaxed">
                   {article.text}
                 </p>
 
@@ -285,7 +285,7 @@ const AnnouncementArticle = () => {
                       <img
                         src={a.img}
                         alt={a.title}
-                        className="w-20 h-20 object-contain bg-gray-100 rounded flex-shrink-0"
+                        className="w-20 h-20 object-contain bg-muted rounded flex-shrink-0"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = '/lovable-uploads/PropertyHero.png';
                         }}
