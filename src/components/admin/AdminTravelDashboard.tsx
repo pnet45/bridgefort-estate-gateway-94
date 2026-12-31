@@ -112,6 +112,17 @@ const AdminTravelDashboard: React.FC = () => {
     });
     setSaving(false);
     if (error) {
+      const statusCode = (error as any)?.context?.status;
+      if (statusCode === 409) {
+        toast({
+          title: 'Booking changed by another administrator',
+          description: 'The latest booking status has been reloaded. Review it before making another change.',
+          variant: 'destructive',
+        });
+        setEditing(null);
+        await fetchAll();
+        return;
+      }
       toast({ title: 'Update failed', description: error.message, variant: 'destructive' });
       return;
     }
