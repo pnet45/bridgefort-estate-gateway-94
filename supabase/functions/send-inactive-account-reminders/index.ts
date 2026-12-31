@@ -43,7 +43,7 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
     : c.campaign_key==="development_fee_notice"
       ? bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${body}</div>`,{preheader:"Important update regarding Development Fee and estate development activities.",tagline:"IMPORTANT CLIENT NOTICE",footerSlogan:"Bringing your dream home.",showCta:false})
       : branded(`<p>Dear <strong>${esc(name)}</strong>,</p><p>${body}</p><p>Warm regards,<br><strong>Bridgefort Homes Family</strong></p>`,subject);
-  const text=c.campaign_key==="development_fee_notice" ? plainText(body) : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
+  const text=c.campaign_key==="development_fee_notice" ? plainText(body) : c.campaign_key==="birthday" ? `Happy Birthday, ${name}! Wishing you a beautiful year filled with joy, good health, abundant blessings and greater achievements. Thank you for being part of the Bridgefort Homes family. With warm wishes, Bridgefort Homes Development Ltd.` : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
   const now=new Date().toISOString();
   const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
