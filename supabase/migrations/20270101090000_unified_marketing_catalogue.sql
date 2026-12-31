@@ -28,7 +28,7 @@ revoke all on public.marketing_catalogue from anon, authenticated;
 grant select, insert, update, delete on public.marketing_catalogue to service_role;
 drop policy if exists marketing_catalogue_admin_read on public.marketing_catalogue;
 create policy marketing_catalogue_admin_read on public.marketing_catalogue
-  for select to authenticated using (public.admin_has_permission('admin:all'));
+  for select to authenticated using (public.is_global_admin(auth.uid()));
 
 create or replace function public.sync_estate_to_marketing_catalogue()
 returns trigger language plpgsql security definer set search_path = ''
@@ -40,9 +40,8 @@ declare
   v_price numeric;
   v_image text;
 begin
-  v_active := coalesce(new.is_sold_out,false) = false
-    and (coalesce(new.is_for_sale,false) or coalesce(new.is_for_rent,false)
-      or coalesce(new.is_for_sale,false) = false and coalesce(new.is_for_rent,false) = false);
+  v_active := not coalesce(new.is_sold_out,false)
+    and (coalesce(new.is_for_sale,false) or coalesce(new.is_for_rent,false));
   v_title := coalesce(nullif(btrim(new.title),''), nullif(btrim(new.name),''), 'Bridgefort Estate');
   v_description := new.description;
   v_price := coalesce(new.promo_price,new.prelaunch_price,new.actual_price,new.monthly_rent,new.annual_rent);
@@ -99,8 +98,8 @@ insert into public.marketing_catalogue
 select 'homes','estate',e.id,'estate_land',coalesce(nullif(btrim(e.title),''),nullif(btrim(e.name),''),'Bridgefort Estate'),
   e.description,case when coalesce(array_length(e.media,1),0)>0 then e.media[1] else null end,
   '/properties',coalesce(e.promo_price,e.prelaunch_price,e.actual_price,e.monthly_rent,e.annual_rent),
-  not coalesce(e.is_sold_out,false),
-  case when coalesce(e.is_sold_out,false) then 'Estate sold out' else 'Admin-managed estate' end
+  not coalesce(e.is_sold_out,false) and (coalesce(e.is_for_sale,false) or coalesce(e.is_for_rent,false)),
+  case when coalesce(e.is_sold_out,false) then 'Estate sold out' when coalesce(e.is_for_sale,false) or coalesce(e.is_for_rent,false) then 'Active estate offer' else 'Estate is not currently offered for sale or rent' end
 from public.estate e
 on conflict (source_table,source_id) do update set
   title=excluded.title,description=excluded.description,image_url=excluded.image_url,
