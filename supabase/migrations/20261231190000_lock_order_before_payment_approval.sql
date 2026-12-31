@@ -9,7 +9,7 @@ create or replace function private.admin_approve_payment_request(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   r public.payment_requests;
