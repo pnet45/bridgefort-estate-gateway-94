@@ -39,7 +39,7 @@ Deno.serve(async(req)=>{
   const subject=replace(campaign.subject);
   const body=replace(campaign.body);
   const html=bridgefortEmail(`<div style="text-align:center"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OG1xyBS3QYVc1kmKotJhSNVVEy/bdcaba34-7514-4334-bdc9-20297acffc1a.jpg" alt="Bridgefort Homes Happy New Year 2027" width="680" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto 22px;border:0" /><p style="margin:0 0 12px">Dear <strong>${escapeHtml(vars.name)}</strong>,</p><p style="margin:0 0 12px">Happy New Year ${year}! Thank you for your trust and support. May 2027 bring you joy, good health, abundant blessings and greater opportunities.</p><p style="margin:0 0 12px">We look forward to serving you better and growing together.</p><p style="margin:0;color:#5b2a86;font-weight:700">Warm regards,<br/>Dr Dalvin Silva<br/>GMD/CEO, Bridgefort Homes Development Ltd.</p><p style="margin:12px 0 0;color:#a47a20;font-weight:700;font-style:italic">Bringing your dreams home.</p></div>`,{preheader:"Happy New Year 2027 from Bridgefort Homes",tagline:"HAPPY NEW YEAR 2027",footerSlogan:"Bringing your dreams home.",showCta:false});
-  const text=plainText(body);
+  const text=plainText(shortMessage);
   const resendKey=Deno.env.get("RESEND_API_KEY");
   if(!resendKey)return json({error:"RESEND_API_KEY is not configured"},500);
   const resend=new Resend(resendKey);
