@@ -231,12 +231,6 @@ serve(async (req: Request) => {
       const inboundHeaders = received?.headers && typeof received.headers === "object" ? received.headers : {};
       const getInboundHeader = (name: string) => Object.entries(inboundHeaders)
         .find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] || "";
-      const autoSubmitted = String(getInboundHeader("auto-submitted")).toLowerCase();
-      const bridgefortAutoReply = String(getInboundHeader("x-bridgefort-auto-reply")).toLowerCase();
-      const senderLocalPart = sender.email.split("@")[0] || "";
-      const looksAutomated = /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
-      const isAutomatedMessage = (autoSubmitted !== "" && autoSubmitted !== "no") || bridgefortAutoReply.length > 0;
-      const isSelfMessage = sender.email === accountEmail.toLowerCase();
       // Fail closed: departmental acknowledgements are OFF unless an administrator
       // explicitly sets DEPARTMENT_AUTO_REPLY_ENABLED=true in Supabase secrets.
       const autoReplyEnabled = Deno.env.get("DEPARTMENT_AUTO_REPLY_ENABLED") === "true";
