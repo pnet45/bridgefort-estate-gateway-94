@@ -217,7 +217,6 @@ serve(async (req) => {
     let html: string | undefined;
     let attachmentMeta: any[] = event.data?.attachments || [];
     let receivedFor: unknown = event.data?.received_for || [];
-    let emailHeaders: Record<string, string> = event.data?.headers || {};
     const createdAt = event.data?.created_at || event.created_at || new Date().toISOString();
 
     {
@@ -235,7 +234,6 @@ serve(async (req) => {
           text = detail.text || '';
           html = detail.html || undefined;
           if (Array.isArray(detail.attachments)) attachmentMeta = detail.attachments;
-          if (detail.headers && typeof detail.headers === 'object') emailHeaders = detail.headers;
         } else {
           console.error('Failed to fetch full inbound email body:', detailResp.status, await detailResp.text());
         }
