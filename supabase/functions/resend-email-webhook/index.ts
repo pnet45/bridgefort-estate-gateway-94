@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { readBodyWithLimit } from "../_shared/webhookSecurity.ts";
 import { collectResendAddresses, matchAssignedResendMailbox, shouldSkipAutomatedReply } from "../_shared/resend-recipient.ts";
+import { resendInboundAckIdempotencyKey } from "../_shared/auto-ack-idempotency.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const corsHeaders = {
@@ -241,7 +242,7 @@ serve(async (req: Request) => {
             headers: {
               "Authorization": "Bearer " + resendApiKey,
               "Content-Type": "application/json",
-              "Idempotency-Key": "bridgefort-inbound-ack-" + providerMessageId,
+              "Idempotency-Key": resendInboundAckIdempotencyKey(providerMessageId),
             },
             body: JSON.stringify({
               from: "Bridgefort Homes Development Ltd <" + accountEmail + ">",
