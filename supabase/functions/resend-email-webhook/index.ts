@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { readBodyWithLimit } from "../_shared/webhookSecurity.ts";
-import { collectResendAddresses, matchAssignedResendMailbox } from "../_shared/resend-recipient.ts";
+import { collectResendAddresses, matchAssignedResendMailbox, shouldSkipAutomatedReply } from "../_shared/resend-recipient.ts";
+import { resendInboundAckIdempotencyKey } from "../_shared/auto-ack-idempotency.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const corsHeaders = {
@@ -229,18 +230,10 @@ serve(async (req: Request) => {
       // Replies originate from the exact active departmental mailbox and route
       // replies back to that mailbox. Automated senders and self-mail are skipped.
       const inboundHeaders = received?.headers && typeof received.headers === "object" ? received.headers : {};
-      const getInboundHeader = (name: string) => Object.entries(inboundHeaders)
-        .find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] || "";
-      const autoSubmitted = String(getInboundHeader("auto-submitted")).toLowerCase();
-      const bridgefortAutoReply = String(getInboundHeader("x-bridgefort-auto-reply")).toLowerCase();
-      const senderLocalPart = sender.email.split("@")[0] || "";
-      const looksAutomated = /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
-      const isAutomatedMessage = (autoSubmitted !== "" && autoSubmitted !== "no") || bridgefortAutoReply.length > 0;
-      const isSelfMessage = sender.email === accountEmail.toLowerCase();
       // Fail closed: departmental acknowledgements are OFF unless an administrator
       // explicitly sets DEPARTMENT_AUTO_REPLY_ENABLED=true in Supabase secrets.
       const autoReplyEnabled = Deno.env.get("DEPARTMENT_AUTO_REPLY_ENABLED") === "true";
-      if (autoReplyEnabled && !looksAutomated && !isAutomatedMessage && !isSelfMessage && sender.email.includes("@")) {
+      if (autoReplyEnabled && !shouldSkipAutomatedReply({ sender: sender.email, mailboxAddresses: [accountEmail], headers: inboundHeaders, subject: String(received?.subject || eventData?.subject || "") })) {
         const acknowledgementText = "Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd";
         const acknowledgementHtml = bridgefortEmail("<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>", { preheader: "We have received your message", ctaLabel: "Explore Our Properties" });
         try {
@@ -249,7 +242,7 @@ serve(async (req: Request) => {
             headers: {
               "Authorization": "Bearer " + resendApiKey,
               "Content-Type": "application/json",
-              "Idempotency-Key": "bridgefort-inbound-ack-" + providerMessageId,
+              "Idempotency-Key": resendInboundAckIdempotencyKey(providerMessageId),
             },
             body: JSON.stringify({
               from: "Bridgefort Homes Development Ltd <" + accountEmail + ">",
