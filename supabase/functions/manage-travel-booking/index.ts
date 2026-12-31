@@ -92,6 +92,7 @@ serve(async (req) => {
           .update({ status_note: statusNote })
           .eq("id", bookingId)
           .eq("status", booking.status)
+          .eq("updated_at", booking.updated_at)
           .select("id")
           .maybeSingle();
         if (noteErr) throw noteErr;
@@ -109,6 +110,7 @@ serve(async (req) => {
         .update({ status, status_note: statusNote })
         .eq("id", bookingId)
         .eq("status", booking.status)
+        .eq("updated_at", booking.updated_at)
         .select("id")
         .maybeSingle();
       if (upErr) throw upErr;
