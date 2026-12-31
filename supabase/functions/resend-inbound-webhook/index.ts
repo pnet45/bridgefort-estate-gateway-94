@@ -2,7 +2,6 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isFreshWebhookTimestamp, readBodyWithLimit, verifySvixSignature } from "../_shared/webhookSecurity.ts";
 import { collectResendAddresses, matchAssignedResendMailbox } from "../_shared/resend-recipient.ts";
-import { bridgefortEmail } from "../_shared/email-template.ts";
 
 // ─────────────────────────────────────────────────────────────────────────
 // WHY INBOUND MAIL WASN'T ARRIVING — the full picture
@@ -404,54 +403,8 @@ serve(async (req) => {
       console.error('Inbound webhook was stored but its audit status could not be updated:', auditProcessedError);
     }
 
-    // Acknowledge only after the inbound message is stored. The same Resend
-    // idempotency key is used by the newer webhook handler so dual endpoint
-    // delivery cannot create duplicate acknowledgements.
-    const senderMatch = fromName.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-    const senderEmail = (senderMatch?.[0] || '').trim().toLowerCase();
-    const senderLocalPart = senderEmail.split('@')[0] || '';
-    const headerValue = (name: string) => Object.entries(emailHeaders)
-      .find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] || '';
-    const autoSubmitted = String(headerValue('auto-submitted')).toLowerCase();
-    const bridgefortAutoReply = String(headerValue('x-bridgefort-auto-reply')).toLowerCase();
-    const automated = (autoSubmitted !== '' && autoSubmitted !== 'no')
-      || bridgefortAutoReply.length > 0
-      || /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer[-_.]?daemon|postmaster|bounce|notifications?)$/i.test(senderLocalPart);
-    // Fail closed: departmental acknowledgements are OFF unless an administrator
-    // explicitly sets DEPARTMENT_AUTO_REPLY_ENABLED=true in Supabase secrets.
-    if (Deno.env.get('DEPARTMENT_AUTO_REPLY_ENABLED') === 'true'
-      && !automated && senderEmail.includes('@') && senderEmail !== String(to).toLowerCase()) {
-      const textBody = 'Thank you for contacting Bridgefort Homes Development Ltd. We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.\n\nKind regards,\nBridgefort Homes Development Ltd';
-      const htmlBody = bridgefortEmail("<p>Thank you for contacting <strong>Bridgefort Homes Development Ltd.</strong></p><p>We have received your email and our team is currently reviewing your message. We will get back to you within the next 24 hours.</p><p>Kind regards,<br><strong>Bridgefort Homes Development Ltd.</strong></p>", { preheader: "We have received your message", ctaLabel: "Explore Our Properties" });
-      try {
-        const acknowledgement = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: 'Bearer ' + RESEND_API_KEY,
-            'Content-Type': 'application/json',
-            'Idempotency-Key': 'bridgefort-inbound-ack-' + emailId,
-          },
-          body: JSON.stringify({
-            from: 'Bridgefort Homes Development Ltd <' + String(to) + '>',
-            to: [senderEmail],
-            reply_to: String(to),
-            subject: 'We have received your message',
-            text: textBody,
-            html: htmlBody,
-            headers: {
-              'X-Bridgefort-Auto-Reply': 'departmental-inbound-acknowledgement',
-              'Auto-Submitted': 'auto-replied',
-              'X-Auto-Response-Suppress': 'All',
-            },
-          }),
-        });
-        if (!acknowledgement.ok) {
-          console.warn('Departmental acknowledgement was not sent:', acknowledgement.status, (await acknowledgement.text()).slice(0, 400));
-        }
-      } catch (ackError) {
-        console.warn('Departmental acknowledgement failed without affecting inbox storage:', ackError);
-      }
-    }
+    // This legacy endpoint only stores inbound mail. The canonical
+    // resend-email-webhook handler is the sole owner of optional acknowledgements.
 
     return new Response(JSON.stringify({ received: true, inserted: true, attachments: attachmentMeta.length }), {
       status: 200,
