@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
 import { isMissingGmailMessageError, uniqueGmailAutoAckAccounts } from "../_shared/gmail-auto-ack.ts";
 import { shouldSkipAutomatedReply } from "../_shared/resend-recipient.ts";
+import { gmailThreadHasAutoAck } from "../_shared/auto-ack-idempotency.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -133,9 +134,11 @@ async function processMailbox(svc: any, token: any) {
         }
         if (message.threadId) {
           const thread = await gmailFetch(svc, email, `/users/me/threads/${encodeURIComponent(message.threadId)}?format=metadata&metadataHeaders=X-Bridgefort-Auto-Ack-ID`, {}, google, token.mailbox_id);
-          const alreadySent = (thread.messages || []).find((item: any) =>
-            getHeader(item.payload?.headers || [], "X-Bridgefort-Auto-Ack-ID") === messageId
-          );
+          const alreadySent = gmailThreadHasAutoAck(thread.messages || [], messageId)
+            ? (thread.messages || []).find((item: any) =>
+              getHeader(item.payload?.headers || [], "X-Bridgefort-Auto-Ack-ID") === messageId
+            )
+            : null;
           if (alreadySent) {
             await svc.from("gmail_auto_ack_events").update({
               status: "sent", provider_message_id: alreadySent.id || null,
