@@ -2,6 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import PropertyCard from '../PropertyCard';
 import { usePropertyContext } from '@/contexts/property';
 
@@ -47,23 +48,17 @@ const FeaturedProperties = () => {
             ))}
           </div>
         )}
-        <div className="text-center mt-12 animate-fade-in">
-          <Link 
-            to="/properties" 
-            className="inline-flex items-center text-estate-blue dark:text-blue-300 font-medium hover:text-estate-darkBlue dark:hover:text-blue-200 transition duration-200 focus-box-in"
-          >
-            View all properties 
-            <ArrowRight size={18} className="ml-2" />
-          </Link>
-          <div>||
-          </div>
-          <Link 
-            to="https://forms.gle/AdJt5YcxiG118Bo56" 
-            className="inline-flex items-center text-estate-blue font-medium hover:text-estate-darkBlue transition duration-200 focus-box-in"
-          >
-            Land Purchase Inquiry 
-            <ArrowRight size={18} className="ml-2" />
-          </Link>
+        <div className="mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Button asChild size="lg" className="min-h-11 px-6 font-semibold">
+            <Link to="/properties">
+              View all properties <ArrowRight size={18} className="ml-2" />
+            </Link>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="min-h-11 border-estate-blue px-6 font-semibold text-estate-blue hover:bg-estate-blue hover:text-white dark:border-blue-300 dark:text-blue-200 dark:hover:bg-blue-700 dark:hover:text-white">
+            <Link to="https://forms.gle/AdJt5YcxiG118Bo56" target="_blank" rel="noopener noreferrer">
+              Land Purchase Inquiry <ArrowRight size={18} className="ml-2" />
+            </Link>
+          </Button>
         </div>
       </div>
     </section>
