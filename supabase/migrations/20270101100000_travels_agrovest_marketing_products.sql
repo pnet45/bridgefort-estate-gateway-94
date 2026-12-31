@@ -37,27 +37,21 @@ create policy division_marketing_products_admin_read on public.division_marketin
 drop policy if exists division_marketing_products_admin_insert on public.division_marketing_products;
 create policy division_marketing_products_admin_insert on public.division_marketing_products
   for insert to authenticated with check (
-    created_by = auth.uid() and (
-      (division = 'travels' and public.admin_has_permission('admin:view_travels',auth.uid()))
-      or (division = 'agrovest' and public.admin_has_permission('admin:view_content',auth.uid()))
-    )
+    created_by = auth.uid()
+    and public.admin_has_permission('admin:manage_marketing_products',auth.uid())
   );
 drop policy if exists division_marketing_products_admin_update on public.division_marketing_products;
 create policy division_marketing_products_admin_update on public.division_marketing_products
   for update to authenticated using (
-    (division = 'travels' and public.admin_has_permission('admin:view_travels',auth.uid()))
-    or (division = 'agrovest' and public.admin_has_permission('admin:view_content',auth.uid()))
+    public.admin_has_permission('admin:manage_marketing_products',auth.uid())
   ) with check (
-    updated_by = auth.uid() and (
-      (division = 'travels' and public.admin_has_permission('admin:view_travels',auth.uid()))
-      or (division = 'agrovest' and public.admin_has_permission('admin:view_content',auth.uid()))
-    )
+    updated_by = auth.uid()
+    and public.admin_has_permission('admin:manage_marketing_products',auth.uid())
   );
 drop policy if exists division_marketing_products_admin_delete on public.division_marketing_products;
 create policy division_marketing_products_admin_delete on public.division_marketing_products
   for delete to authenticated using (
-    (division = 'travels' and public.admin_has_permission('admin:view_travels',auth.uid()))
-    or (division = 'agrovest' and public.admin_has_permission('admin:view_content',auth.uid()))
+    public.admin_has_permission('admin:manage_marketing_products',auth.uid())
   );
 
 create or replace function public.sync_division_product_to_marketing_catalogue()
