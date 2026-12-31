@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { gmailFetch, b64UrlEncode, requireEnv } from "../_shared/gmail.ts";
 import { isMissingGmailMessageError, uniqueGmailAutoAckAccounts } from "../_shared/gmail-auto-ack.ts";
+import { shouldSkipAutomatedReply } from "../_shared/resend-recipient.ts";
 import { bridgefortEmail } from "../_shared/email-template.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -11,18 +12,17 @@ const safe = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
 const encodeSubject = (value: string) => /^[\x20-\x7E]*$/.test(value) ? value : `=?UTF-8?B?${btoa(unescape(encodeURIComponent(value)))}?=`;
 
 function skipMessage(message: any, sender: string, mailbox: string, google: string) {
-  const labels = message.labelIds || [];
-  if (labels.some((x: string) => ["SENT", "DRAFT", "SPAM", "TRASH"].includes(x))) return true;
-  if (!sender || sender === mailbox || sender === google) return true;
-  if (/^(no[-_.]?reply|do[-_.]?not[-_.]?reply|mailer-daemon|postmaster)([+@._-]|$)/i.test(sender.split("@")[0])) return true;
-  const h = message.payload?.headers || [];
-  const deliveredTo = ["To", "Cc", "Delivered-To", "X-Original-To", "Envelope-To"].flatMap((name) => addresses(getHeader(h, name)));
+  const headers = message.payload?.headers || [];
+  const deliveredTo = ["To", "Cc", "Delivered-To", "X-Original-To", "Envelope-To"]
+    .flatMap((name) => addresses(getHeader(headers, name)));
   if (!deliveredTo.includes(mailbox) && !deliveredTo.includes(google)) return true;
-  const auto = getHeader(h, "Auto-Submitted").toLowerCase();
-  if (auto && auto !== "no") return true;
-  if (["bulk", "list", "junk"].includes(getHeader(h, "Precedence").toLowerCase())) return true;
-  if (getHeader(h, "List-Id") || getHeader(h, "List-Unsubscribe")) return true;
-  return false;
+  return shouldSkipAutomatedReply({
+    sender,
+    mailboxAddresses: [mailbox, google],
+    headers,
+    labels: message.labelIds || [],
+    subject: getHeader(headers, "Subject"),
+  });
 }
 
 function replyRaw(message: any, sourceMessageId: string, config: { subject?: string; body?: string }) {
