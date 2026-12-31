@@ -93,7 +93,7 @@ const AdminMarketingProducts: React.FC = () => {
           rows.map(item => <article key={item.id} className="rounded-xl border border-slate-700 bg-slate-800 p-4 text-white">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.title}</h3><span className={item.is_published && item.is_available ? 'rounded-full bg-emerald-900 px-2 py-0.5 text-xs text-emerald-200' : 'rounded-full bg-amber-900 px-2 py-0.5 text-xs text-amber-100'}>{item.is_published && item.is_available ? 'Campaign eligible' : 'Not eligible'}</span></div><p className="mt-1 text-sm text-slate-300">{item.product_type} · {item.price_amount == null ? 'Price on enquiry' : new Intl.NumberFormat('en-NG',{style:'currency',currency:item.price_currency}).format(Number(item.price_amount))}</p><p className="mt-2 line-clamp-2 text-sm text-slate-400">{item.description}</p></div>
-              <div className="flex shrink-0 gap-2"><Button size="sm" variant="outline" onClick={() => startEdit(item)} className="border-slate-500 text-white">Edit</Button><Button size="icon" size="sm" variant="destructive" onClick={() => void remove(item.id)} aria-label={'Delete '+item.title}><Trash2 className="h-4 w-4"/></Button></div>
+              <div className="flex shrink-0 gap-2"><Button size="sm" variant="outline" onClick={() => startEdit(item)} className="border-slate-500 text-white">Edit</Button><Button size="sm" variant="destructive" onClick={() => void remove(item.id)} aria-label={'Delete '+item.title}><Trash2 className="h-4 w-4"/></Button></div>
             </div>
           </article>)
         }
