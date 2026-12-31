@@ -266,7 +266,7 @@ async function annualNewYear(c:any,n:any){
       const personalized=replace(c.body,vars);
       const shortMessage=`<div style="text-align:center"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OG1xyBS3QYVc1kmKotJhSNVVEy/bdcaba34-7514-4334-bdc9-20297acffc1a.jpg" alt="Bridgefort Homes Happy New Year 2027" width="680" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto 22px;border:0" /><p style="margin:0 0 12px">Dear <strong>${esc(recipient.name)}</strong>,</p><p style="margin:0 0 12px">Happy New Year ${year!}! Thank you for your trust and support. May 2027 bring you joy, good health, abundant blessings and greater opportunities.</p><p style="margin:0 0 12px">We look forward to serving you better and growing together.</p><p style="margin:0;color:#5b2a86;font-weight:700">Warm regards,<br/>Dr Dalvin Silva<br/>GMD/CEO, Bridgefort Homes Development Ltd.</p><p style="margin:12px 0 0;color:#a47a20;font-weight:700;font-style:italic">Bringing your dreams home.</p></div>`;
       const html=bridgefortEmail(shortMessage,{preheader:"Happy New Year 2027 from Bridgefort Homes",tagline:"HAPPY NEW YEAR 2027",footerSlogan:"Bringing your dreams home.",showCta:false});
-      const textBody=plainText(personalized);
+      const textBody=plainText(shortMessage);
       const now=new Date().toISOString();
       queueRows.push({
         event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
