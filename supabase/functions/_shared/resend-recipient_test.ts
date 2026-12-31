@@ -4,6 +4,7 @@ import {
   normalizeResendAddress,
   shouldSkipAutomatedReply,
 } from "./resend-recipient.ts";
+import { gmailThreadHasAutoAck, resendInboundAckIdempotencyKey } from "./auto-ack-idempotency.ts";
 
 Deno.test("normalizes plain and display-name email addresses", () => {
   if (normalizeResendAddress("  SALES@BRIDGEFORTHOMES.COM ") !== "sales@bridgeforthomes.com") {
@@ -76,4 +77,32 @@ Deno.test("supports Gmail header arrays and skips messages not addressed to the 
     sender: "customer@example.com",
     headers: [{ name: "X-Bridgefort-Auto-Reply", value: "ack" }],
   })) throw new Error("Gmail auto-reply header was not recognized");
+});
+
+
+Deno.test("Resend inbound acknowledgement retries reuse one stable idempotency key", () => {
+  const first = resendInboundAckIdempotencyKey("re_123");
+  const retry = resendInboundAckIdempotencyKey("re_123");
+  const differentMessage = resendInboundAckIdempotencyKey("re_456");
+  if (first !== retry) throw new Error("Webhook retries must reuse the same acknowledgement idempotency key");
+  if (first === differentMessage) throw new Error("Different inbound messages must not share an idempotency key");
+  let rejected = false;
+  try { resendInboundAckIdempotencyKey(" "); } catch { rejected = true; }
+  if (!rejected) throw new Error("An empty provider message ID must fail closed");
+});
+
+Deno.test("Gmail duplicate acknowledgement detection is scoped to the exact source message", () => {
+  const thread = [
+    { payload: { headers: [{ name: "Subject", value: "Customer enquiry" }] } },
+    { payload: { headers: [{ name: "x-bridgefort-auto-ack-id", value: "gmail-source-1" }] } },
+  ];
+  if (!gmailThreadHasAutoAck(thread, "gmail-source-1")) {
+    throw new Error("An existing acknowledgement for the source message was not detected");
+  }
+  if (gmailThreadHasAutoAck(thread, "gmail-source-2")) {
+    throw new Error("An acknowledgement for a different source message incorrectly blocked this message");
+  }
+  if (gmailThreadHasAutoAck(thread, "")) {
+    throw new Error("An empty source message ID must not match an existing acknowledgement");
+  }
 });
