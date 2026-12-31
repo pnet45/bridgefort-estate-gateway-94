@@ -27,6 +27,7 @@ const AdminMarketingProducts: React.FC = () => {
   const { user, hasPermission } = useAuth();
   const { isGlobalAdmin } = useIsGlobalAdmin();
   const canTravels = isGlobalAdmin || hasPermission('admin:view_travels');
+  const canManage = isGlobalAdmin || hasPermission('admin:manage_marketing_products');
   const canAgrovest = isGlobalAdmin || hasPermission('admin:view_content');
   const [division, setDivision] = useState<Division>(canTravels ? 'travels' : 'agrovest');
   const [rows, setRows] = useState<Product[]>([]);
@@ -99,7 +100,7 @@ const AdminMarketingProducts: React.FC = () => {
         }
       </div>
 
-      <div className="h-fit space-y-4 rounded-2xl border border-slate-700 bg-slate-900/70 p-4 text-white shadow-lg">
+      {canManage ? <div className="h-fit space-y-4 rounded-2xl border border-slate-700 bg-slate-900/70 p-4 text-white shadow-lg">
         <div className="flex items-center justify-between gap-2"><h3 className="font-bold">{editingId ? 'Edit product' : 'Add product'}</h3>{editingId && <Button size="sm" variant="ghost" className="text-slate-200" onClick={() => {setEditingId(null);setForm(emptyForm(division));}}>Cancel</Button>}</div>
         <div className="space-y-2"><Label className="text-slate-200">Product type</Label><Input value={form.product_type} onChange={e => setForm(v=>({...v,product_type:e.target.value}))} className="border-slate-600 bg-slate-800 text-white"/></div>
         <div className="space-y-2"><Label className="text-slate-200">Title</Label><Input value={form.title} onChange={e => setForm(v=>({...v,title:e.target.value}))} placeholder="Destination or offering name" className="border-slate-600 bg-slate-800 text-white"/></div>
@@ -111,7 +112,7 @@ const AdminMarketingProducts: React.FC = () => {
         <div className="flex items-center justify-between rounded-lg border border-slate-700 p-3"><Label className="text-slate-200">Published</Label><Switch checked={form.is_published} onCheckedChange={value=>setForm(v=>({...v,is_published:value}))}/></div>
         <div className="flex items-center justify-between rounded-lg border border-slate-700 p-3"><Label className="text-slate-200">Available</Label><Switch checked={form.is_available} onCheckedChange={value=>setForm(v=>({...v,is_available:value}))}/></div>
         <Button type="button" onClick={() => void save()} disabled={saving} className="w-full bg-violet-700 text-white hover:bg-violet-800"><Save className="mr-2 h-4 w-4"/>{saving ? 'Saving…' : editingId ? 'Save changes' : <><Plus className="mr-1 h-4 w-4"/>Add product</>}</Button>
-      </div>
+      </div> : <div className="h-fit rounded-xl border border-slate-700 bg-slate-900/70 p-5 text-sm text-slate-300">Read-only catalogue access. A Global Admin can grant the dedicated <strong>admin:manage_marketing_products</strong> permission to enable product creation and editing.</div>}
     </div>
   </section>;
 };
