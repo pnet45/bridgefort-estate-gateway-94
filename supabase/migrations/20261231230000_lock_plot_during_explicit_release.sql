@@ -9,7 +9,7 @@ create or replace function public.admin_release_estate_plot(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $function$
 declare
   v_plot_status text;
