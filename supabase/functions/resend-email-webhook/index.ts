@@ -229,8 +229,6 @@ serve(async (req: Request) => {
       // Replies originate from the exact active departmental mailbox and route
       // replies back to that mailbox. Automated senders and self-mail are skipped.
       const inboundHeaders = received?.headers && typeof received.headers === "object" ? received.headers : {};
-      const getInboundHeader = (name: string) => Object.entries(inboundHeaders)
-        .find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1] || "";
       // Fail closed: departmental acknowledgements are OFF unless an administrator
       // explicitly sets DEPARTMENT_AUTO_REPLY_ENABLED=true in Supabase secrets.
       const autoReplyEnabled = Deno.env.get("DEPARTMENT_AUTO_REPLY_ENABLED") === "true";
