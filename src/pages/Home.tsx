@@ -59,7 +59,7 @@ const Home = () => {
               <p className="text-lg text-muted-foreground max-w-3xl mx-auto mb-4">
                 At Bridgefort Homes Development Ltd, we don't just sell land — we also deliver premium residential properties.
                 From modern apartments to fully detached luxury homes, our developments span prime locations
-                across Lagos, Asaba, and Ogun State.
+                across Lagos, Abuja, Asaba, and Ogun State.
               </p>
               <p className="text-muted-foreground/80 max-w-2xl mx-auto mb-8">
                 Whether you're looking for a family home, a rental investment, or a turnkey property,
