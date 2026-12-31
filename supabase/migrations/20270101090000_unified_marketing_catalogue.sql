@@ -28,7 +28,11 @@ revoke all on public.marketing_catalogue from anon, authenticated;
 grant select, insert, update, delete on public.marketing_catalogue to service_role;
 drop policy if exists marketing_catalogue_admin_read on public.marketing_catalogue;
 create policy marketing_catalogue_admin_read on public.marketing_catalogue
-  for select to authenticated using (public.is_global_admin(auth.uid()));
+  for select to authenticated using (
+    public.admin_has_permission('admin:view_content', auth.uid())
+    or public.admin_has_permission('admin:view_properties', auth.uid())
+    or public.admin_has_permission('admin:view_travels', auth.uid())
+  );
 
 create or replace function public.sync_estate_to_marketing_catalogue()
 returns trigger language plpgsql security definer set search_path = ''
