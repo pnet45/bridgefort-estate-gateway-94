@@ -116,7 +116,8 @@ create or replace function public.admin_review_hr_staff_application(
   _department text default null,
   _job_title text default null,
   _employee_code text default null,
-  _admin_role_name text default null
+  _admin_role_name text default null,
+  _confirm_admin_role boolean default false
 )
 returns uuid
 language plpgsql security definer set search_path = ''
@@ -189,6 +190,9 @@ begin
       ) returning id into v_staff_id;
     end if;
     if _admin_role_name is not null then
+      if _confirm_admin_role is not true then
+        raise exception 'Explicit confirmation is required before granting administrator access';
+      end if;
       if v_user_id is null then raise exception 'An existing Bridgefort login account is required before assigning an admin role'; end if;
       v_role:=btrim(_admin_role_name);
       if v_role not in ('admin','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','admin_dir','associate','manager','team_leader','super_admin') then
@@ -223,7 +227,7 @@ begin
     else '<p>Thank you for applying to join Bridgefort. After reviewing your application, we are unable to proceed at this time.</p><p>Review note: '||replace(replace(replace(coalesce(_review_note,'Please contact HR for further information.'),'&','&amp;'),'<','&lt;'),'>','&gt;')||'</p>' end||
     '<p style="color:#a47a20;font-weight:bold">Bringing your dreams home.</p><p>Regards,<br/>Human Resources<br/>Bridgefort Homes Development Ltd.</p></div>';
   v_text:='Dear '||v_application.applicant_name||E'\n\n'||case when _decision='approved' then
-    'Your staff application has been approved. Staff ID: '||btrim(_employee_code)||'. Department: '||btrim(_department)||'. Job title: '||btrim(_job_title)||'.'
+    'Your staff application has been approved. Staff ID: '||btrim(v_staff_code)||'. Department: '||btrim(_department)||'. Job title: '||btrim(_job_title)||'.'
     else 'Thank you for applying. We are unable to proceed at this time. '||coalesce(_review_note,'Please contact HR.') end||E'\n\nBridgefort Homes Development Ltd.';
   insert into public.email_delivery_events(
     event_key,recipient_email,recipient_name,subject,provider,sender_email,sender_name,template_key,
@@ -239,5 +243,5 @@ begin
   return v_staff_id;
 end;
 $$;
-revoke all on function public.admin_review_hr_staff_application(uuid,text,text,text,text,text,text) from public,anon;
-grant execute on function public.admin_review_hr_staff_application(uuid,text,text,text,text,text,text) to authenticated;
+revoke all on function public.admin_review_hr_staff_application(uuid,text,text,text,text,text,text,boolean) from public,anon;
+grant execute on function public.admin_review_hr_staff_application(uuid,text,text,text,text,text,text,boolean) to authenticated;
