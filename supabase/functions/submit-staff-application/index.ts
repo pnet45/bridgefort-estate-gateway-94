@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   }
 
   const parsedAvailabilityDate = availabilityDate ? new Date(availabilityDate + "T00:00:00Z") : null;
-  if (availabilityDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(availabilityDate) || !parsedAvailabilityDate || Number.isNaN(parsedAvailabilityDate.getTime()) || parsedAvailabilityDate.toISOString().slice(0,10) !== availabilityDate)) {
+  if (availabilityDate && (!/^\d{4}-\d{2}-\d{2}$/.test(availabilityDate) || !parsedAvailabilityDate || Number.isNaN(parsedAvailabilityDate.getTime()) || parsedAvailabilityDate.toISOString().slice(0,10) !== availabilityDate)) {
     return json({ error: "Enter a valid availability date." }, 400);
   }
 
