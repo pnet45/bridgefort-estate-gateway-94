@@ -227,3 +227,16 @@ end;
 $$;
 revoke all on function public.admin_review_bmc_marketing_share_submission(uuid,text,text) from public,anon;
 grant execute on function public.admin_review_bmc_marketing_share_submission(uuid,text,text) to authenticated;
+
+
+create or replace function public.get_my_bmc_recruitment_referral_count()
+returns bigint
+language sql security definer set search_path = ''
+as $$
+  select count(distinct a.referred_user_id)
+  from public.bmc_division_referral_attributions a
+  where a.referrer_user_id=auth.uid()
+    and a.source_type in ('signup','profile')
+$$;
+revoke all on function public.get_my_bmc_recruitment_referral_count() from public,anon;
+grant execute on function public.get_my_bmc_recruitment_referral_count() to authenticated;
