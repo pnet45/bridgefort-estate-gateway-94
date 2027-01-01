@@ -359,7 +359,7 @@ jobs:
           assert.match(migration, /select user_id from public\.bmc_identity_referral_codes[\s\S]*union[\s\S]*select user_id from public\.bmc_partner_divisions[\s\S]*union[\s\S]*select user_id from public\.bmc_identity_kyc/i, 'existing BMC identities must default to Free');
           assert.match(migration, /commission_rate numeric\(5,2\) not null default 5\.00 check \(commission_rate = 5\.00\)/i);
           assert.match(migration, /round\(new\.package_price_snapshot\*0\.05,2\)/i, 'recruitment commission must use 5 percent of the purchase-time price');
-          assert.match(migration, /status='locked'/i);
+          assert.match(migration, /then 'locked' else 'earned'/i);
           assert.match(migration, /set status='earned',unlocked_at=now\(\)/i, 'paid-plan upgrade must unlock eligible recruitment commissions');
           assert.match(migration, /grant execute on function public\.complete_bmc_membership_purchase\(text,numeric\) to service_role/i);
           assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|current_package|classic_gold/i, 'BMC plan ledger must remain separate from legacy BH-Realtors data');
