@@ -163,7 +163,7 @@ select * from public.create_bmc_membership_purchase('associate') \gset bmc_pendi
 do $block$
 begin
   begin
-    perform * from public.create_bmc_membership_purchase('gold');
+    perform * from public.create_bmc_membership_purchase('associate');
     raise exception 'A second pending BMC purchase should have been rejected';
   exception when others then
     if sqlerrm not like '%pending BMC plan payment%' then raise; end if;
