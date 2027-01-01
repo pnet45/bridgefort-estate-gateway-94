@@ -202,7 +202,9 @@ begin
       if v_role='super_admin' and not public.is_global_admin(v_actor) then raise exception 'Super Admin assignment is restricted'; end if;
       if not exists(select 1 from public.admin_roles where user_id=v_user_id and role_name=v_role and (expires_at is null or expires_at>now())) then
         insert into public.admin_roles(user_id,role_name,granted_by)
-        values(v_user_id,v_role,v_actor);
+        values(v_user_id,v_role,v_actor)
+        on conflict(user_id,role_name) do update
+          set granted_by=excluded.granted_by,granted_at=now(),expires_at=null;
       end if;
     end if;
   end if;
