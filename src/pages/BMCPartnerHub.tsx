@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import BMCIdentityKYC from '@/components/bmc/BMCIdentityKYC';
 import BHRealtors from '@/pages/BHRealtors';
 import BMCNetworkTree from '@/components/bmc/BMCNetworkTree';
+import BMCMembershipPlans from '@/components/bmc/BMCMembershipPlans';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -274,6 +275,7 @@ export default function BMCPartnerHub() {
             <nav aria-label="BMC workspace navigation" className="grid gap-1">
               {[
                 { href: '#bmc-overview', label: 'Overview', icon: Building2 },
+                { href: '#bmc-membership', label: 'Membership plans', icon: Coins },
                 { href: '#bmc-applications', label: 'My divisions', icon: FileText },
                 { href: '#bmc-referrals', label: 'Referral links', icon: Users },
                 { href: '#bmc-network', label: 'My network', icon: Network },
@@ -330,6 +332,8 @@ export default function BMCPartnerHub() {
             </div>
           </div>
         </section>
+
+        <BMCMembershipPlans />
 
         {(Boolean(profile?.is_pbo) || applications.length > 0) && <BMCIdentityKYC />}
 
