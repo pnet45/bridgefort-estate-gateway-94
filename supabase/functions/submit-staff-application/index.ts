@@ -49,7 +49,8 @@ Deno.serve(async (req) => {
     return json({ error: "Complete the required personal, position, emergency-contact and declaration fields." }, 400);
   }
 
-  if (availabilityDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(availabilityDate) || new Date(availabilityDate + "T00:00:00Z").toISOString().slice(0,10) !== availabilityDate)) {
+  const parsedAvailabilityDate = availabilityDate ? new Date(availabilityDate + "T00:00:00Z") : null;
+  if (availabilityDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(availabilityDate) || !parsedAvailabilityDate || Number.isNaN(parsedAvailabilityDate.getTime()) || parsedAvailabilityDate.toISOString().slice(0,10) !== availabilityDate)) {
     return json({ error: "Enter a valid availability date." }, 400);
   }
 
