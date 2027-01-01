@@ -43,3 +43,8 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/hr_staff_application_workflow_smoke.sql
+      - uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.x
+      - name: Type-check public staff application intake function
+        run: deno check supabase/functions/submit-staff-application/index.ts
