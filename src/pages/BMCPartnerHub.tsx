@@ -11,7 +11,7 @@ import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail, Clock } from 'lucide-react';
+import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, Copy, Coins, Menu, X, PanelLeftClose, PanelLeftOpen, Users, Network, FileText, QrCode, Share2, MessageCircle, Send, Mail, Clock, Trophy } from 'lucide-react';
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
