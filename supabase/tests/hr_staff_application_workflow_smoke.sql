@@ -74,7 +74,7 @@ begin
   if role_count<>0 then raise exception 'Employment approval must not automatically grant admin access'; end if;
 
   perform public.admin_review_hr_staff_application(
-    '10000000-0000-0000-0000-000000000002','approved','Approved with explicit role','Finance','Accountant','BFH-FIN-002','admin_it'
+    '10000000-0000-0000-0000-000000000002','approved','Approved with explicit role','Finance','Accountant','BFH-FIN-002','admin_it',true
   );
   select count(*) into role_count from public.admin_roles where user_id='00000000-0000-0000-0000-000000000002' and role_name='admin_it';
   if role_count<>1 then raise exception 'Explicit Global Admin role assignment should be recorded'; end if;
