@@ -194,6 +194,7 @@ begin
       if v_role not in ('admin','admin_adm','admin_acct','admin_sales','admin_cs','admin_legal','admin_it','admin_dir','associate','manager','team_leader','super_admin') then
         raise exception 'Unsupported administrator role';
       end if;
+      if not exists(select 1 from public.roles where name=v_role) then raise exception 'The selected administrator role is not configured'; end if;
       if v_role='super_admin' and not public.is_global_admin(v_actor) then raise exception 'Super Admin assignment is restricted'; end if;
       if not exists(select 1 from public.admin_roles where user_id=v_user_id and role_name=v_role and (expires_at is null or expires_at>now())) then
         insert into public.admin_roles(user_id,role_name,granted_by)
