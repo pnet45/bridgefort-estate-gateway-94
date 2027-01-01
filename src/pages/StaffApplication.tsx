@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '@/components/Navbar';
+import { PropertyProvider } from '@/contexts/property';
 import Footer from '@/components/Footer';
 import WhatsAppChat from '@/components/WhatsAppChat';
 import { Button } from '@/components/ui/button';
@@ -64,6 +65,7 @@ const StaffApplication = () => {
   };
 
   return (
+    <PropertyProvider>
     <div className="flex min-h-screen flex-col bg-muted/20">
       <Navbar />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-28 sm:px-6 lg:pt-36">
@@ -180,6 +182,7 @@ const StaffApplication = () => {
       <Footer />
       <WhatsAppChat />
     </div>
+    </PropertyProvider>
   );
 };
 
