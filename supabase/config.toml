@@ -103,3 +103,11 @@ verify_jwt = false
 
 [functions.gmail-auto-ack-settings]
 verify_jwt = false
+
+# Validates the user's JWT in-function and manages their own email preferences only.
+[functions.manage-email-preferences]
+verify_jwt = false
+
+# Unsubscribe endpoint validates a single-use token in-function.
+[functions.marketing-unsubscribe]
+verify_jwt = false
