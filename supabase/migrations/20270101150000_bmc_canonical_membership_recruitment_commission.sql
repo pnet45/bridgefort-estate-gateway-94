@@ -34,8 +34,14 @@ create table if not exists public.bmc_memberships (
 -- A BMC identity starts on Free. Existing BMC identities are backfilled without
 -- touching profiles.current_package or legacy BH-Realtors membership.
 insert into public.bmc_memberships(user_id,package_code)
-select c.user_id,'free'
-from public.bmc_identity_referral_codes c
+select bmc_users.user_id,'free'
+from (
+  select user_id from public.bmc_identity_referral_codes
+  union
+  select user_id from public.bmc_partner_divisions
+  union
+  select user_id from public.bmc_identity_kyc
+) bmc_users
 on conflict (user_id) do nothing;
 
 create or replace function public.ensure_bmc_free_membership()
@@ -55,6 +61,11 @@ revoke all on function public.ensure_bmc_free_membership() from public,anon,auth
 drop trigger if exists bmc_identity_default_free_membership on public.bmc_identity_referral_codes;
 create trigger bmc_identity_default_free_membership
 after insert on public.bmc_identity_referral_codes
+for each row execute function public.ensure_bmc_free_membership();
+
+drop trigger if exists bmc_division_default_free_membership on public.bmc_partner_divisions;
+create trigger bmc_division_default_free_membership
+after insert on public.bmc_partner_divisions
 for each row execute function public.ensure_bmc_free_membership();
 
 create table if not exists public.bmc_membership_purchases (
