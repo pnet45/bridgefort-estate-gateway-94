@@ -21,7 +21,10 @@ Deno.serve(async (req) => {
   if (!supabaseUrl || !serviceKey) return json({ error: "Application service is not configured" }, 500);
 
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  // Enforce the actual streamed body size; Content-Length may be absent or misleading.
+  const declaredLength = Number(req.headers.get("content-length") || 0);
+  if (declaredLength > 35 * 1024 * 1024) return json({ error: "Total upload size exceeds 35 MB" }, 413);
+
+  // Enforce the actual body size too; Content-Length may be absent or misleading.
   let rawBody: ArrayBuffer;
   try { rawBody = await req.arrayBuffer(); } catch {
     return json({ error: "The application upload could not be read." }, 400);
@@ -30,7 +33,7 @@ Deno.serve(async (req) => {
 
   let form: FormData;
   try {
-    form = await new Request(req.url, { method: "POST", headers: req.headers, body: rawBody }).formData();
+    form = await new Request(req.url, { method: "POST", headers: { "content-type": req.headers.get("content-type") || "" }, body: rawBody }).formData();
   } catch {
     return json({ error: "Submit the application using the staff application form" }, 400);
   }
