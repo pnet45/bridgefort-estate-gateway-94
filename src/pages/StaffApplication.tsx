@@ -80,6 +80,7 @@ const StaffApplication = () => {
         </div>}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
           <section className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6">
             <div className="mb-4"><h2 className="text-lg font-semibold text-foreground">1. Position and employment preference</h2><p className="text-sm text-muted-foreground">Tell us the role and work arrangement you are applying for.</p></div>
             <div className="grid gap-4 sm:grid-cols-2">
