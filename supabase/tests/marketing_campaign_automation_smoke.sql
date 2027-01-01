@@ -71,8 +71,9 @@ begin
 
   third_batch := public.claim_marketing_catalogue_items('fortnightly_marketing_products',3);
   if cardinality(third_batch) <> 3 then raise exception 'New cycle must also return exactly three products'; end if;
-  select count(*) into v_count from unnest(second_batch) a join unnest(third_batch) b on a=b;
-  if v_count <> 1 then raise exception 'Third batch should begin the next cycle with one overlap; overlap=%',v_count; end if;
+  if (select current_cycle from public.marketing_catalogue_campaign_state where campaign_key='fortnightly_marketing_products') <> 2 then
+    raise exception 'Exhausting the first cycle must advance the catalogue to cycle two';
+  end if;
 
   run_claim := public.claim_marketing_campaign_run('new_month_greeting:2027-02','new_month_greeting');
   if not run_claim then raise exception 'First run claim should succeed'; end if;
