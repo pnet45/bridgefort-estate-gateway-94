@@ -98,6 +98,6 @@ begin
     or has_table_privilege('authenticated','public.email_preferences','delete') then
     raise exception 'Clients must read their own email preferences but only the preference endpoint may write them';
   end if;
-end $;
+end $$;
 
 select 'marketing campaign automation and email preference smoke tests passed' as result;
