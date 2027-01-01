@@ -97,6 +97,7 @@ export default function AdminStaffApplications() {
       _job_title: decision === 'approved' ? form.job_title.trim() : null,
       _employee_code: decision === 'approved' ? form.employee_code.trim() : null,
       _admin_role_name: decision === 'approved' && form.admin_role ? form.admin_role : null,
+      _confirm_admin_role: decision === 'approved' && Boolean(form.admin_role) && form.confirm_admin_access,
     });
     setSavingId(null);
     if (error) {
