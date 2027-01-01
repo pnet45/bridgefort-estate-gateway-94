@@ -740,7 +740,7 @@ const Auth = ({
                 </div>}
                 {isRegisteringAsPBO && <div>
                   <Label htmlFor="bmcReferralCode">BMC Referral Code (Optional)</Label>
-                  <Input id="bmcReferralCode" value={bmcReferralCode} onChange={event => setBmcReferralCode(event.target.value.toUpperCase())} placeholder="Enter the referring BMC code" readOnly={new URLSearchParams(location.search).has('bmc_ref')} />
+                  <Input id="bmcReferralCode" value={bmcReferralCode} onChange={event => setBmcReferralCode(event.target.value.toUpperCase())} placeholder="Enter the referring BMC code" readOnly={new URLSearchParams(location.search).has('bmc_ref') && bmcSponsorLookupStatus === 'found'} />
                   <div aria-live="polite" className="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm">
                     {bmcSponsorLookupStatus === 'checking' && <span className="text-muted-foreground">Checking BMC sponsor code…</span>}
                     {bmcSponsorLookupStatus === 'found' && <span className="text-foreground"><strong>Sponsor:</strong> {bmcSponsorName} <span className="text-muted-foreground">· Code: {bmcReferralCode}</span></span>}
