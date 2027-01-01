@@ -46,10 +46,13 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
   let deliveryHeaders: Record<string,string> = {};
   if (preferenceCategory === "marketing") {
     const recipientEmail = String(u.email || "").trim().toLowerCase();
-    const { data: suppression, error: suppressionError } = await supabase.from("marketing_email_suppressions")
-      .select("email").eq("email", recipientEmail).maybeSingle();
-    if (suppressionError) throw suppressionError;
-    if (suppression) return { ok: true, skipped: true, preferenceCategory };
+    const [{ data: suppression, error: suppressionError }, { data: inactiveSubscriber, error: subscriberError }, { data: inactiveSubscription, error: subscriptionError }] = await Promise.all([
+      supabase.from("marketing_email_suppressions").select("email").eq("email", recipientEmail).maybeSingle(),
+      supabase.from("newsletter_subscribers").select("id").ilike("email", recipientEmail).eq("is_active", false).limit(1),
+      supabase.from("newsletter_subscriptions").select("id").ilike("email", recipientEmail).eq("is_active", false).limit(1),
+    ]);
+    if (suppressionError || subscriberError || subscriptionError) throw suppressionError || subscriberError || subscriptionError;
+    if (suppression || inactiveSubscriber?.length || inactiveSubscription?.length) return { ok: true, skipped: true, preferenceCategory };
     const { token, tokenHash } = await createMarketingUnsubscribeToken();
     const { error: tokenError } = await supabase.from("marketing_email_unsubscribe_tokens").insert({
       token_hash: tokenHash, email: recipientEmail, created_at: new Date().toISOString(),
