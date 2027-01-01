@@ -150,10 +150,11 @@ Deno.serve(async (req) => {
       if (docError) throw docError;
     }
 
-    await supabase.from("hr_staff_application_audit").insert({
+    const { error: auditError } = await supabase.from("hr_staff_application_audit").insert({
       application_id: applicationId, event_type: "submitted", previous_status: null,
       new_status: "pending_review", actor_user_id: null,
     });
+    if (auditError) throw auditError;
 
     const subject = "We have received your Bridgefort staff application";
     const html = '<div style="font-family:Arial,sans-serif;color:#2b2330;max-width:640px;margin:auto;padding:28px;border:1px solid #eadcf6;border-radius:14px"><h2 style="color:#5b2a86">Bridgefort Homes Development Ltd.</h2><p>Dear ' + escapeHtml(fullName) + ',</p><p>Thank you for submitting your application to join the Bridgefort Group team. Your application has been received and is awaiting review by our Human Resources team.</p><p>We will contact you using the email address or phone number you provided if further information or an interview is required.</p><p style="color:#a47a20;font-weight:bold">Bringing your dreams home.</p><p>Regards,<br/>Human Resources<br/>Bridgefort Homes Development Ltd.</p></div>';
