@@ -141,7 +141,13 @@ Deno.serve(async (req) => {
       ]);
       if (subscribers.error || subscriptions.error) {
         console.error("Newsletter re-subscription sync failed", subscribers.error?.message, subscriptions.error?.message);
-        return response(req, { error: "Your newsletter preference could not be synchronised. Please contact Bridgefort support." }, 500);
+        await service.from("marketing_email_suppressions").upsert({
+          email, reason: "preference_sync_failed", source: "client_dashboard", updated_at: new Date().toISOString(),
+        }, { onConflict: "email" });
+        await service.from("email_preferences").upsert({
+          user_id: user.id, marketing_enabled: false, updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+        return response(req, { error: "Your newsletter preference could not be synchronised. Marketing emails remain paused until this is resolved." }, 500);
       }
     } else {
       const { error: suppressionError } = await service.from("marketing_email_suppressions").upsert({
