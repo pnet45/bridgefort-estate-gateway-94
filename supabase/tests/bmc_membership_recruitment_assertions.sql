@@ -118,11 +118,11 @@ $$;
 
 select 'Canonical BMC plans, Free defaults, price snapshots and recruitment unlock verified' as result;
 -- A refunded recruit purchase reverses its associated recruitment commission.
-set role service_role;
-update public.bmc_membership_purchases
-set status='refunded',updated_at=now()
-where id=:'bmc_recruit_purchase_id';
-reset role;
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999901',false);
+select public.admin_mark_bmc_membership_refunded(
+  :'bmc_recruit_paystack_reference',
+  'Refund independently confirmed in regression test'
+);
 select set_config('test.refunded_recruit_purchase_id', :'bmc_recruit_purchase_id', false);
 
 do $block$
@@ -139,11 +139,10 @@ $block$;
 
 -- Refunding the recruiter's latest paid plan restores Free when no prior
 -- completed paid plan remains.
-set role service_role;
-update public.bmc_membership_purchases
-set status='refunded',updated_at=now()
-where id=:'bmc_recruiter_purchase_id';
-reset role;
+select public.admin_mark_bmc_membership_refunded(
+  :'bmc_recruiter_paystack_reference',
+  'Recruiter plan refund independently confirmed in regression test'
+);
 
 do $block$
 begin
