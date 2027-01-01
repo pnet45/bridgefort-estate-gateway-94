@@ -414,7 +414,8 @@ async function fortnightlyMarketingProducts(c:any,n:any){
   const todayUtc=Date.UTC(n.year,n.month-1,n.day);
   const daysSince=Math.floor((todayUtc-anchor)/86400000);
   const lastRunDay=c.last_run_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date(c.last_run_at)):null;
-  const lastBase=lastRunDay?Date.UTC(...lastRunDay.split("-").map(Number).map((v,i)=>i===1?v-1:v)):anchor;
+  const lastParts=lastRunDay?lastRunDay.split("-").map(Number):null;
+  const lastBase=lastParts?Date.UTC(lastParts[0],lastParts[1]-1,lastParts[2]):anchor;
   const daysSinceLast=Math.floor((todayUtc-lastBase)/86400000);
   if(daysSince<14||daysSinceLast<14||(n.hour*60+n.minute)<540)return {campaign:c.campaign_key,status:"not_due",days_since_anchor:daysSince,days_since_last_run:daysSinceLast};
   const runKey="fortnightly_marketing_products:"+n.year+"-"+String(n.month).padStart(2,"0")+"-"+String(n.day).padStart(2,"0");
