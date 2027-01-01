@@ -307,7 +307,7 @@ const BlogPost = () => {
           <button
             type="button"
             onClick={handleBackToBlog}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-estate-blue/40 hover:text-estate-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-blue focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-estate-blue/40 hover:text-estate-blue dark:hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-blue focus-visible:ring-offset-2" aria-label="Return to the blog article list"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to Blog
