@@ -19,6 +19,13 @@ on:
       - 'supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql'
       - 'supabase/migrations/20261203150000_bmc_network_tree.sql'
       - 'supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql'
+      - 'supabase/migrations/20270101150000_bmc_canonical_membership_recruitment_commission.sql'
+      - 'supabase/tests/bmc_membership_recruitment_assertions.sql'
+      - 'src/components/bmc/BMCMembershipPlans.tsx'
+      - 'supabase/functions/paystack-initialize/index.ts'
+      - 'supabase/functions/paystack-verify/index.ts'
+      - 'supabase/functions/paystack-webhook/index.ts'
+      - 'src/integrations/paystack/client.ts'
       - 'supabase/migrations/20261123123000_bmc_campaign_house_commission_rates.sql'
       - 'supabase/tests/bmc_migration_validation.sql'
       - 'supabase/tests/bmc_migration_assertions.sql'
@@ -85,7 +92,8 @@ jobs:
             supabase/migrations/20261127150000_profile_spouse_and_joint_purchase_details.sql \
             supabase/migrations/20261203114000_bmc_homes_installment_commission_guard.sql \
             supabase/migrations/20261203150000_bmc_network_tree.sql \
-            supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql
+            supabase/migrations/20261211170000_bmc_commission_payout_disclosure.sql \\
+            supabase/migrations/20270101150000_bmc_canonical_membership_recruitment_commission.sql
           do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -f "$migration"
@@ -93,6 +101,9 @@ jobs:
 
       - name: Verify approval, consent, audit and referral behaviour
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_migration_assertions.sql
+
+      - name: Verify BMC plan pricing and recruitment commission lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_membership_recruitment_assertions.sql
 
       - name: Verify legacy BH-Realtors data remains unchanged
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/bmc_legacy_bh_compatibility_assertions.sql
