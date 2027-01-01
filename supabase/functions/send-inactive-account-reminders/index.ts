@@ -57,7 +57,7 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
     if (tokenError) throw tokenError;
     const unsubscribeUrl = buildMarketingUnsubscribeUrl(Deno.env.get("SUPABASE_URL")!, token);
     html = appendMarketingUnsubscribe(html, unsubscribeUrl);
-    text = `${text}\n\n${marketingUnsubscribeText(unsubscribeUrl)}`;
+    text = text + "\n\n" + marketingUnsubscribeText(unsubscribeUrl);
     deliveryHeaders = marketingUnsubscribeHeaders(unsubscribeUrl);
   }
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
