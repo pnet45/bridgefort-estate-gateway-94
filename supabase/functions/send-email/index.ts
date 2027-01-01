@@ -151,7 +151,7 @@ serve(async (req: Request) => {
     const { error: sentInsertError } = await serviceClient.from("admin_emails").upsert({
       sender_id: userData.user.id, from_email: targetMailbox, from_name: senderDisplayName,
       to_email: toRecipients.join(", "),
-      subject: subject.trim(), body: plainText, html, folder: "sent", source: "resend", is_read: true,
+      subject: subject.trim(), body: finalText, html: finalHtml, folder: "sent", source: "resend", is_read: true,
       account_email: targetMailbox, external_ref: providerMessageId,
     }, { onConflict: "source,external_ref,gmail_scope" });
     if (sentInsertError) {
