@@ -1,0 +1,45 @@
+name: Marketing campaign automation PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101110000_marketing_campaign_automation.sql'
+      - 'supabase/tests/marketing_campaign_automation_smoke.sql'
+      - '.github/workflows/marketing-campaign-automation-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101110000_marketing_campaign_automation.sql'
+      - 'supabase/tests/marketing_campaign_automation_smoke.sql'
+      - '.github/workflows/marketing-campaign-automation-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  marketing-campaign-automation:
+    name: Validate marketing campaign rotation and idempotency in disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migration and verify campaign schedule, cycle rotation and idempotency
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/marketing_campaign_automation_smoke.sql
