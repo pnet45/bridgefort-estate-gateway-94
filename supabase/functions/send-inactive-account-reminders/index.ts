@@ -24,7 +24,7 @@ async function record(c:any,count:number,status:string){await supabase.from("crm
 async function send(c:any,u:any,name:string,vars:Record<string,string>){
   const preferenceCategory = c.campaign_key === "birthday"
     ? "marketing"
-    : ["allocation_update", "payment_reminder", "development_fee_notice"].includes(c.campaign_key)
+    : ["allocation_update", "payment_reminder", "development_fee_notice", "subscription_renewal"].includes(c.campaign_key)
       ? null
       : "account_updates";
   if (preferenceCategory) {
