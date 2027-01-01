@@ -21,11 +21,19 @@ Deno.serve(async (req) => {
   if (!supabaseUrl || !serviceKey) return json({ error: "Application service is not configured" }, 500);
 
   const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const declaredLength = Number(req.headers.get("content-length") || 0);
-  if (declaredLength > 35 * 1024 * 1024) return json({ error: "Total upload size exceeds 35 MB" }, 413);
+  // Enforce the actual streamed body size; Content-Length may be absent or misleading.
+  let rawBody: ArrayBuffer;
+  try { rawBody = await req.arrayBuffer(); } catch {
+    return json({ error: "The application upload could not be read." }, 400);
+  }
+  if (rawBody.byteLength > 35 * 1024 * 1024) return json({ error: "Total upload size exceeds 35 MB" }, 413);
 
   let form: FormData;
-  try { form = await req.formData(); } catch { return json({ error: "Submit the application using the staff application form" }, 400); }
+  try {
+    form = await new Request(req.url, { method: "POST", headers: req.headers, body: rawBody }).formData();
+  } catch {
+    return json({ error: "Submit the application using the staff application form" }, 400);
+  }
 
   if (String(form.get("website") || "").trim()) return json({ error: "Unable to process this application." }, 400);
 
@@ -42,11 +50,15 @@ Deno.serve(async (req) => {
   const availabilityDate = String(form.get("availability_date") || "").trim();
   const declaration = form.get("declaration") === "true";
 
-  if (firstName.length < 2 || lastName.length < 2 || !validEmail(email) || phone.length < 7 || position.length < 2 ||
-      firstName.length > 80 || lastName.length > 80 || phone.length > 30 || position.length > 150 ||
+  const emergencyRelationship = String(form.get("emergency_contact_relationship") || "").trim();
+  const emergencyAddress = String(form.get("emergency_contact_address") || "").trim();
+  if (firstName.length < 2 || lastName.length < 2 || !validEmail(email) || email.length > 255 || phone.length < 7 || position.length < 2 ||
+      firstName.length > 80 || middleName.length > 80 || lastName.length > 80 || fullName.length > 250 ||
+      phone.length > 30 || position.length > 150 ||
       !["full_time", "part_time", "contract", "internship"].includes(employmentPreference) ||
-      emergencyName.length < 2 || emergencyPhone.length < 7 || emergencyPhone.length > 30 || !declaration) {
-    return json({ error: "Complete the required personal, position, emergency-contact and declaration fields." }, 400);
+      emergencyName.length < 2 || emergencyName.length > 100 || emergencyPhone.length < 7 || emergencyPhone.length > 30 ||
+      emergencyRelationship.length > 80 || emergencyAddress.length > 250 || !declaration) {
+    return json({ error: "Complete the required personal, position, emergency-contact and declaration fields using the stated field limits." }, 400);
   }
 
   const parsedAvailabilityDate = availabilityDate ? new Date(availabilityDate + "T00:00:00Z") : null;
@@ -54,6 +66,12 @@ Deno.serve(async (req) => {
     return json({ error: "Enter a valid availability date." }, 400);
   }
 
+  const jsonLimits: Record<string, number> = {
+    education: 24_000, work_history: 32_000, referees: 8_000, interview_readiness: 8_000,
+  };
+  for (const [key, limit] of Object.entries(jsonLimits)) {
+    if (String(form.get(key) || "").length > limit) return json({ error: `The ${key.replaceAll("_", " ")} section is too large.` }, 400);
+  }
   const parseJson = (key: string, fallback: unknown) => {
     try { return JSON.parse(String(form.get(key) || "")); } catch { return fallback; }
   };
@@ -61,17 +79,41 @@ Deno.serve(async (req) => {
   const workHistory = parseJson("work_history", []);
   const referees = parseJson("referees", []);
   const interviewReadiness = parseJson("interview_readiness", {});
-  if (!Array.isArray(education) || !Array.isArray(workHistory) || !Array.isArray(referees) || referees.length !== 2 ||
-      referees.some((referee: any) => !referee?.name || !referee?.phone || !referee?.relationship)) {
-    return json({ error: "Provide education and work history and exactly two complete referees." }, 400);
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  if (!Array.isArray(education) || education.length > 12 || education.some((item) => !isRecord(item)) ||
+      !Array.isArray(workHistory) || workHistory.length > 20 || workHistory.some((item) => !isRecord(item)) ||
+      !Array.isArray(referees) || referees.length !== 2 ||
+      referees.some((referee) => !isRecord(referee) ||
+        typeof referee.name !== "string" || referee.name.trim().length < 2 || referee.name.length > 120 ||
+        typeof referee.phone !== "string" || referee.phone.trim().length < 7 || referee.phone.length > 30 ||
+        typeof referee.relationship !== "string" || referee.relationship.trim().length < 2 || referee.relationship.length > 80) ||
+      !isRecord(interviewReadiness) || Object.keys(interviewReadiness).length > 30) {
+    return json({ error: "Provide valid education and work history and exactly two complete referees." }, 400);
   }
 
-  const ip = (req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown").split(",")[0].trim();
-  const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-  const ipHash = Array.from(new Uint8Array(ipDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  const { data: allowed, error: rateError } = await supabase.rpc("claim_hr_staff_application_rate_limit", { _ip_hash: ipHash });
-  if (rateError) { console.error("Staff application rate limit failed", rateError.message); return json({ error: "Unable to accept applications right now. Please try again later." }, 503); }
-  if (allowed !== true) return json({ error: "Application limit reached. Please contact Human Resources if you need assistance." }, 429);
+  // HMAC the keys so raw IP addresses and email addresses are never stored.
+  // Do not trust caller-controlled X-Forwarded-For for the IP bucket.
+  const rateKey = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(serviceKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  const hashRateMaterial = async (material: string) => {
+    const digest = await crypto.subtle.sign("HMAC", rateKey, new TextEncoder().encode(material));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+  const trustedIp = req.headers.get("cf-connecting-ip")?.trim();
+  const rateMaterials = [`email:${email}`];
+  if (trustedIp && trustedIp.length <= 80) rateMaterials.push(`ip:${trustedIp}`);
+  for (const material of rateMaterials) {
+    const { data: allowed, error: rateError } = await supabase.rpc(
+      "claim_hr_staff_application_rate_limit", { _ip_hash: await hashRateMaterial(material) },
+    );
+    if (rateError) {
+      console.error("Staff application rate limit failed", rateError.message);
+      return json({ error: "Unable to accept applications right now. Please try again later." }, 503);
+    }
+    if (allowed !== true) return json({ error: "Application limit reached. Please contact Human Resources if you need assistance." }, 429);
+  }
 
   const documentFields = [
     { field: "resume", type: "resume" },
@@ -116,8 +158,8 @@ Deno.serve(async (req) => {
     currently_employed: String(form.get("currently_employed") || ""),
     notice_period: String(form.get("notice_period") || ""),
     emergency_contact: {
-      name: emergencyName, relationship: String(form.get("emergency_contact_relationship") || ""),
-      phone: emergencyPhone, address: String(form.get("emergency_contact_address") || ""),
+      name: emergencyName, relationship: emergencyRelationship,
+      phone: emergencyPhone, address: emergencyAddress,
     },
     education, work_history: workHistory, referees, interview_readiness: interviewReadiness,
     applicant_declaration: { accepted: true, accepted_at: now },
