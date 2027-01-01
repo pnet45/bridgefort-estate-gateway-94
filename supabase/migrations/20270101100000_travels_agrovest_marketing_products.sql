@@ -33,6 +33,7 @@ create policy division_marketing_products_admin_read on public.division_marketin
   for select to authenticated using (
     (division = 'travels' and public.admin_has_permission('admin:view_travels',auth.uid()))
     or (division = 'agrovest' and public.admin_has_permission('admin:view_content',auth.uid()))
+    or public.admin_has_permission('admin:manage_marketing_products',auth.uid())
   );
 drop policy if exists division_marketing_products_admin_insert on public.division_marketing_products;
 create policy division_marketing_products_admin_insert on public.division_marketing_products
