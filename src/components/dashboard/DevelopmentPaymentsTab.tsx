@@ -37,7 +37,7 @@ const DevelopmentPaymentsTab: React.FC = () => {
       }
       const ids = (obligations || []).map((item: any) => item.id);
       const { data: payments, error: paymentError } = ids.length
-        ? await supabase.from("estate_fee_payments").select("id,obligation_id,amount,status,payment_method,transfer_reference,transfer_date,submitted_at,admin_note").in("obligation_id", ids).order("created_at", { ascending: false })
+        ? await supabase.from("estate_fee_payments").select("id,obligation_id,amount,status,payment_method,transfer_reference,transfer_date,submitted_at").in("obligation_id", ids).order("created_at", { ascending: false })
         : { data: [], error: null };
       if (alive) {
         if (paymentError) setError(paymentError.message);
@@ -93,7 +93,7 @@ const DevelopmentPaymentsTab: React.FC = () => {
             </div>
             {row.due_date && <p className="mt-2 text-xs text-muted-foreground">Due date: {new Date(row.due_date).toLocaleDateString("en-NG")}</p>}
             <div className="mt-3 space-y-2">
-              {row.payments.length ? row.payments.map((payment: any) => <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/80 p-3 text-xs"><div><p className="font-semibold">{money(amount(payment.amount))}</p><p className="mt-1 text-muted-foreground">{payment.transfer_reference || "Payment record"} · {payment.transfer_date || (payment.submitted_at ? new Date(payment.submitted_at).toLocaleDateString("en-NG") : "")}</p>{payment.admin_note && <p className="mt-1 text-muted-foreground">Bridgefort note: {payment.admin_note}</p>}</div><Badge variant={payment.status === "approved" ? "default" : payment.status === "rejected" ? "destructive" : "secondary"}>{payment.status === "approved" ? "Verified" : payment.status === "rejected" ? "Rejected" : "Awaiting review"}</Badge></div>) : <p className="text-xs text-muted-foreground">No payment has been submitted for this charge.</p>}
+              {row.payments.length ? row.payments.map((payment: any) => <div key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/80 p-3 text-xs"><div><p className="font-semibold">{money(amount(payment.amount))}</p><p className="mt-1 text-muted-foreground">{payment.transfer_reference || "Payment record"} · {payment.transfer_date || (payment.submitted_at ? new Date(payment.submitted_at).toLocaleDateString("en-NG") : "")}</p></div><Badge variant={payment.status === "approved" ? "default" : payment.status === "rejected" ? "destructive" : "secondary"}>{payment.status === "approved" ? "Verified" : payment.status === "rejected" ? "Rejected" : "Awaiting review"}</Badge></div>) : <p className="text-xs text-muted-foreground">No payment has been submitted for this charge.</p>}
             </div>
           </details>;
         })}
