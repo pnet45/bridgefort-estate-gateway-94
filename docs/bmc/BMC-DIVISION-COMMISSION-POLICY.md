@@ -46,6 +46,16 @@ Bridgefort Homes Development Ltd retains authority to verify referrals and payme
 This policy is specific to BMC commission arrangements and operates alongside the BMC Partner Agreement and BMC Privacy Notice. It does not replace the company's general customer Terms of Service or general Privacy Policy.
 
 
-## 8. BMC marketing bonus points
+## 8. BMC membership plans and direct recruitment commission
+
+The BMC programme has exactly four canonical membership plans: **Free, Associate, Gold and Bronze**. Every BMC identity starts on Free. Paid-plan prices are configured by an authorised BMC administrator; a paid plan is not available for checkout until its positive price has been saved.
+
+A direct recruiter earns **5% of the Admin-configured purchase price** when a directly referred BMC successfully completes a paid Associate, Gold or Bronze package purchase. No recruitment commission is earned merely for signup, referral registration or an unpaid/pending purchase. There is no cap on the number of qualifying direct recruits or the resulting recruitment commission.
+
+Recruitment commission is maintained in its own ledger and remains separate from Homes, Travels and Agrovest sales commission. If the recruiter is on Free when the referred BMC completes a qualifying purchase, the commission is recorded as locked. When the recruiter upgrades to Associate, Gold or Bronze, all eligible locked recruitment commissions are released to earned status, subject to normal payout approval and verification. A recruiter already on any paid plan receives eligible recruitment commission as earned.
+
+The package price and 5% rate are snapshotted at the time the purchase is created. Later package-price changes do not alter historical purchase amounts or commission calculations. Failed, unpaid or refunded purchases do not create payable recruitment commission. Legacy BH-Realtors package codes, including `classic_gold`, remain within the legacy programme and are not added as extra BMC plans or rewritten as Bronze; historical purchases, sponsor links, wallets and commissions remain unchanged.
+
+## 9. BMC marketing bonus points
 
 A BMC may submit a public social-media post that shares an active, approved Bridgefort marketing catalogue item for a division in which the BMC is approved. Each unique public post URL is reviewed by an authorised BMC administrator. An approved post earns **1 Bonus Point**, with a fixed ledger equivalent of **₦0.25 per point** (4 points = ₦1.00). A submission, repeat click, duplicate post URL or unverified share does not earn points. The same public post URL can be credited only once. The point ledger records the BMC, approved marketing item, platform, public post URL, reviewer and approval event. Bonus points are separate from sales commissions and do not create an upliner or recruitment commission. Any cash redemption or payout process must follow a separate Management-approved rule.
