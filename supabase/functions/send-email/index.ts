@@ -112,7 +112,7 @@ serve(async (req: Request) => {
       if (tokenError) throw tokenError;
       const unsubscribeUrl = buildMarketingUnsubscribeUrl(supabaseUrl, token);
       finalHtml = appendMarketingUnsubscribe(finalHtml, unsubscribeUrl);
-      finalText = `${finalText}\\n\\n${marketingUnsubscribeText(unsubscribeUrl)}`;
+      finalText = finalText + "\n\n" + marketingUnsubscribeText(unsubscribeUrl);
       unsubscribeHeaders = marketingUnsubscribeHeaders(unsubscribeUrl);
     }
     const digest = await crypto.subtle.digest(
