@@ -57,7 +57,7 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
     if (tokenError) throw tokenError;
     const unsubscribeUrl = buildMarketingUnsubscribeUrl(Deno.env.get("SUPABASE_URL")!, token);
     html = appendMarketingUnsubscribe(html, unsubscribeUrl);
-    text = `${text}\\n\\n${marketingUnsubscribeText(unsubscribeUrl)}`;
+    text = `${text}\n\n${marketingUnsubscribeText(unsubscribeUrl)}`;
     deliveryHeaders = marketingUnsubscribeHeaders(unsubscribeUrl);
   }
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
@@ -235,7 +235,6 @@ async function annualNewYear(c:any,n:any){
     const tokenRows:any[]=[];
     let skipped=0,alreadyQueued=0;
     for(const recipient of recipients){
-      if(recipient.userId&&preferenceAllowed.get(recipient.email)===false){skipped++;continue}
       const eventKey=prefix+recipient.email;
       const existing:any=existingByKey.get(eventKey);
       if(existing?.status==="sent"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}
@@ -250,7 +249,7 @@ async function annualNewYear(c:any,n:any){
         bridgefortEmail(shortMessage,{preheader:"Happy New Year 2027 from Bridgefort Homes",tagline:"HAPPY NEW YEAR 2027",footerSlogan:"Bringing your dreams home.",showCta:false}),
         unsubscribeUrl
       );
-      const textBody=plainText(shortMessage)+"\\n\\n"+marketingUnsubscribeText(unsubscribeUrl);
+      const textBody=plainText(shortMessage)+"\n\n"+marketingUnsubscribeText(unsubscribeUrl);
       const deliveryHeaders=marketingUnsubscribeHeaders(unsubscribeUrl);
       const now=new Date().toISOString();
       queueRows.push({
@@ -343,7 +342,7 @@ async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(r
       tokenRows.push({token_hash:tokenHash,email:recipient.email,created_at:now});
       const personalizedSubject=replace(subject,{name:recipient.name,month_name:metadata.month_name||"",date:metadata.date||""});
       const html=appendMarketingUnsubscribe(buildHtml(recipient,unsubscribeUrl),unsubscribeUrl);
-      const text=plainText(html)+"\\n\\n"+marketingUnsubscribeText(unsubscribeUrl);
+      const text=plainText(html)+"\n\n"+marketingUnsubscribeText(unsubscribeUrl);
       const deliveryHeaders=marketingUnsubscribeHeaders(unsubscribeUrl);
       const eventKey=runKey+":"+recipient.email;
       queueRows.push({
