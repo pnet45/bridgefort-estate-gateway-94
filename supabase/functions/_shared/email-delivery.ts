@@ -7,6 +7,7 @@ export type TrackedEmailPayload = {
   cc?: string[];
   bcc?: string[];
   attachments?: unknown[];
+  headers?: Record<string, string>;
 };
 
 export async function sendTrackedEmail({
