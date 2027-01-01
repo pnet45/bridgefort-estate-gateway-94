@@ -290,4 +290,178 @@ async function annualNewYear(c:any,n:any){
     throw error;
   }
 }
-Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="development_fee_notice")results.push(await developmentFeeNotice(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
+
+async function marketingRecipients(){
+  const [authUsers,profiles,leads,subscribers,subscriptions,suppressions]=await Promise.all([
+    allAuthUsers(),
+    allRows("profiles","id,first_name,last_name,is_active"),
+    allRows("crm_leads","id,name,email,status"),
+    allRows("newsletter_subscribers","id,email,is_active"),
+    allRows("newsletter_subscriptions","id,email,is_active"),
+    allRows("marketing_email_suppressions","email")
+  ]);
+  const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
+  const recipients=new Map<string,{email:string,name:string,userId:string|null}>();
+  for(const user of authUsers){
+    if(!user.email||!user.email_confirmed_at||user.deleted_at||(user.banned_until&&new Date(user.banned_until)>new Date()))continue;
+    const profile=profileById.get(user.id);
+    if(profile?.is_active===false)continue;
+    const email=String(user.email).trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
+    const name=[profile?.first_name,profile?.last_name].filter(Boolean).join(" ").trim()||user.user_metadata?.full_name||user.user_metadata?.name||"Valued Bridgefort Member";
+    recipients.set(email,{email,name,userId:user.id});
+  }
+  for(const lead of leads){
+    const email=String(lead.email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase()))continue;
+    recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
+  }
+  for(const subscriber of subscribers){
+    if(subscriber.is_active===false)continue;
+    const email=String(subscriber.email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
+    recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
+  }
+  const suppressed=new Set(suppressions.map((x:any)=>String(x.email).toLowerCase()));
+  for(const sub of [...subscribers,...subscriptions])if(sub.is_active===false&&sub.email)suppressed.add(String(sub.email).trim().toLowerCase());
+  const accountRecipients=[...recipients.values()].filter((r)=>r.userId&&!suppressed.has(r.email));
+  const preferenceAllowed=new Map<string,boolean>();
+  for(let offset=0;offset<accountRecipients.length;offset+=50){
+    const batch=accountRecipients.slice(offset,offset+50);
+    const preferences=await Promise.all(batch.map(async(recipient)=>{
+      const {data,error}=await supabase.rpc("email_preference_enabled",{p_user_id:recipient.userId,p_category:"marketing"});
+      if(error)throw error;
+      return [recipient.email,data!==false] as const;
+    }));
+    preferences.forEach(([email,allowed])=>preferenceAllowed.set(email,allowed));
+  }
+  return [...recipients.values()].filter((r)=>!suppressed.has(r.email)&&(!r.userId||preferenceAllowed.get(r.email)!==false));
+}
+function tokenString(){
+  const bytes=crypto.getRandomValues(new Uint8Array(32));
+  let binary="";
+  bytes.forEach((b)=>binary+=String.fromCharCode(b));
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+}
+async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(recipient:any,unsubscribeUrl:string)=>string,metadata:any,productIds:string[]=[],runAlreadyClaimed=false){
+  if(!runAlreadyClaimed){
+    const {data:claimed,error:claimError}=await supabase.rpc("claim_marketing_campaign_run",{p_run_key:runKey,p_campaign_key:c.campaign_key});
+    if(claimError)throw claimError;
+    if(!claimed)return {campaign:c.campaign_key,status:"already_claimed",run_key:runKey};
+  }
+  try{
+    const recipients=await marketingRecipients();
+    const queueRows:any[]=[];
+    const tokenRows:any[]=[];
+    const now=new Date().toISOString();
+    for(const recipient of recipients){
+      const token=tokenString();
+      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+      const tokenHash=Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
+      const unsubscribeUrl=WEBSITE+"/functions/v1/marketing-unsubscribe?token="+token;
+      tokenRows.push({token_hash:tokenHash,email:recipient.email,created_at:now});
+      const personalizedSubject=replace(subject,{name:recipient.name,month_name:metadata.month_name||"",date:metadata.date||""});
+      const html=buildHtml(recipient,unsubscribeUrl);
+      const text=plainText(html);
+      const eventKey=runKey+":"+recipient.email;
+      queueRows.push({
+        event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
+        subject:personalizedSubject,provider:"resend",sender_email:"info@bridgeforthomes.com",
+        sender_name:"Bridgefort Homes Development Ltd.",template_key:c.campaign_key,
+        source_function:"send-inactive-account-reminders",source_reference:runKey,
+        status:"queued",attempt_count:0,retryable:true,metadata:{...metadata,unsubscribe:true,product_ids:productIds},
+        payload:{from:FROM,to:[recipient.email],subject:personalizedSubject,html,text},queued_at:now,updated_at:now
+      });
+    }
+    for(let offset=0;offset<tokenRows.length;offset+=500){
+      const {error}=await supabase.from("marketing_email_unsubscribe_tokens").insert(tokenRows.slice(offset,offset+500));
+      if(error)throw error;
+    }
+    for(let offset=0;offset<queueRows.length;offset+=250){
+      const {error}=await supabase.from("email_delivery_events").upsert(queueRows.slice(offset,offset+250),{onConflict:"event_key",ignoreDuplicates:true});
+      if(error)throw error;
+    }
+    const {error:finishError}=await supabase.rpc("finish_marketing_campaign_run",{
+      p_run_key:runKey,p_status:queueRows.length?"queued":"completed",p_recipient_count:queueRows.length,
+      p_product_ids:productIds,p_error:null
+    });
+    if(finishError)throw finishError;
+    await record(c,queueRows.length,queueRows.length?"queued_for_delivery":"completed_no_eligible_recipients");
+    return {campaign:c.campaign_key,status:queueRows.length?"queued_for_delivery":"completed_no_eligible_recipients",run_key:runKey,queued:queueRows.length,products:productIds.length};
+  }catch(error){
+    await supabase.rpc("finish_marketing_campaign_run",{p_run_key:runKey,p_status:"failed",p_recipient_count:0,p_product_ids:productIds,p_error:String(error)});
+    throw error;
+  }
+}
+async function newMonthGreeting(c:any,n:any){
+  if(n.day!==1||n.month<2||n.month>12||(n.hour*60+n.minute)<360)return {campaign:c.campaign_key,status:"not_due"};
+  const monthName=new Intl.DateTimeFormat("en-NG",{month:"long",timeZone:"Africa/Lagos"}).format(new Date(Date.UTC(n.year,n.month-1,1)));
+  const runKey="new_month_greeting:"+n.year+"-"+String(n.month).padStart(2,"0");
+  const subject=replace(c.subject,{month_name:monthName,year:String(n.year)});
+  return await queueMarketingRun(c,runKey,subject,(recipient,unsubscribeUrl)=>{
+    const body='<p>Dear <strong>'+esc(recipient.name)+'</strong>,</p>'+
+      '<h2 style="color:#5b2a86;margin:12px 0">Happy New Month of '+esc(monthName)+'!</h2>'+
+      '<p>May this new month bring fresh opportunities, progress, good health and positive results. Thank you for being part of the Bridgefort family. We look forward to serving you across Homes, Travels and Agrovest.</p>'+
+      '<p style="font-weight:700;color:#5b2a86">Bringing your dreams home.</p>'+
+      '<p style="font-size:12px;color:#786b82;margin-top:28px">You are receiving this marketing update because you have a Bridgefort account, enquiry or active subscription. <a href="'+esc(unsubscribeUrl)+'" style="color:#5b2a86">Unsubscribe from marketing emails</a>.</p>';
+    return branded(body,"A new month of opportunities from Bridgefort Homes.");
+  },{year:n.year,month:n.month,month_name:monthName,timezone:"Africa/Lagos"});
+}
+async function fortnightlyMarketingProducts(c:any,n:any){
+  const rules=c.audience_rules||{};
+  const [year,month,day]=String(rules.anchor_date||"2027-01-01").split("-").map(Number);
+  const anchor=Date.UTC(year,month-1,day);
+  const todayUtc=Date.UTC(n.year,n.month-1,n.day);
+  const daysSince=Math.floor((todayUtc-anchor)/86400000);
+  const lastRunDay=c.last_run_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date(c.last_run_at)):null;
+  const lastParts=lastRunDay?lastRunDay.split("-").map(Number):null;
+  const lastBase=lastParts?Date.UTC(lastParts[0],lastParts[1]-1,lastParts[2]):anchor;
+  const daysSinceLast=Math.floor((todayUtc-lastBase)/86400000);
+  if(daysSince<14||daysSinceLast<14||(n.hour*60+n.minute)<540)return {campaign:c.campaign_key,status:"not_due",days_since_anchor:daysSince,days_since_last_run:daysSinceLast};
+  const runKey="fortnightly_marketing_products:"+n.year+"-"+String(n.month).padStart(2,"0")+"-"+String(n.day).padStart(2,"0");
+  const {data:claimed,error:claimError}=await supabase.rpc("claim_marketing_campaign_run",{p_run_key:runKey,p_campaign_key:c.campaign_key});
+  if(claimError)throw claimError;
+  if(!claimed)return {campaign:c.campaign_key,status:"already_claimed",run_key:runKey};
+  let productIds:string[]=[];
+  try{
+    const {data:ids,error:productsError}=await supabase.rpc("claim_marketing_catalogue_items",{p_campaign_key:c.campaign_key,p_limit:3});
+    if(productsError)throw productsError;
+    productIds=Array.isArray(ids)?ids:[];
+    if(productIds.length!==3){
+      await supabase.rpc("finish_marketing_campaign_run",{p_run_key:runKey,p_status:"failed",p_recipient_count:0,p_product_ids:productIds,p_error:"Fewer than three eligible catalogue products"});
+      return {campaign:c.campaign_key,status:"waiting_for_three_eligible_products",eligible_selected:productIds.length};
+    }
+    const {data:products,error:productReadError}=await supabase.from("marketing_catalogue")
+      .select("id,division,product_type,title,description,image_url,destination_url,price_amount,price_currency")
+      .in("id",productIds).eq("is_active",true);
+    if(productReadError)throw productReadError;
+    if(!products||products.length!==3)throw new Error("Catalogue changed while preparing the three-product campaign");
+    const dateLabel=new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"long",year:"numeric",timeZone:"Africa/Lagos"}).format(new Date());
+    const subject=replace(c.subject,{date:dateLabel});
+    const htmlFor=(recipient:any,unsubscribeUrl:string)=>{
+      const cards=products.map((product:any)=>{
+        const image=String(product.image_url||"");
+        const imageHtml=/^https:\/\/[^\s"'<>]+$/i.test(image)?'<img src="'+esc(image)+'" alt="'+esc(product.title)+'" style="display:block;width:100%;max-width:560px;height:auto;border-radius:10px;margin:0 0 12px"/>':"";
+        const rawUrl=String(product.destination_url||"");
+        const href=/^https:\/\/[^\s"'<>]+$/i.test(rawUrl)?rawUrl:(rawUrl.startsWith("/")?WEBSITE+rawUrl:WEBSITE+"/contact");
+        const price=product.price_amount===null||product.price_amount===undefined?"":'<p style="margin:8px 0;color:#5b2a86;font-weight:700">'+esc(new Intl.NumberFormat("en-NG",{style:"currency",currency:product.price_currency||"NGN",maximumFractionDigits:2}).format(Number(product.price_amount)))+'</p>';
+        return '<div style="padding:16px;margin:0 0 16px;border:1px solid #eadcf6;border-radius:12px;background:#fbf9fd">'+imageHtml+
+          '<p style="margin:0 0 6px;color:#a47a20;font-size:11px;font-weight:700;text-transform:uppercase">'+esc(product.division)+' · '+esc(product.product_type)+'</p>'+
+          '<h2 style="margin:0;color:#5b2a86;font-size:19px">'+esc(product.title)+'</h2>'+
+          '<p style="margin:8px 0;line-height:1.6">'+esc(product.description||"Discover this Bridgefort opportunity and learn more from our team.")+'</p>'+price+
+          '<p style="margin:12px 0 0"><a href="'+esc(href)+'" style="display:inline-block;padding:10px 16px;border-radius:7px;background:#5b2a86;color:#fff;text-decoration:none;font-weight:700">Explore this opportunity</a></p></div>';
+      }).join("");
+      const body='<p>Dear <strong>'+esc(recipient.name)+'</strong>,</p><p>Here are three selected opportunities from Bridgefort Homes, Travels and Agrovest for you to explore.</p>'+cards+
+        '<p>Contact our team if you would like more information about any of these opportunities.</p>'+
+        '<p style="font-size:12px;color:#786b82;margin-top:28px">You are receiving this marketing update because you have a Bridgefort account, enquiry or active subscription. <a href="'+esc(unsubscribeUrl)+'" style="color:#5b2a86">Unsubscribe from marketing emails</a>.</p>';
+      return branded(body,"Three selected Bridgefort opportunities.");
+    };
+    const result=await queueMarketingRun(c,runKey,subject,htmlFor,{date:dateLabel,timezone:"Africa/Lagos",product_count:3},productIds,true);
+    return result;
+  }catch(error){
+    await supabase.rpc("finish_marketing_campaign_run",{p_run_key:runKey,p_status:"failed",p_recipient_count:0,p_product_ids:productIds,p_error:String(error)});
+    throw error;
+  }
+}
+
+Deno.serve(async req=>{if(req.method!=="POST")return json({error:"Method not allowed"},405);try{if(!(await authorized(req)))return json({error:"Unauthorized"},401);const n=lagos();const{data:cs,error}=await supabase.from("crm_automation_campaigns").select("*").eq("enabled",true);if(error)throw error;const results:any[]=[];for(const c of cs||[]){if(c.campaign_key==="annual_new_year_greeting"){if(n.month===1&&n.day===1&&(n.hour*60+n.minute)>=360)results.push(await annualNewYear(c,n));continue;}if(c.campaign_key==="new_month_greeting"){results.push(await newMonthGreeting(c,n));continue;}if(c.campaign_key==="fortnightly_marketing_products"){results.push(await fortnightlyMarketingProducts(c,n));continue;}const isAllocation=c.campaign_key==="allocation_update";if(!isAllocation&&(!scheduled(c,n)||ranToday(c)))continue;if(c.campaign_key==="birthday")results.push(await birthday(c));else if(c.campaign_key==="profile_completion")results.push(await profileCompletion(c));else if(c.campaign_key==="payment_reminder")results.push(await paymentReminder(c));else if(c.campaign_key==="development_fee_notice")results.push(await developmentFeeNotice(c));else if(c.campaign_key==="subscription_renewal")results.push(await renewal(c));else if(c.campaign_key==="inactive_account_12m")results.push(await inactive(c));else if(c.campaign_key==="allocation_update")results.push(await allocationUpdate(c));else results.push({campaign:c.campaign_key,status:"blocked_not_connected_to_verified_business_data"});}return json({success:true,results,checked_at:new Date().toISOString(),lagos_time:n})}catch(e:any){console.error(e);return json({success:false,error:e?.message||"Unexpected error"},500)}});
