@@ -22,7 +22,18 @@ serve(async (req) => {
     let reference = suppliedReference || '';
     let order: any = null;
 
-    if (metadata?.purchase_type === 'membership' && metadata?.package_code) {
+    if (metadata?.purchase_type === 'bmc_membership' && metadata?.package_code && reference) {
+      const { data: bmcPurchase, error: bmcPurchaseError } = await adminClient
+        .from('bmc_membership_purchases')
+        .select('user_id,package_code,package_price_snapshot,status')
+        .eq('paystack_reference', reference)
+        .maybeSingle();
+      if (bmcPurchaseError || !bmcPurchase || bmcPurchase.user_id !== authenticatedUserId ||
+          bmcPurchase.package_code !== metadata.package_code || bmcPurchase.status !== 'pending') {
+        return json({ error: 'Pending BMC membership purchase not found' }, 404);
+      }
+      amount = Number(bmcPurchase.package_price_snapshot);
+    } else if (metadata?.purchase_type === 'membership' && metadata?.package_code) {
       const { data: pkg } = await adminClient.from('mlm_packages').select('price').eq('package_code', metadata.package_code).maybeSingle();
       if (!pkg?.price) return json({ error: 'Unknown membership package' }, 400);
       amount = Number(pkg.price);
@@ -94,6 +105,9 @@ serve(async (req) => {
       const { error } = await adminClient.from('mlm_membership_purchases').upsert({ user_id: authenticatedUserId, package_code: metadata.package_code, amount, status: 'pending', paystack_reference: paystackData.data.reference, purchase_type: 'membership' }, { onConflict: 'paystack_reference' });
       if (error) console.error('Failed to record membership purchase:', error);
     }
+    // BMC purchase rows are created by the authenticated database RPC before
+    // gateway initialization so the package price is snapshotted server-side.
+
     return new Response(JSON.stringify(paystackData), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: response.status });
   } catch (error) {
     console.error('paystack-initialize error:', error);
