@@ -28,6 +28,8 @@ Deno.serve(async (req) => {
   let form: FormData;
   try { form = await req.formData(); } catch { return json({ error: "Submit the application using the staff application form" }, 400); }
 
+  if (String(form.get("website") || "").trim()) return json({ error: "Unable to process this application." }, 400);
+
   const firstName = String(form.get("first_name") || "").trim();
   const middleName = String(form.get("middle_name") || "").trim();
   const lastName = String(form.get("last_name") || "").trim();
