@@ -25,6 +25,8 @@ create table if not exists public.hr_staff_applications (
 );
 create index if not exists hr_staff_applications_status_date_idx on public.hr_staff_applications(status,submitted_at desc);
 create index if not exists hr_staff_applications_email_idx on public.hr_staff_applications(email);
+create unique index if not exists hr_staff_applications_pending_email_position_uidx
+  on public.hr_staff_applications(lower(email),lower(position_applied)) where status='pending_review';
 
 create table if not exists public.hr_staff_application_documents (
   id uuid primary key default gen_random_uuid(),
