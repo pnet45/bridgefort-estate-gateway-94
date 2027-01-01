@@ -149,6 +149,46 @@ Deno.serve(async (req) => {
     }
   }
 
+
+  // Finalize scheduled marketing run records after every queued message reaches a terminal state.
+  const { data: marketingRuns, error: marketingRunsError } = await supabase
+    .from("marketing_campaign_runs")
+    .select("run_key,campaign_key")
+    .eq("status", "queued")
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (marketingRunsError) console.error("Unable to inspect marketing campaign runs", marketingRunsError.message);
+  for (const run of marketingRuns ?? []) {
+    const events: any[] = [];
+    let offset = 0;
+    let readFailed = false;
+    while (offset < 100000) {
+      const { data, error } = await supabase.from("email_delivery_events")
+        .select("status,retryable,attempt_count")
+        .like("event_key", run.run_key + ":%")
+        .range(offset, offset + 999);
+      if (error) { readFailed = true; console.error("Marketing delivery audit read failed", error.message); break; }
+      events.push(...(data ?? []));
+      if (!data || data.length < 1000) break;
+      offset += 1000;
+    }
+    if (readFailed || !events.length) continue;
+    const pending = events.some((event: any) =>
+      event.status === "queued" || event.status === "sending" ||
+      (event.status === "failed" && event.retryable && Number(event.attempt_count || 0) < 3)
+    );
+    if (pending) continue;
+    const sentCount = events.filter((event: any) => event.status === "sent").length;
+    const failedCount = events.length - sentCount;
+    const finalStatus = failedCount ? "completed_with_errors" : "completed";
+    await supabase.from("marketing_campaign_runs").update({
+      status: finalStatus, lock_until: null, updated_at: new Date().toISOString(),
+    }).eq("run_key", run.run_key).eq("status", "queued");
+    await supabase.from("crm_automation_campaigns").update({
+      last_run_status: finalStatus, last_run_count: sentCount, updated_at: new Date().toISOString(),
+    }).eq("campaign_key", run.campaign_key);
+  }
+
   // Close annual New Year runs only after every queued delivery has reached a terminal state.
   const lagosYear = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric" }).format(new Date()));
   const { data: annualRuns } = await supabase.from("new_year_email_runs")
