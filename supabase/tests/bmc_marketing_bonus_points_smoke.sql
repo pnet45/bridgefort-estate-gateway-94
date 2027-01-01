@@ -15,6 +15,7 @@ $$;
 create table public.profiles(id uuid primary key,first_name text,last_name text);
 create table public.bmc_identity_referral_codes(user_id uuid primary key,referral_code text,is_active boolean default true);
 create table public.bmc_partner_divisions(id uuid primary key default gen_random_uuid(),user_id uuid,division text,application_status text);
+create table public.bmc_identity_kyc(user_id uuid primary key,status text not null);
 create table public.marketing_catalogue(
  id uuid primary key default gen_random_uuid(),division text,product_type text,title text,description text,
  image_url text,destination_url text,is_active boolean default true,updated_at timestamptz default now()
@@ -34,6 +35,9 @@ insert into public.profiles(id,first_name,last_name) values
 insert into public.bmc_identity_referral_codes(user_id,referral_code,is_active) values
  ('00000000-0000-0000-0000-000000000001','BMC-TEST-001',true),
  ('00000000-0000-0000-0000-000000000002','BMC-TEST-002',true);
+insert into public.bmc_identity_kyc(user_id,status) values
+ ('00000000-0000-0000-0000-000000000001','VERIFIED'),
+ ('00000000-0000-0000-0000-000000000002','VERIFIED');
 insert into public.bmc_partner_divisions(user_id,division,application_status) values
  ('00000000-0000-0000-0000-000000000001','homes','approved'),
  ('00000000-0000-0000-0000-000000000002','homes','approved');
