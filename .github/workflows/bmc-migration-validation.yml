@@ -1,4 +1,5 @@
 name: BMC migration validation
+# Includes disposable regression coverage for purchase concurrency, referral review and refund reversal.
 
 on:
   pull_request:
