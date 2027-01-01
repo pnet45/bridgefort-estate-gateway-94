@@ -341,10 +341,12 @@ function tokenString(){
   bytes.forEach((b)=>binary+=String.fromCharCode(b));
   return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
 }
-async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(recipient:any,unsubscribeUrl:string)=>string,metadata:any,productIds:string[]=[]){
-  const {data:claimed,error:claimError}=await supabase.rpc("claim_marketing_campaign_run",{p_run_key:runKey,p_campaign_key:c.campaign_key});
-  if(claimError)throw claimError;
-  if(!claimed)return {campaign:c.campaign_key,status:"already_claimed",run_key:runKey};
+async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(recipient:any,unsubscribeUrl:string)=>string,metadata:any,productIds:string[]=[],runAlreadyClaimed=false){
+  if(!runAlreadyClaimed){
+    const {data:claimed,error:claimError}=await supabase.rpc("claim_marketing_campaign_run",{p_run_key:runKey,p_campaign_key:c.campaign_key});
+    if(claimError)throw claimError;
+    if(!claimed)return {campaign:c.campaign_key,status:"already_claimed",run_key:runKey};
+  }
   try{
     const recipients=await marketingRecipients();
     const queueRows:any[]=[];
@@ -451,7 +453,7 @@ async function fortnightlyMarketingProducts(c:any,n:any){
         '<p style="font-size:12px;color:#786b82;margin-top:28px">You are receiving this marketing update because you have a Bridgefort account, enquiry or active subscription. <a href="'+esc(unsubscribeUrl)+'" style="color:#5b2a86">Unsubscribe from marketing emails</a>.</p>';
       return branded(body,"Three selected Bridgefort opportunities.");
     };
-    const result=await queueMarketingRun(c,runKey,subject,htmlFor,{date:dateLabel,timezone:"Africa/Lagos",product_count:3},productIds);
+    const result=await queueMarketingRun(c,runKey,subject,htmlFor,{date:dateLabel,timezone:"Africa/Lagos",product_count:3},productIds,true);
     return result;
   }catch(error){
     await supabase.rpc("finish_marketing_campaign_run",{p_run_key:runKey,p_status:"failed",p_recipient_count:0,p_product_ids:productIds,p_error:String(error)});
