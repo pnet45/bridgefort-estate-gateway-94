@@ -40,6 +40,7 @@ import AdminCRMWorkspace from '@/components/admin/AdminCRMWorkspace';
 import AdminBirthdayWidget from '@/components/admin/AdminBirthdayWidget';
 import AdminEstateViewsLeaderboard from '@/components/admin/AdminEstateViewsLeaderboard';
 import AdminTravelDashboard from '@/components/admin/AdminTravelDashboard';
+import AdminMarketingProducts from '@/components/admin/AdminMarketingProducts';
 import AdminDepartmentManagement from '@/components/admin/AdminDepartmentManagement';
 import AdminTrainingRegistrations from '@/components/admin/AdminTrainingRegistrations';
 import AdminEstateSubscribers from '@/components/admin/AdminEstateSubscribers';
@@ -133,6 +134,7 @@ const AdminConsole = () => {
     add('permissions', hasPermission('admin:manage_permissions') || isGlobalAdmin);
     add('departments', hasPermission('admin:manage_departments'));
     add('travels', hasPermission('admin:view_travels'));
+    add('marketing-products', hasPermission('admin:view_travels') || hasPermission('admin:view_content') || hasPermission('admin:view_properties') || hasPermission('admin:manage_marketing_products'));
     add('settings', true);
     add('it-support', true);
     return Array.from(tabs);
@@ -292,6 +294,7 @@ const AdminConsole = () => {
         {(hasPermission('admin:view_other_payments') || hasPermission('admin:approve_payments') || hasPermission('payment.approve') || hasPermission('admin:all') || isGlobalAdmin) && <TabsTrigger data-value="other-payments" value="other-payments" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><DollarSign className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Other Payments</span></TabsTrigger>}
         {(hasPermission('admin:manage_permissions') || isGlobalAdmin) && <TabsTrigger data-value="permissions" value="permissions" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Settings className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Permissions</span></TabsTrigger>}
         {hasPermission('admin:manage_departments') && <TabsTrigger data-value="departments" value="departments" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Building2 className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Departments</span></TabsTrigger>}
+        {(hasPermission('admin:view_travels') || hasPermission('admin:view_content') || hasPermission('admin:view_properties')) && <TabsTrigger data-value="marketing-products" value="marketing-products" className={ADMIN_TAB_CLASS}><Building2 className="h-4 w-4 shrink-0"/><span>Marketing Products</span></TabsTrigger>}
         {hasPermission('admin:view_travels') && <TabsTrigger data-value="travels" value="travels" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Plane className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Travels</span>{isGlobalAdmin&&<span className="ml-1 text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded">Restricted</span>}</TabsTrigger>}
         <TabsTrigger data-value="settings" value="settings" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Settings className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Settings</span></TabsTrigger>
         <TabsTrigger data-value="it-support" value="it-support" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><CircleHelp className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>IT & Support</span></TabsTrigger>
@@ -320,6 +323,7 @@ const AdminConsole = () => {
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="other-payments" className="min-w-0"><AdminOtherPayments/></PersistentTabsContent>
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="permissions" className="min-w-0"><AdminRolePermissions/></PersistentTabsContent>
       {hasPermission('admin:manage_departments')&&<PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="departments" className="min-w-0"><AdminDepartmentManagement/></PersistentTabsContent>}
+      {(hasPermission('admin:view_travels') || hasPermission('admin:view_content') || hasPermission('admin:view_properties'))&&<PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="marketing-products" className="min-w-0"><AdminMarketingProducts/></PersistentTabsContent>}
       {hasPermission('admin:view_travels')&&<PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="travels" className="min-w-0"><AdminTravelDashboard/></PersistentTabsContent>}
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="settings" className="min-w-0"><AdminConsoleSettings theme={adminTheme} onThemeChange={setAdminTheme} sidebarCollapsed={sidebarCollapsed} onSidebarCollapsedChange={setSidebarCollapsed}/></PersistentTabsContent>
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="it-support" className="min-w-0"><AdminITSupport/></PersistentTabsContent>
