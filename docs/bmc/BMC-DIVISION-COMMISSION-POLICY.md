@@ -44,3 +44,8 @@ Commissions are calculated on the qualifying gross customer payment received, no
 Bridgefort Homes Development Ltd retains authority to verify referrals and payments, resolve attribution disputes, investigate fraud, correct calculation errors, authorize payouts and amend the schedule through formal management approval.
 
 This policy is specific to BMC commission arrangements and operates alongside the BMC Partner Agreement and BMC Privacy Notice. It does not replace the company's general customer Terms of Service or general Privacy Policy.
+
+
+## 8. BMC marketing bonus points
+
+A BMC may submit a public social-media post that shares an active, approved Bridgefort marketing catalogue item for a division in which the BMC is approved. Each unique public post URL is reviewed by an authorised BMC administrator. An approved post earns **1 Bonus Point**, with a fixed ledger equivalent of **₦0.25 per point** (4 points = ₦1.00). A submission, repeat click, duplicate post URL or unverified share does not earn points. The same public post URL can be credited only once. The point ledger records the BMC, approved marketing item, platform, public post URL, reviewer and approval event. Bonus points are separate from sales commissions and do not create an upliner or recruitment commission. Any cash redemption or payout process must follow a separate Management-approved rule.

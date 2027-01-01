@@ -1,0 +1,45 @@
+name: BMC marketing bonus points PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101120000_bmc_marketing_bonus_points.sql'
+      - 'supabase/tests/bmc_marketing_bonus_points_smoke.sql'
+      - '.github/workflows/bmc-marketing-bonus-points-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101120000_bmc_marketing_bonus_points.sql'
+      - 'supabase/tests/bmc_marketing_bonus_points_smoke.sql'
+      - '.github/workflows/bmc-marketing-bonus-points-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  bmc-marketing-bonus-points:
+    name: Verify BMC share approval and bonus ledger in disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migration and verify approval, duplicate protection and point value
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/bmc_marketing_bonus_points_smoke.sql
