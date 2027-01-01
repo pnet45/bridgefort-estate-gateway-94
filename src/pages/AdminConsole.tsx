@@ -134,7 +134,7 @@ const AdminConsole = () => {
     add('permissions', hasPermission('admin:manage_permissions') || isGlobalAdmin);
     add('departments', hasPermission('admin:manage_departments'));
     add('travels', hasPermission('admin:view_travels'));
-    add('marketing-products', hasPermission('admin:view_travels') || hasPermission('admin:view_content') || hasPermission('admin:view_properties'));
+    add('marketing-products', hasPermission('admin:view_travels') || hasPermission('admin:view_content') || hasPermission('admin:view_properties') || hasPermission('admin:manage_marketing_products'));
     add('settings', true);
     add('it-support', true);
     return Array.from(tabs);
