@@ -35,6 +35,8 @@ const Auth = ({
   const [pboCode, setPboCode] = useState('');
   const [sponsorCode, setSponsorCode] = useState('');
   const [bmcReferralCode, setBmcReferralCode] = useState('');
+  const [bmcSponsorName, setBmcSponsorName] = useState('');
+  const [bmcSponsorLookupStatus, setBmcSponsorLookupStatus] = useState<'idle' | 'checking' | 'found' | 'not_found' | 'error'>('idle');
   const [sponsorCodeLocked, setSponsorCodeLocked] = useState(false);
   const [isRegisteringAsPBO, setIsRegisteringAsPBO] = useState(false);
   const [referralMessage, setReferralMessage] = useState('');
@@ -79,6 +81,7 @@ const Auth = ({
 
     if (divisionReferralCode) {
       setBmcReferralCode(divisionReferralCode);
+      setIsRegisteringAsPBO(true);
       setSponsorCode('');
       setSponsorCodeLocked(false);
       setIsLogin(false);
@@ -92,6 +95,39 @@ const Auth = ({
       setReferralMessage('Referral code loaded from link. It will be applied on signup.');
     }
   }, [location.search]);
+
+  useEffect(() => {
+    const code = bmcReferralCode.trim().toUpperCase();
+    if (!isRegisteringAsPBO || !code) {
+      setBmcSponsorName('');
+      setBmcSponsorLookupStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    const timeout = window.setTimeout(async () => {
+      setBmcSponsorLookupStatus('checking');
+      const { data, error } = await (supabase as any).rpc('lookup_bmc_referral_sponsor', { _referral_code: code });
+      if (cancelled) return;
+      if (error) {
+        setBmcSponsorName('');
+        setBmcSponsorLookupStatus('error');
+        return;
+      }
+      const match = Array.isArray(data) ? data[0] : data;
+      if (match?.sponsor_name && match?.referral_code) {
+        setBmcSponsorName(String(match.sponsor_name));
+        setBmcReferralCode(String(match.referral_code));
+        setBmcSponsorLookupStatus('found');
+      } else {
+        setBmcSponsorName('');
+        setBmcSponsorLookupStatus('not_found');
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+    };
+  }, [bmcReferralCode, isRegisteringAsPBO]);
 
   const toggleAuthMode = () => {
     setIsLogin(!isLogin);
@@ -665,7 +701,7 @@ const Auth = ({
                     id="registerAsPBO"
                     type="checkbox"
                     checked={isRegisteringAsPBO}
-                    onChange={(e) => { setIsRegisteringAsPBO(e.target.checked); if (!e.target.checked) { setAgreedToBmcAgreement(false); setAcknowledgedBmcPrivacy(false); setBmcMarketingConsent(false); setSelectedBmcDivisions([]); } }}
+                    onChange={(e) => { setIsRegisteringAsPBO(e.target.checked); if (!e.target.checked) { setAgreedToBmcAgreement(false); setAcknowledgedBmcPrivacy(false); setBmcMarketingConsent(false); setSelectedBmcDivisions([]); setBmcReferralCode(''); setBmcSponsorName(''); setBmcSponsorLookupStatus('idle'); } }}
                     className="h-4 w-4 rounded border-gray-300 text-estate-blue focus:ring-estate-blue"
                   />
                   <Label htmlFor="registerAsPBO">Join BMC – Bridgefort Multi-Business Consultants</Label>
@@ -704,7 +740,14 @@ const Auth = ({
                 </div>}
                 {isRegisteringAsPBO && <div>
                   <Label htmlFor="bmcReferralCode">BMC Referral Code (Optional)</Label>
-                  <Input id="bmcReferralCode" value={bmcReferralCode} onChange={event => setBmcReferralCode(event.target.value.toUpperCase())} placeholder="Enter the referring BMC code" readOnly={new URLSearchParams(location.search).has('bmc_ref')} />
+                  <Input id="bmcReferralCode" value={bmcReferralCode} onChange={event => setBmcReferralCode(event.target.value.toUpperCase())} placeholder="Enter the referring BMC code" readOnly={new URLSearchParams(location.search).has('bmc_ref') && bmcSponsorLookupStatus === 'found'} />
+                  <div aria-live="polite" className="mt-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm">
+                    {bmcSponsorLookupStatus === 'checking' && <span className="text-muted-foreground">Checking BMC sponsor code…</span>}
+                    {bmcSponsorLookupStatus === 'found' && <span className="text-foreground"><strong>Sponsor:</strong> {bmcSponsorName} <span className="text-muted-foreground">· Code: {bmcReferralCode}</span></span>}
+                    {bmcSponsorLookupStatus === 'not_found' && <span className="text-amber-700 dark:text-amber-300">No active BMC sponsor was found for this code. Check the code or continue without a sponsor.</span>}
+                    {bmcSponsorLookupStatus === 'error' && <span className="text-muted-foreground">Sponsor name lookup is temporarily unavailable. Your referral code will still be validated securely during signup.</span>}
+                    {bmcSponsorLookupStatus === 'idle' && <span className="text-muted-foreground">The sponsor's name will appear here when you enter an active BMC referral code.</span>}
+                  </div>
                   <p className="mt-1 text-xs text-gray-500">One BMC referral code works across Bridgefort Homes, Travels and Agrovest. Referrals are recorded immediately; commission eligibility remains subject to the relevant division's approval.</p>
                 </div>}
 
