@@ -18,8 +18,8 @@ insert into public.bmc_membership_packages(package_code,package_name,price,is_ac
 values
   ('free','Free',0,true,1),
   ('associate','Associate',0,true,2),
-  ('bronze','Bronze',0,true,3),
-  ('gold','Gold',0,true,4)
+  ('gold','Gold',0,true,3),
+  ('bronze','Bronze',0,true,4)
 on conflict (package_code) do update
 set package_name=excluded.package_name,
     sort_order=excluded.sort_order;
