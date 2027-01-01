@@ -14,7 +14,7 @@ import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, 
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
-type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; withholding_tax_amount: number | null; administrative_fee_amount: number | null; net_payable_amount: number | null; deduction_note: string | null; admin_fee_approval_reference: string | null; disclosed_at: string | null; };
+type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; withholding_tax_amount: number | null; administrative_fee_amount: number | null; net_payable_amount: number | null; deduction_note: string | null; admin_fee_approval_reference: string | null; disclosed_at: string | null; };\ntype ShareProduct = { product_id: string; division: Division; product_type: string; title: string; description: string | null; image_url: string | null; destination_url: string | null; };\ntype ShareSubmission = { submission_id: string; division: Division; product_title: string; platform: string; post_url: string; status: 'pending_review' | 'approved' | 'rejected'; review_note: string | null; created_at: string; reviewed_at: string | null; };
 
 type DivisionApplication = {
   id: string;
@@ -54,7 +54,7 @@ export default function BMCPartnerHub() {
   const { user, profile, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState<DivisionApplication[]>([]);
   const [divisionReferralCodes, setDivisionReferralCodes] = useState<DivisionReferralCode[]>([]);
-  const [commissionRows, setCommissionRows] = useState<BmcCommission[]>([]);
+  const [commissionRows, setCommissionRows] = useState<BmcCommission[]>([]);\n  const [shareProducts, setShareProducts] = useState<ShareProduct[]>([]);\n  const [shareSubmissions, setShareSubmissions] = useState<ShareSubmission[]>([]);\n  const [bonusSummary, setBonusSummary] = useState({ points_balance: 0, naira_value: 0, approved_shares: 0, pending_shares: 0 });\n  const [recruitmentReferrals, setRecruitmentReferrals] = useState(0);\n  const [shareProductId, setShareProductId] = useState('');\n  const [sharePlatform, setSharePlatform] = useState('facebook');\n  const [sharePostUrl, setSharePostUrl] = useState('');\n  const [submittingShare, setSubmittingShare] = useState(false);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [selectedAdditionalDivisions, setSelectedAdditionalDivisions] = useState<Division[]>([]);
@@ -98,6 +98,25 @@ export default function BMCPartnerHub() {
     } else {
       setCommissionRows(Array.isArray(commissionData) ? commissionData : []);
     }
+    const [shareProductResult, shareSubmissionResult, bonusResult, recruitmentResult] = await Promise.all([
+      (supabase as any).rpc('get_bmc_shareable_marketing_products'),
+      (supabase as any).rpc('get_my_bmc_marketing_share_submissions'),
+      (supabase as any).rpc('get_my_bmc_bonus_points_summary'),
+      (supabase as any).rpc('get_my_bmc_recruitment_referral_count'),
+    ]);
+    if (!shareProductResult.error) setShareProducts(Array.isArray(shareProductResult.data) ? shareProductResult.data : []);
+    else setShareProducts([]);
+    if (!shareSubmissionResult.error) setShareSubmissions(Array.isArray(shareSubmissionResult.data) ? shareSubmissionResult.data : []);
+    else setShareSubmissions([]);
+    if (!bonusResult.error && Array.isArray(bonusResult.data) && bonusResult.data[0]) {
+      setBonusSummary({
+        points_balance: Number(bonusResult.data[0].points_balance || 0),
+        naira_value: Number(bonusResult.data[0].naira_value || 0),
+        approved_shares: Number(bonusResult.data[0].approved_shares || 0),
+        pending_shares: Number(bonusResult.data[0].pending_shares || 0),
+      });
+    }
+    if (!recruitmentResult.error) setRecruitmentReferrals(Number(recruitmentResult.data || 0));
     setLoading(false);
   }, [user]);
 
@@ -105,6 +124,31 @@ export default function BMCPartnerHub() {
     if (user) void loadApplications();
     else if (!authLoading) setLoading(false);
   }, [user, authLoading, loadApplications]);
+
+  const submitMarketingShare = async () => {
+    if (!shareProductId || !sharePostUrl.trim()) {
+      toast({ title: 'Select a marketing material and add your public post URL', variant: 'destructive' });
+      return;
+    }
+    if (!/^https:\/\//i.test(sharePostUrl.trim())) {
+      toast({ title: 'A public HTTPS post URL is required', variant: 'destructive' });
+      return;
+    }
+    setSubmittingShare(true);
+    const { error } = await (supabase as any).rpc('submit_bmc_marketing_share', {
+      _catalogue_product_id: shareProductId,
+      _platform: sharePlatform,
+      _post_url: sharePostUrl.trim(),
+    });
+    setSubmittingShare(false);
+    if (error) {
+      toast({ title: 'Share submission failed', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Share submitted for verification', description: 'One point (₦0.25) is credited after an administrator verifies the public post.' });
+    setSharePostUrl('');
+    await loadApplications();
+  };
 
   const referralCode = profile?.pbo_referral_code || '';
   // The database mirrors one canonical BMC identity code across all three division
@@ -417,11 +461,26 @@ export default function BMCPartnerHub() {
           <BMCNetworkTree />
         </section>
 
+        <section className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-foreground">Sales Commission</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Direct customer sales commissions from approved Homes, Travels and Agrovest referrals.</p>
+            <p className="mt-3 text-2xl font-bold text-foreground">{commissionRows.filter((row) => row.status !== 'reversed').reduce((sum, row) => sum + Number(row.commission_amount || 0), 0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 })}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{commissionRows.length} recorded sales commission entries. Full payout details are below.</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+            <h2 className="text-lg font-semibold text-foreground">Recruitment Commission</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Your direct BMC referral activity is tracked separately from customer sales.</p>
+            <p className="mt-3 text-2xl font-bold text-foreground">{recruitmentReferrals.toLocaleString('en-NG')} referrals</p>
+            <p className="mt-1 text-xs text-muted-foreground">The current approved BMC commission policy does not yet authorize a recruitment commission rate, so no recruitment earnings are credited. This card will show payable amounts only after Management approves a separate schedule.</p>
+          </div>
+        </section>
+
         <section id="bmc-commissions" className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-estate-blue/10 p-3 text-estate-blue"><Coins className="h-5 w-5" /></span>
             <div>
-              <h2 className="text-xl font-semibold text-foreground">BMC commission history</h2>
+              <h2 className="text-xl font-semibold text-foreground">Sales commission history</h2>
               <p className="mt-1 text-sm text-muted-foreground">BMC Homes land sales earn 15% and house sales 5%; Agrovest and Travels earn 10% of cleared customer payments. BMC commissions are direct-only and remain on hold until central identity KYC and the relevant division are approved. Applicable WHT and approved administrative fees are deducted from commission payable.</p>
             </div>
           </div>
@@ -458,6 +517,62 @@ export default function BMCPartnerHub() {
               </table>
             </div>
           )}
+        </section>
+
+        <section id="bmc-bonus-points" className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 className="text-xl font-semibold text-foreground">BMC Bonus Points</h2><p className="mt-1 text-sm text-muted-foreground">Share approved Bridgefort marketing materials. Each verified public share earns 1 point worth ₦0.25 (4 points = ₦1).</p></div>
+            <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-right">
+              <p className="text-xs text-muted-foreground">Available points</p>
+              <p className="text-2xl font-bold text-foreground">{bonusSummary.points_balance.toLocaleString('en-NG')}</p>
+              <p className="text-xs font-semibold text-primary">{bonusSummary.naira_value.toLocaleString('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 2 })}</p>
+            </div>
+          </div>
+          {shareProducts.length > 0 ? (
+            <div className="grid gap-3 md:grid-cols-[1fr_180px]">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-foreground" htmlFor="bmc-share-product">Approved marketing material</label>
+                <select id="bmc-share-product" value={shareProductId} onChange={(event) => setShareProductId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
+                  <option value="">Choose a material to share</option>
+                  {shareProducts.map((product) => <option key={product.product_id} value={product.product_id}>{product.division.toUpperCase()} · {product.title}</option>)}
+                </select>
+                {shareProductId && (() => {
+                  const product = shareProducts.find((item) => item.product_id === shareProductId);
+                  if (!product) return null;
+                  return <div className="rounded-lg border border-border bg-muted/20 p-3">
+                    <p className="font-semibold text-foreground">{product.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{product.description || 'Approved Bridgefort marketing material.'}</p>
+                    {product.destination_url && <a href={product.destination_url.startsWith('http') ? product.destination_url : window.location.origin + product.destination_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm text-primary underline">Open campaign material</a>}
+                  </div>;
+                })()}
+              </div>
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-foreground" htmlFor="bmc-share-platform">Platform</label>
+                <select id="bmc-share-platform" value={sharePlatform} onChange={(event) => setSharePlatform(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground">
+                  {['facebook','instagram','tiktok','x','linkedin','whatsapp','youtube'].map((platform) => <option key={platform} value={platform}>{platform.charAt(0).toUpperCase()+platform.slice(1)}</option>)}
+                </select>
+                <label className="block text-sm font-medium text-foreground" htmlFor="bmc-share-post-url">Public post URL</label>
+                <input id="bmc-share-post-url" value={sharePostUrl} onChange={(event) => setSharePostUrl(event.target.value)} placeholder="https://..." maxLength={1000} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground" />
+                <Button type="button" className="w-full" onClick={() => void submitMarketingShare()} disabled={submittingShare || !shareProductId || !sharePostUrl.trim()}>{submittingShare ? 'Submitting…' : 'Submit share for verification'}</Button>
+              </div>
+            </div>
+          ) : <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">No approved marketing materials are currently available for your approved BMC divisions.</p>}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs text-muted-foreground">Verified shares</p><p className="text-xl font-bold text-foreground">{bonusSummary.approved_shares}</p></div>
+            <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs text-muted-foreground">Awaiting review</p><p className="text-xl font-bold text-foreground">{bonusSummary.pending_shares}</p></div>
+            <div className="rounded-lg bg-muted/30 p-3"><p className="text-xs text-muted-foreground">Point conversion</p><p className="text-xl font-bold text-foreground">4 = ₦1.00</p></div>
+          </div>
+          {shareSubmissions.length > 0 && <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full min-w-[620px] text-sm">
+              <thead className="bg-muted/50 text-xs uppercase text-muted-foreground"><tr><th className="p-3 text-left">Material</th><th className="p-3 text-left">Platform</th><th className="p-3 text-left">Post</th><th className="p-3 text-left">Status</th><th className="p-3 text-left">Submitted</th></tr></thead>
+              <tbody>{shareSubmissions.map((share) => <tr key={share.submission_id} className="border-t border-border">
+                <td className="p-3 text-foreground">{share.product_title}</td><td className="p-3 capitalize text-foreground">{share.platform}</td>
+                <td className="p-3"><a href={share.post_url} target="_blank" rel="noreferrer" className="text-primary underline">View post</a></td>
+                <td className="p-3"><Badge variant="outline">{share.status.replace('_',' ')}</Badge>{share.review_note && <p className="mt-1 text-xs text-muted-foreground">{share.review_note}</p>}</td>
+                <td className="p-3 text-muted-foreground">{new Date(share.created_at).toLocaleDateString()}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
         </section>
 
         {!unavailable && availableDivisions.length > 0 && (Boolean(profile?.is_pbo) || applications.length > 0) && (
