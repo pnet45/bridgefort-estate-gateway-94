@@ -58,22 +58,23 @@ const ContactForm = () => {
     setIsSubmitting(true);
 
     try {
-      // Server-side verification — the site key only proves a widget was
-      // rendered; this call actually confirms the token with Google using
-      // the secret key, which lives in the verify-recaptcha edge function.
-      const { data: verifyData, error: verifyError } = await supabase.functions.invoke('verify-recaptcha', {
-        body: { token: recaptchaToken, action: 'contact_form' }
-      });
-
-      if (verifyError || !verifyData?.success) {
-        toast({
-          title: "Verification Failed",
-          description: "We couldn't verify you're human. Please try the reCAPTCHA again.",
-          variant: "destructive"
+      // Verify only when reCAPTCHA is enabled. In disabled environments,
+      // do not call the verifier with a null token or block legitimate enquiries.
+      if (RECAPTCHA_ENABLED) {
+        const { data: verifyData, error: verifyError } = await supabase.functions.invoke('verify-recaptcha', {
+          body: { token: recaptchaToken, action: 'contact_form' }
         });
-        recaptchaRef.current?.reset();
-        setRecaptchaToken(null);
-        return;
+
+        if (verifyError || !verifyData?.success) {
+          toast({
+            title: "Verification Failed",
+            description: "We couldn't verify you're human. Please try the reCAPTCHA again.",
+            variant: "destructive"
+          });
+          recaptchaRef.current?.reset();
+          setRecaptchaToken(null);
+          return;
+        }
       }
 
       const { error } = await supabase
@@ -186,7 +187,7 @@ const ContactForm = () => {
           <div>
             <Label htmlFor="message">Message *</Label>
             <Textarea
-          maxLength={2000}
+              maxLength={2000}
               id="message"
               name="message"
               value={formData.message}
