@@ -21,7 +21,7 @@ create table public.hr_staff_directory(
  employment_status text not null default 'active',created_by uuid,created_at timestamptz not null default now(),updated_at timestamptz default now()
 );
 create table public.roles(name text primary key);
-create table public.admin_roles(id uuid primary key default gen_random_uuid(),user_id uuid not null,role_name text not null,granted_by uuid,expires_at timestamptz);
+create table public.admin_roles(id uuid primary key default gen_random_uuid(),user_id uuid not null,role_name text not null,granted_by uuid,granted_at timestamptz not null default now(),expires_at timestamptz,unique(user_id,role_name));
 create table public.email_delivery_events(
  id uuid primary key default gen_random_uuid(),event_key text not null unique,recipient_email text not null,
  recipient_user_id uuid,recipient_name text,subject text,provider text,sender_email text,sender_name text,
@@ -40,6 +40,8 @@ insert into auth.users(id,email) values
  ('00000000-0000-0000-0000-000000000003','existingstaff@example.com'),
  ('00000000-0000-0000-0000-000000000099','globaladmin@example.com');
 insert into public.roles(name) values('admin_it');
+insert into public.admin_roles(user_id,role_name,granted_by,expires_at)
+values('00000000-0000-0000-0000-000000000002','admin_it','00000000-0000-0000-0000-000000000099',now()-interval '1 day');
 insert into public.hr_staff_directory(user_id,employee_code,first_name,last_name,email,department,job_title,created_by)
 values('00000000-0000-0000-0000-000000000003','BFH-EXIST-003','Existing','Staff','existingstaff@example.com','Sales','Sales Executive','00000000-0000-0000-0000-000000000099');
 
@@ -78,6 +80,9 @@ begin
   );
   select count(*) into role_count from public.admin_roles where user_id='00000000-0000-0000-0000-000000000002' and role_name='admin_it';
   if role_count<>1 then raise exception 'Explicit Global Admin role assignment should be recorded'; end if;
+  if (select expires_at from public.admin_roles where user_id='00000000-0000-0000-0000-000000000002' and role_name='admin_it') is not null then
+    raise exception 'An explicitly re-granted expired admin role must be reactivated';
+  end if;
 
   perform public.admin_review_hr_staff_application(
     '10000000-0000-0000-0000-000000000004','rejected','Position requirements not met',null,null,null,null
