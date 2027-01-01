@@ -157,6 +157,8 @@ end;
 $block$;
 
 -- Only one pending payment intent may exist per BMC identity.
+-- The recruiter identity remains registered after the refund, even though its plan returns to Free.
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999902',false);
 select * from public.create_bmc_membership_purchase('associate') \gset bmc_pending_
 do $block$
 begin
