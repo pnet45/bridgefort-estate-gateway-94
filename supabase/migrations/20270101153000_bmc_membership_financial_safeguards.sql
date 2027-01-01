@@ -183,3 +183,116 @@ for each row execute function public.reverse_bmc_membership_purchase_refund();
 
 comment on table public.bmc_recruitment_attribution_reviews is
 'Admin-only review queue for completed BMC purchases with conflicting direct referral attribution. Paid membership activation is not blocked by referral ambiguity.';
+
+
+-- Authorised Admins can resolve a conflicting referral only by selecting one
+-- of the recorded candidate referrers. Commission is still derived from the
+-- immutable completed purchase snapshot.
+create or replace function public.admin_resolve_bmc_recruitment_attribution(
+  _purchase_id uuid,
+  _selected_referrer_user_id uuid,
+  _resolution_note text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  review_row public.bmc_recruitment_attribution_reviews;
+  purchase_row public.bmc_membership_purchases;
+  attribution public.bmc_division_referral_attributions;
+  recruiter_package text;
+begin
+  if auth.uid() is null or not (
+    public.user_has_permission(auth.uid(),'admin:manage_bmc_partners')
+    or public.user_has_permission(auth.uid(),'admin:all')
+  ) then raise exception 'BMC partner management permission required'; end if;
+  if _resolution_note is null or length(trim(_resolution_note)) < 5 then
+    raise exception 'A review note of at least five characters is required'; end if;
+
+  select * into review_row
+  from public.bmc_recruitment_attribution_reviews
+  where purchase_id=_purchase_id for update;
+  if not found or review_row.status<>'pending' then
+    raise exception 'Pending BMC attribution review not found'; end if;
+  if not (_selected_referrer_user_id = any(review_row.candidate_referrer_user_ids))
+     or _selected_referrer_user_id=review_row.recruited_user_id then
+    raise exception 'Selected recruiter is not an eligible attribution candidate'; end if;
+
+  select * into purchase_row
+  from public.bmc_membership_purchases
+  where id=_purchase_id and status='completed' for share;
+  if not found then raise exception 'Completed BMC membership purchase not found'; end if;
+
+  select * into attribution
+  from public.bmc_division_referral_attributions
+  where id = any(review_row.attribution_ids)
+    and referrer_user_id=_selected_referrer_user_id
+    and referred_user_id=purchase_row.user_id
+    and source_type in ('signup','profile')
+  order by created_at asc limit 1;
+  if not found then raise exception 'Selected referral attribution record is unavailable'; end if;
+
+  insert into public.bmc_memberships(user_id,package_code)
+  values(_selected_referrer_user_id,'free') on conflict(user_id) do nothing;
+  select package_code into recruiter_package
+  from public.bmc_memberships where user_id=_selected_referrer_user_id;
+
+  insert into public.bmc_recruitment_commissions(
+    purchase_id,referral_attribution_id,recruiter_user_id,recruited_user_id,
+    package_code,package_price_snapshot,commission_rate,commission_amount,status,unlocked_at
+  ) values(
+    purchase_row.id,attribution.id,_selected_referrer_user_id,purchase_row.user_id,
+    purchase_row.package_code,purchase_row.package_price_snapshot,5.00,
+    round(purchase_row.package_price_snapshot*0.05,2),
+    case when recruiter_package='free' then 'locked' else 'earned' end,
+    case when recruiter_package='free' then null else now() end
+  ) on conflict(purchase_id) do nothing;
+
+  update public.bmc_recruitment_attribution_reviews
+  set status='resolved',review_note=trim(_resolution_note),resolved_at=now()
+  where purchase_id=_purchase_id;
+  return _purchase_id;
+end;
+$$;
+revoke all on function public.admin_resolve_bmc_recruitment_attribution(uuid,uuid,text) from public,anon;
+grant execute on function public.admin_resolve_bmc_recruitment_attribution(uuid,uuid,text) to authenticated;
+
+-- This RPC is intended for an authorised Admin after a Paystack refund has
+-- independently been confirmed. The status trigger performs the ledger and
+-- membership reversal atomically with the purchase status change.
+create or replace function public.admin_mark_bmc_membership_refunded(
+  _paystack_reference text,
+  _refund_reason text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  refunded_purchase_id uuid;
+begin
+  if auth.uid() is null or not (
+    public.user_has_permission(auth.uid(),'admin:manage_bmc_partners')
+    or public.user_has_permission(auth.uid(),'admin:all')
+  ) then raise exception 'BMC partner management permission required'; end if;
+  if _refund_reason is null or length(trim(_refund_reason)) < 5 then
+    raise exception 'A verified refund reason of at least five characters is required'; end if;
+
+  update public.bmc_membership_purchases
+  set status='refunded',updated_at=now()
+  where paystack_reference=_paystack_reference and status='completed'
+  returning id into refunded_purchase_id;
+  if refunded_purchase_id is null then
+    raise exception 'Completed BMC membership purchase not found or already refunded'; end if;
+
+  update public.bmc_recruitment_commissions
+  set reversal_reason=trim(_refund_reason)
+  where purchase_id=refunded_purchase_id and status='reversed';
+  return refunded_purchase_id;
+end;
+$$;
+revoke all on function public.admin_mark_bmc_membership_refunded(text,text) from public,anon;
+grant execute on function public.admin_mark_bmc_membership_refunded(text,text) to authenticated;
