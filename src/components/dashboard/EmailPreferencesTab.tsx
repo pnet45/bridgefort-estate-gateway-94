@@ -95,7 +95,7 @@ const EmailPreferencesTab = () => {
   ];
 
   return (
-    <Card className="border-slate-200 shadow-sm">
+    <Card className="border-border bg-card text-card-foreground shadow-sm">
       <CardHeader>
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Mail className="h-5 w-5" /></div>
@@ -116,11 +116,11 @@ const EmailPreferencesTab = () => {
         {loading ? (
           <div className="py-8 text-center text-sm text-muted-foreground">Loading preferences...</div>
         ) : (
-          <div className="divide-y rounded-lg border">
+          <div className="divide-y divide-border rounded-lg border border-border">
             {items.map((item) => (
               <div key={item.key} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900">{item.title}</p>
+                  <p className="font-medium text-foreground">{item.title}</p>
                   <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
                 </div>
                 <Switch
