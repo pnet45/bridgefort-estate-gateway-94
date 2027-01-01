@@ -178,8 +178,8 @@ Deno.serve(async (req) => {
       (event.status === "failed" && event.retryable && Number(event.attempt_count || 0) < 3)
     );
     if (pending) continue;
-    const sentCount = events.filter((event: any) => event.status === "sent").length;
-    const failedCount = events.length - sentCount;
+    const sentCount = events.filter((event: any) => ["sent", "delivered", "opened", "clicked"].includes(event.status)).length;
+    const failedCount = events.filter((event: any) => ["failed", "bounced", "complained", "suppressed"].includes(event.status)).length;
     const finalStatus = failedCount ? "completed_with_errors" : "completed";
     await supabase.from("marketing_campaign_runs").update({
       status: finalStatus, lock_until: null, updated_at: new Date().toISOString(),
