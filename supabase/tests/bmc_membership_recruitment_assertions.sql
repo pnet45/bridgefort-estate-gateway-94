@@ -204,7 +204,7 @@ begin
   end if;
   if not exists (
     select 1 from public.bmc_recruitment_attribution_reviews
-    where purchase_id=:'bmc_conflict_purchase_id'::uuid
+    where purchase_id=current_setting('test.conflict_purchase_id')::uuid
       and status='pending'
   ) then
     raise exception 'Conflicting referral attribution must be queued for Admin review';
