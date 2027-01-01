@@ -127,6 +127,7 @@ declare
   v_staff_id uuid;
   v_user_id uuid;
   v_staff_code text;
+  v_existing_user_id uuid;
   v_subject text;
   v_html text;
   v_text text;
@@ -149,9 +150,15 @@ begin
       raise exception 'Department and job title are required for approval';
     end if;
     select id into v_user_id from auth.users where lower(email)=lower(v_application.email) limit 1;
-    select id,employee_code into v_staff_id,v_staff_code from public.hr_staff_directory
+    select id,employee_code,user_id into v_staff_id,v_staff_code,v_existing_user_id from public.hr_staff_directory
       where (v_user_id is not null and user_id=v_user_id) or lower(coalesce(email,''))=lower(v_application.email)
       order by created_at asc limit 1;
+    if v_staff_id is not null and v_existing_user_id is not null and v_user_id is not null and v_existing_user_id<>v_user_id then
+      raise exception 'An existing staff record uses this email but is linked to a different login account. Resolve the HR record before approval';
+    end if;
+    if v_staff_id is not null and v_existing_user_id is null and v_user_id is not null then
+      update public.hr_staff_directory set user_id=v_user_id where id=v_staff_id and user_id is null;
+    end if;
     if v_staff_id is null then
       if length(btrim(coalesce(_employee_code,'')))<2 then raise exception 'A staff ID is required for a new staff record'; end if;
       if exists(select 1 from public.hr_staff_directory where employee_code=btrim(_employee_code)) then
