@@ -292,11 +292,12 @@ async function annualNewYear(c:any,n:any){
 }
 
 async function marketingRecipients(){
-  const [authUsers,profiles,leads,subscribers,suppressions]=await Promise.all([
+  const [authUsers,profiles,leads,subscribers,subscriptions,suppressions]=await Promise.all([
     allAuthUsers(),
     allRows("profiles","id,first_name,last_name,is_active"),
-    allRows("crm_leads","id,name,email"),
+    allRows("crm_leads","id,name,email,status"),
     allRows("newsletter_subscribers","id,email,is_active"),
+    allRows("newsletter_subscriptions","id,email,is_active"),
     allRows("marketing_email_suppressions","email")
   ]);
   const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
@@ -312,7 +313,7 @@ async function marketingRecipients(){
   }
   for(const lead of leads){
     const email=String(lead.email||"").trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase()))continue;
     recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
   }
   for(const subscriber of subscribers){
@@ -322,6 +323,7 @@ async function marketingRecipients(){
     recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
   }
   const suppressed=new Set(suppressions.map((x:any)=>String(x.email).toLowerCase()));
+  for(const sub of [...subscribers,...subscriptions])if(sub.is_active===false&&sub.email)suppressed.add(String(sub.email).trim().toLowerCase());
   const accountRecipients=[...recipients.values()].filter((r)=>r.userId&&!suppressed.has(r.email));
   const preferenceAllowed=new Map<string,boolean>();
   for(let offset=0;offset<accountRecipients.length;offset+=50){
