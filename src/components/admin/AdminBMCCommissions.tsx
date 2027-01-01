@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { toast } from '@/hooks/use-toast';
 import { Coins, Loader2, RefreshCw, CheckCircle2 } from 'lucide-react';
 
+type BmcPackage = { package_code: 'associate' | 'gold' | 'bronze'; package_name: string; price: number };
+
 type Commission = {
   commission_id: string;
   division: 'homes' | 'agrovest' | 'travels';
@@ -45,12 +47,27 @@ export default function AdminBMCCommissions() {
   const [adminFeeApprovalReference, setAdminFeeApprovalReference] = useState('');
   const [disclosureConfirmed, setDisclosureConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [packages, setPackages] = useState<BmcPackage[]>([]);
+  const [draftPrices, setDraftPrices] = useState<Record<string, string>>({});
+  const [savingPackage, setSavingPackage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase.rpc('admin_list_bmc_division_commissions_with_payouts' as never, {
       _division: division === 'all' ? null : division,
     } as never) as unknown as { data: Commission[] | null; error: { message: string } | null };
+    const { data: packageData, error: packageError } = await (supabase as any)
+      .from('bmc_membership_packages')
+      .select('package_code,package_name,price')
+      .in('package_code', ['associate','gold','bronze'])
+      .order('package_name');
+    if (packageError) {
+      console.warn('BMC membership pricing is not available:', packageError.message);
+    } else {
+      const nextPackages = Array.isArray(packageData) ? packageData as BmcPackage[] : [];
+      setPackages(nextPackages);
+      setDraftPrices(Object.fromEntries(nextPackages.map((pkg) => [pkg.package_code, String(pkg.price)])));
+    }
     if (error) {
       toast({ title: 'Unable to load BMC commissions', description: error.message, variant: 'destructive' });
       setRows([]);
@@ -67,6 +84,26 @@ export default function AdminBMCCommissions() {
     agrovest: rows.filter((row) => row.division === 'agrovest' && row.status === 'earned').reduce((sum, row) => sum + Number(row.commission_amount), 0),
     travels: rows.filter((row) => row.division === 'travels' && row.status === 'earned').reduce((sum, row) => sum + Number(row.commission_amount), 0),
   }), [rows]);
+
+  const savePackagePrice = async (pkg: BmcPackage) => {
+    const price = Number(draftPrices[pkg.package_code]);
+    if (!Number.isFinite(price) || price <= 0) {
+      toast({ title: 'Invalid BMC package price', description: 'Enter a positive price in naira.', variant: 'destructive' });
+      return;
+    }
+    setSavingPackage(pkg.package_code);
+    const { error } = await (supabase as any).rpc('admin_update_bmc_membership_price', {
+      _package_code: pkg.package_code,
+      _price: price,
+    });
+    setSavingPackage(null);
+    if (error) {
+      toast({ title: 'Unable to update BMC package price', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'BMC package price updated', description: `${pkg.package_name} is now ${money(price)}. New purchases will use this price; existing purchase snapshots remain unchanged.` });
+    await load();
+  };
 
   const markPaid = async () => {
     if (!selected || payoutReference.trim().length < 3) {
@@ -140,6 +177,26 @@ export default function AdminBMCCommissions() {
           <Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className="mr-2 h-4 w-4" /> Refresh</Button>
         </div>
       </div>
+
+      <section className="rounded-2xl border border-[#d5a62d]/40 bg-card p-4 shadow-sm">
+        <div className="mb-3">
+          <h3 className="font-semibold text-foreground">BMC membership plan pricing</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Manage the separate Free, Associate, Bronze and Gold BMC catalogue. These prices do not change legacy BH-Realtors membership pricing.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {packages.map((pkg) => (
+            <div key={pkg.package_code} className="rounded-xl border border-border bg-muted/20 p-3">
+              <label className="text-sm font-semibold text-foreground" htmlFor={`bmc-price-${pkg.package_code}`}>{pkg.package_name}</label>
+              <div className="mt-2 flex gap-2">
+                <Input id={`bmc-price-${pkg.package_code}`} type="number" min="1" step="0.01" value={draftPrices[pkg.package_code] || ''} onChange={(event) => setDraftPrices((prev) => ({ ...prev, [pkg.package_code]: event.target.value }))} />
+                <Button size="sm" onClick={() => void savePackagePrice(pkg)} disabled={savingPackage === pkg.package_code}>{savingPackage === pkg.package_code ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save'}</Button>
+              </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">5% recruitment commission is calculated from the saved purchase-time price.</p>
+            </div>
+          ))}
+          {packages.length === 0 && <p className="text-sm text-muted-foreground">BMC package pricing is not available until the membership migration is installed.</p>}
+        </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-4">
