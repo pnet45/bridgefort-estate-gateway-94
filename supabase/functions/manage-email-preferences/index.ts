@@ -77,19 +77,22 @@ Deno.serve(async (req) => {
   const now = new Date().toISOString();
 
   if (req.method === "GET") {
-    const [{ data: stored, error: preferenceError }, { data: suppression, error: suppressionError }] = await Promise.all([
+    const [{ data: stored, error: preferenceError }, { data: suppression, error: suppressionError }, { data: inactiveSubscriber, error: subscriberError }, { data: inactiveSubscription, error: subscriptionError }] = await Promise.all([
       service.from("email_preferences").select("marketing_enabled,account_updates_enabled,training_enabled,travel_enabled,property_updates_enabled").eq("user_id", user.id).maybeSingle(),
       service.from("marketing_email_suppressions").select("email").eq("email", email).maybeSingle(),
+      service.from("newsletter_subscribers").select("id").ilike("email", email).eq("is_active", false).limit(1),
+      service.from("newsletter_subscriptions").select("id").ilike("email", email).eq("is_active", false).limit(1),
     ]);
-    if (preferenceError || suppressionError) {
-      console.error("Email preference read failed", preferenceError?.message, suppressionError?.message);
+    if (preferenceError || suppressionError || subscriberError || subscriptionError) {
+      console.error("Email preference read failed", preferenceError?.message, suppressionError?.message, subscriberError?.message, subscriptionError?.message);
       return response(req, { error: "Could not load email preferences" }, 500);
     }
+    const marketingBlocked = Boolean(suppression) || Boolean(inactiveSubscriber?.length) || Boolean(inactiveSubscription?.length);
     return response(req, {
       preferences: {
         ...defaults,
         ...(stored || {}),
-        marketing_enabled: Boolean(stored?.marketing_enabled ?? true) && !suppression,
+        marketing_enabled: Boolean(stored?.marketing_enabled ?? true) && !marketingBlocked,
       },
     });
   }
