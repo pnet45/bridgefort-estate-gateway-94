@@ -44,26 +44,26 @@ values('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000
 
 do $$
 declare
-  product_id uuid;
-  submission_id uuid;
+  v_product_id uuid;
+  v_submission_id uuid;
   points integer;
   naira numeric(12,2);
   referral_count bigint;
 begin
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
-  select product_id into product_id from public.get_bmc_shareable_marketing_products();
-  if product_id is null then raise exception 'Approved BMC should see approved division materials'; end if;
-  submission_id := public.submit_bmc_marketing_share(product_id,'facebook','https://www.facebook.com/example/posts/12345');
+  select product_id into v_product_id from public.get_bmc_shareable_marketing_products();
+  if v_product_id is null then raise exception 'Approved BMC should see approved division materials'; end if;
+  v_submission_id := public.submit_bmc_marketing_share(v_product_id,'facebook','https://www.facebook.com/example/posts/12345');
   select points_balance,naira_value into points,naira from public.get_my_bmc_bonus_points_summary();
   if points<>0 or naira<>0 then raise exception 'Unverified share must not earn points'; end if;
   select public.get_my_bmc_recruitment_referral_count() into referral_count;
   if referral_count<>1 then raise exception 'Direct BMC referral count should be one'; end if;
 
   perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000099',true);
-  if (select count(*) from public.admin_list_bmc_marketing_share_submissions() where submission_id=submission_id)<>1 then
+  if (select count(*) from public.admin_list_bmc_marketing_share_submissions() where submission_id=v_submission_id)<>1 then
     raise exception 'Authorized BMC manager should see the pending share';
   end if;
-  if public.admin_review_bmc_marketing_share_submission(submission_id,'approved','Verified public post')<>1 then
+  if public.admin_review_bmc_marketing_share_submission(v_submission_id,'approved','Verified public post')<>1 then
     raise exception 'Approved share should credit exactly one point';
   end if;
 
@@ -72,7 +72,7 @@ begin
   if points<>1 or naira<>0.25 then raise exception 'One verified share must equal 1 point and NGN 0.25'; end if;
 
   begin
-    perform public.submit_bmc_marketing_share(product_id,'instagram','https://www.facebook.com/example/posts/12345');
+    perform public.submit_bmc_marketing_share(v_product_id,'instagram','https://www.facebook.com/example/posts/12345');
     raise exception 'Duplicate public post URL unexpectedly accepted';
   exception when others then
     if sqlerrm='Duplicate public post URL unexpectedly accepted' then raise; end if;
