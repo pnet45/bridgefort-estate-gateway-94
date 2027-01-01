@@ -26,9 +26,9 @@ const emptyForm = (division: Division): Omit<Product, 'id'> => ({
 const AdminMarketingProducts: React.FC = () => {
   const { user, hasPermission } = useAuth();
   const { isGlobalAdmin } = useIsGlobalAdmin();
-  const canTravels = isGlobalAdmin || hasPermission('admin:view_travels');
+  const canTravels = isGlobalAdmin || hasPermission('admin:view_travels') || hasPermission('admin:manage_marketing_products');
   const canManage = isGlobalAdmin || hasPermission('admin:manage_marketing_products');
-  const canAgrovest = isGlobalAdmin || hasPermission('admin:view_content');
+  const canAgrovest = isGlobalAdmin || hasPermission('admin:view_content') || hasPermission('admin:manage_marketing_products');
   const [division, setDivision] = useState<Division>(canTravels ? 'travels' : 'agrovest');
   const [rows, setRows] = useState<Product[]>([]);
   const [form, setForm] = useState<Omit<Product, 'id'>>(emptyForm(division));
