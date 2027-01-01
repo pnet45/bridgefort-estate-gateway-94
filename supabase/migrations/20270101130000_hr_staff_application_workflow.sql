@@ -159,6 +159,14 @@ begin
     if v_staff_id is not null and v_existing_user_id is null and v_user_id is not null then
       update public.hr_staff_directory set user_id=v_user_id where id=v_staff_id and user_id is null;
     end if;
+    if v_staff_id is not null and v_staff_code is null then
+      if length(btrim(coalesce(_employee_code,'')))<2 then raise exception 'A staff ID is required when the existing staff record has no ID'; end if;
+      if exists(select 1 from public.hr_staff_directory where employee_code=btrim(_employee_code) and id<>v_staff_id) then
+        raise exception 'This staff ID is already in use';
+      end if;
+      update public.hr_staff_directory set employee_code=btrim(_employee_code) where id=v_staff_id and employee_code is null;
+      v_staff_code:=btrim(_employee_code);
+    end if;
     if v_staff_id is null then
       if length(btrim(coalesce(_employee_code,'')))<2 then raise exception 'A staff ID is required for a new staff record'; end if;
       if exists(select 1 from public.hr_staff_directory where employee_code=btrim(_employee_code)) then
