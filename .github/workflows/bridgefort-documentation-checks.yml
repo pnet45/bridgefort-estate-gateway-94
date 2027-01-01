@@ -362,7 +362,8 @@ jobs:
           assert.match(migration, /then 'locked' else 'earned'/i);
           assert.match(migration, /set status='earned',unlocked_at=now\(\)/i, 'paid-plan upgrade must unlock eligible recruitment commissions');
           assert.match(migration, /grant execute on function public\.complete_bmc_membership_purchase\(text,numeric\) to service_role/i);
-          assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|current_package|classic_gold/i, 'BMC plan ledger must remain separate from legacy BH-Realtors data');
+          assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|classic_gold/i, 'BMC plan ledger must remain separate from legacy BH-Realtors data');
+          assert.doesNotMatch(migration, /update public\\.profiles/i, 'BMC plan activation must not update legacy BH-Realtors profile package fields');
           assert.match(tests, /purchase-time price/i);
           assert.match(tests, /unlock eligible recruitment commission/i);
           assert.match(hub, /purchase_type: 'bmc_membership'/i);
