@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isValidIsoCalendarDate } from "../_shared/travel-date-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +37,7 @@ serve(async (req) => {
 
     if (!UUID_RE.test(orderId)) return json({ error: "Invalid order" }, 400);
     if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000_000) return json({ error: "Enter a valid transfer amount" }, 400);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(transferDate) || Number.isNaN(Date.parse(transferDate))) return json({ error: "Enter a valid transfer date" }, 400);
+    if (!isValidIsoCalendarDate(transferDate)) return json({ error: "Enter a valid transfer date in YYYY-MM-DD format" }, 400);
     if (transferReference.length < 3) return json({ error: "Enter your bank transfer narration or reference" }, 400);
 
     const expectedPrefix = `${userId}/${orderId}/`;
