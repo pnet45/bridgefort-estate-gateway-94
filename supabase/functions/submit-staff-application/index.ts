@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
       name: emergencyName, relationship: String(form.get("emergency_contact_relationship") || ""),
       phone: emergencyPhone, address: String(form.get("emergency_contact_address") || ""),
     },
-    education, work_history, referees, interview_readiness,
+    education, work_history: workHistory, referees, interview_readiness: interviewReadiness,
     applicant_declaration: { accepted: true, accepted_at: now },
   };
 
