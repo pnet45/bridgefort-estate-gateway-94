@@ -9,7 +9,8 @@ import OpenPositions from '../components/career/OpenPositions';
 import WhyJoinUs from '../components/career/WhyJoinUs';
 import TeamCulture from '../components/career/TeamCulture';
 import RealtorsSection from '../components/career/RealtorsSection';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
 const Career = () => {
   const navigate = useNavigate();
@@ -25,6 +26,12 @@ const Career = () => {
       <div className="flex flex-col min-h-screen">
         <Navbar />
         <CareerHero />
+        <section className="border-y border-border bg-card px-4 py-6 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><h2 className="text-lg font-semibold text-foreground">Bridgefort Group Applicant Information Form</h2><p className="mt-1 text-sm text-muted-foreground">Applying for a staff position? Complete the full Group Applicant Information Form for HR review.</p></div>
+            <Link to="/staff-application"><Button>Open Staff Application Form</Button></Link>
+          </div>
+        </section>
         <WhyJoinUs />
         <TeamCulture />
         <RealtorsSection />
