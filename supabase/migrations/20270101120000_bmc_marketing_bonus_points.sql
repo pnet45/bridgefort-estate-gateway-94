@@ -74,7 +74,9 @@ begin
   if v_user is null or not exists(
     select 1 from public.bmc_identity_referral_codes c
     where c.user_id=v_user and c.is_active is true
-  ) then raise exception 'Active BMC identity required'; end if;
+  ) or not exists(
+    select 1 from public.bmc_identity_kyc k where k.user_id=v_user and k.status='VERIFIED'
+  ) then raise exception 'Verified central BMC KYC and an active BMC identity are required'; end if;
   return query
   select m.id,m.division,m.product_type,m.title,m.description,m.image_url,m.destination_url
   from public.marketing_catalogue m
@@ -112,10 +114,11 @@ begin
   if not exists(
     select 1 from public.bmc_identity_referral_codes c
     join public.bmc_partner_divisions d on d.user_id=c.user_id
+    join public.bmc_identity_kyc k on k.user_id=c.user_id and k.status='VERIFIED'
     where c.user_id=v_user and c.is_active is true
       and d.division=v_product.division
       and d.application_status in ('approved','legacy_existing')
-  ) then raise exception 'Your BMC division must be approved before sharing this material for points'; end if;
+  ) then raise exception 'Verified central BMC KYC and approval for this division are required before earning share points'; end if;
   insert into public.bmc_marketing_share_submissions(
     bmc_user_id,catalogue_product_id,division,platform,post_url,status
   ) values(v_user,_catalogue_product_id,v_product.division,_platform,btrim(_post_url),'pending_review')
