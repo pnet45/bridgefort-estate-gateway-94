@@ -286,6 +286,7 @@ export default function AdminBulkEmail() {
       if (campaignError) throw campaignError;
 
       let sentCount = 0;
+      let skippedCount = 0;
       let failedCount = 0;
 
       // Send emails one by one with progress
@@ -299,33 +300,36 @@ export default function AdminBulkEmail() {
             .replace(/\{\{email\}\}/g, recipient.email)
             .replace(/\{\{date\}\}/g, new Date().toLocaleDateString());
 
-          const { error } = await supabase.functions.invoke('send-email', {
+          const { data, error } = await supabase.functions.invoke('send-email', {
             body: {
               to: recipient.email,
               subject,
+              emailType: 'marketing',
               html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
                 ${personalizedBody.replace(/\n/g, '<br/>')}
                 <hr style="margin-top: 30px; border: none; border-top: 1px solid #ddd;"/>
                 <p style="color: #666; font-size: 12px;">
                   This email was sent by Bridgefort Homes Development Ltd. 
-                  If you no longer wish to receive these emails, please contact us.
                 </p>
               </div>`,
             },
           });
 
           if (error) throw error;
-          sentCount++;
-
-          // Log email
-          await supabase.from('email_logs').insert({
+          if (data?.skipped) {
+            skippedCount++;
+          } else {
+            sentCount++;
+            // Log only emails accepted by the provider.
+            await supabase.from('email_logs').insert({
             recipient_email: recipient.email,
             recipient_name: recipient.name,
             subject,
             body: personalizedBody,
             sender_id: user?.id,
-            status: 'sent',
-          });
+              status: 'sent',
+            });
+          }
         } catch (err) {
           console.error(`Failed to send to ${recipient.email}:`, err);
           failedCount++;
@@ -345,7 +349,7 @@ export default function AdminBulkEmail() {
         })
         .eq('id', campaign.id);
 
-      toast.success(`Bulk email sent! ${sentCount} delivered, ${failedCount} failed`);
+      toast.success(`Marketing campaign finished: ${sentCount} sent, ${skippedCount} opted-out/skipped, ${failedCount} failed`);
       resetForm();
       setDialogOpen(false);
       fetchCampaigns();
