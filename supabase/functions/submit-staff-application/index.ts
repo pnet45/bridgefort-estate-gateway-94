@@ -8,9 +8,8 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", ...corsHeaders },
 });
-const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-}[char] || char));
+const htmlEscapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (char) => htmlEscapes[char] || char);
 const validEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 Deno.serve(async (req) => {
@@ -40,12 +39,18 @@ Deno.serve(async (req) => {
   const employmentPreference = String(form.get("employment_preference") || "").trim();
   const emergencyName = String(form.get("emergency_contact_name") || "").trim();
   const emergencyPhone = String(form.get("emergency_contact_phone") || "").trim();
+  const availabilityDate = String(form.get("availability_date") || "").trim();
   const declaration = form.get("declaration") === "true";
 
   if (firstName.length < 2 || lastName.length < 2 || !validEmail(email) || phone.length < 7 || position.length < 2 ||
+      firstName.length > 80 || lastName.length > 80 || phone.length > 30 || position.length > 150 ||
       !["full_time", "part_time", "contract", "internship"].includes(employmentPreference) ||
-      emergencyName.length < 2 || emergencyPhone.length < 7 || !declaration) {
+      emergencyName.length < 2 || emergencyPhone.length < 7 || emergencyPhone.length > 30 || !declaration) {
     return json({ error: "Complete the required personal, position, emergency-contact and declaration fields." }, 400);
+  }
+
+  if (availabilityDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(availabilityDate) || new Date(availabilityDate + "T00:00:00Z").toISOString().slice(0,10) !== availabilityDate)) {
+    return json({ error: "Enter a valid availability date." }, 400);
   }
 
   const parseJson = (key: string, fallback: unknown) => {
@@ -106,7 +111,7 @@ Deno.serve(async (req) => {
     residential_address: String(form.get("residential_address") || ""),
     state_of_origin: String(form.get("state_of_origin") || ""),
     position_applied: position, employment_preference: employmentPreference,
-    availability_date: String(form.get("availability_date") || ""),
+    availability_date: availabilityDate,
     currently_employed: String(form.get("currently_employed") || ""),
     notice_period: String(form.get("notice_period") || ""),
     emergency_contact: {
@@ -120,7 +125,7 @@ Deno.serve(async (req) => {
   const { error: insertError } = await supabase.from("hr_staff_applications").insert({
     id: applicationId, applicant_name: fullName, email, phone, position_applied: position,
     employment_preference: employmentPreference,
-    availability_date: String(form.get("availability_date") || "") || null,
+    availability_date: availabilityDate || null,
     application_data: applicationData, status: "pending_review", submitted_at: now,
   });
   if (insertError) { console.error("Staff application insert failed", insertError.message); return json({ error: "Your application could not be saved. Please try again." }, 500); }
