@@ -103,3 +103,7 @@ verify_jwt = false
 
 [functions.gmail-auto-ack-settings]
 verify_jwt = false
+
+# Public Group Applicant Form validates and rate-limits submissions inside the function.
+[functions.submit-staff-application]
+verify_jwt = false
