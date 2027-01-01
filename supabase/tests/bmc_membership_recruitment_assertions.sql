@@ -182,7 +182,7 @@ insert into public.bmc_division_referral_attributions(
   referral_code_id,division,referrer_user_id,referred_user_id,source_type,source_record_id
 )
 select c.id,'homes',c.user_id,'99999999-9999-4999-8999-999999999905','signup',
-       '99999999-9999-4999-8999-999999999905'
+       c.user_id
 from public.bmc_division_referral_codes c
 where c.user_id in ('99999999-9999-4999-8999-999999999902','99999999-9999-4999-8999-999999999904')
   and c.division='homes';
