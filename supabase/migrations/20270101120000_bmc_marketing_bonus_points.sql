@@ -240,6 +240,7 @@ as $$
   from public.bmc_division_referral_attributions a
   where a.referrer_user_id=auth.uid()
     and a.source_type in ('signup','profile')
+    and exists(select 1 from public.bmc_partner_divisions d where d.user_id=a.referred_user_id)
 $$;
 revoke all on function public.get_my_bmc_recruitment_referral_count() from public,anon;
 grant execute on function public.get_my_bmc_recruitment_referral_count() to authenticated;
