@@ -86,6 +86,36 @@ serve(async (req) => {
       return json({ received: true, processed: "order" });
     }
 
+    const { data: bmcPurchase } = await admin.from("bmc_membership_purchases")
+      .select("id,user_id,package_code,package_price_snapshot,status")
+      .eq("paystack_reference", reference)
+      .maybeSingle();
+    if (bmcPurchase) {
+      if (Math.abs(Number(bmcPurchase.package_price_snapshot) - paidAmount) > 1) {
+        await admin.from("payment_gateway_events").upsert({
+          gateway: "Paystack", reference, order_id: null, user_id: bmcPurchase.user_id,
+          amount: paidAmount, currency: "NGN", status: "amount_mismatch",
+          metadata: { source: "paystack-webhook", purchase_type: "bmc_membership", package_code: bmcPurchase.package_code },
+        }, { onConflict: "gateway,reference" });
+        return json({ error: "BMC membership amount mismatch" }, 400);
+      }
+      const { error: completionError } = await admin.rpc("complete_bmc_membership_purchase", {
+        _paystack_reference: reference,
+        _paid_amount: paidAmount,
+      });
+      if (completionError) throw completionError;
+      await admin.from("payment_gateway_events").upsert({
+        gateway: "Paystack", reference, order_id: null, user_id: bmcPurchase.user_id,
+        amount: paidAmount, currency: "NGN", status: "success",
+        metadata: { source: "paystack-webhook", purchase_type: "bmc_membership", package_code: bmcPurchase.package_code },
+      }, { onConflict: "gateway,reference", ignoreDuplicates: true });
+      await captureServerEvent(bmcPurchase.user_id, "payment_succeeded", {
+        amount: paidAmount, currency: "NGN", payment_provider: "paystack",
+        purchase_type: "bmc_membership", package_code: bmcPurchase.package_code,
+      });
+      return json({ received: true, processed: "bmc_membership" });
+    }
+
     const { data: purchase } = await admin.from("mlm_membership_purchases")
       .select("id, user_id, package_code, amount, status")
       .eq("paystack_reference", reference)
