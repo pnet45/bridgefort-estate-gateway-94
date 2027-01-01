@@ -42,9 +42,7 @@ select set_config('test.permission','admin:manage_bmc_partners',false);
 select public.admin_update_bmc_membership_price('associate',20000);
 
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999903',false);
-create temporary table bmc_recruit_purchase as
-select * from public.create_bmc_membership_purchase('associate');
-grant select on bmc_recruit_purchase to service_role;
+select * from public.create_bmc_membership_purchase('associate') \gset bmc_recruit_
 
 -- Change today's Admin price after the purchase is created. The completed
 -- purchase and commission must continue using the immutable ₦20,000 snapshot.
@@ -53,7 +51,7 @@ select public.admin_update_bmc_membership_price('associate',30000);
 
 set role service_role;
 select public.complete_bmc_membership_purchase(
-  (select paystack_reference from bmc_recruit_purchase),20000
+   :'bmc_recruit_paystack_reference',20000
 );
 reset role;
 
@@ -79,13 +77,11 @@ $$;
 -- The recruiter purchases any paid plan. This unlocks their previously locked
 -- direct recruitment commission without mixing it into the sales commission ledger.
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999902',false);
-create temporary table bmc_recruiter_purchase as
-select * from public.create_bmc_membership_purchase('associate');
-grant select on bmc_recruiter_purchase to service_role;
+select * from public.create_bmc_membership_purchase('associate') \gset bmc_recruiter_
 
 set role service_role;
 select public.complete_bmc_membership_purchase(
-  (select paystack_reference from bmc_recruiter_purchase),30000
+   :'bmc_recruiter_paystack_reference',30000
 );
 reset role;
 
