@@ -124,6 +124,7 @@ declare
   v_application public.hr_staff_applications;
   v_staff_id uuid;
   v_user_id uuid;
+  v_staff_code text;
   v_subject text;
   v_html text;
   v_text text;
@@ -142,16 +143,19 @@ begin
   if v_application.status<>'pending_review' then raise exception 'This application has already been reviewed'; end if;
 
   if _decision='approved' then
-    if length(btrim(coalesce(_department,'')))<2 or length(btrim(coalesce(_job_title,'')))<2 or length(btrim(coalesce(_employee_code,'')))<2 then
-      raise exception 'Department, job title and staff ID are required for approval';
-    end if;
-    if exists(select 1 from public.hr_staff_directory where employee_code=btrim(_employee_code)) then
-      raise exception 'This staff ID is already in use';
+    if length(btrim(coalesce(_department,'')))<2 or length(btrim(coalesce(_job_title,'')))<2 then
+      raise exception 'Department and job title are required for approval';
     end if;
     select id into v_user_id from auth.users where lower(email)=lower(v_application.email) limit 1;
-    select id into v_staff_id from public.hr_staff_directory
-      where lower(coalesce(email,''))=lower(v_application.email) order by created_at asc limit 1;
+    select id,employee_code into v_staff_id,v_staff_code from public.hr_staff_directory
+      where (v_user_id is not null and user_id=v_user_id) or lower(coalesce(email,''))=lower(v_application.email)
+      order by created_at asc limit 1;
     if v_staff_id is null then
+      if length(btrim(coalesce(_employee_code,'')))<2 then raise exception 'A staff ID is required for a new staff record'; end if;
+      if exists(select 1 from public.hr_staff_directory where employee_code=btrim(_employee_code)) then
+        raise exception 'This staff ID is already in use';
+      end if;
+      v_staff_code:=btrim(_employee_code);
       insert into public.hr_staff_directory(
         user_id,employee_code,first_name,last_name,email,phone,department,job_title,
         emergency_contact_name,emergency_contact_phone,emergency_contact_relationship,
@@ -185,7 +189,7 @@ begin
     status=_decision,review_note=nullif(btrim(_review_note),''),reviewed_by=v_actor,reviewed_at=v_now,
     assigned_department=case when _decision='approved' then btrim(_department) else null end,
     assigned_job_title=case when _decision='approved' then btrim(_job_title) else null end,
-    employee_code=case when _decision='approved' then btrim(_employee_code) else null end,
+    employee_code=case when _decision='approved' then v_staff_code else null end,
     created_staff_id=case when _decision='approved' then v_staff_id else null end,
     assigned_admin_role=case when _decision='approved' then _admin_role_name else null end,
     updated_at=v_now
@@ -208,10 +212,10 @@ begin
     source_function,source_reference,status,attempt_count,retryable,payload,metadata,queued_at,updated_at
   ) values(
     'hr_staff_application_decision:'||_application_id||':'||_decision,
-    v_application.email,v_application.applicant_name,v_subject,'resend','hr@bridgeforthomes.com',
+    v_application.email,v_application.applicant_name,v_subject,'resend','info@bridgeforthomes.com',
     'Bridgefort Human Resources','hr_staff_application_decision','admin_review_hr_staff_application',
     _application_id::text,'queued',0,true,
-    jsonb_build_object('from','Bridgefort Human Resources <hr@bridgeforthomes.com>','to',jsonb_build_array(v_application.email),'subject',v_subject,'html',v_html,'text',v_text),
+    jsonb_build_object('from','Bridgefort Human Resources <info@bridgeforthomes.com>','to',jsonb_build_array(v_application.email),'subject',v_subject,'html',v_html,'text',v_text),
     jsonb_build_object('application_id',_application_id,'decision',_decision),v_now,v_now
   ) on conflict(event_key) do nothing;
   return v_staff_id;
