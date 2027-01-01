@@ -51,7 +51,7 @@ export default function AdminBMCShareApprovals({ canManage }: { canManage: boole
       return;
     }
     setSavingId(row.submission_id);
-    const { data, error } = await supabase.rpc('admin_review_bmc_marketing_share_submission' as never, {
+    const { error } = await supabase.rpc('admin_review_bmc_marketing_share_submission' as never, {
       _submission_id: row.submission_id,
       _decision: decision,
       _review_note: note || null,
