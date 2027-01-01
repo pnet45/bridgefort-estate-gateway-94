@@ -1,0 +1,45 @@
+name: HR staff application workflow PostgreSQL tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101130000_hr_staff_application_workflow.sql'
+      - 'supabase/tests/hr_staff_application_workflow_smoke.sql'
+      - '.github/workflows/hr-staff-application-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20270101130000_hr_staff_application_workflow.sql'
+      - 'supabase/tests/hr_staff_application_workflow_smoke.sql'
+      - '.github/workflows/hr-staff-application-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  hr-staff-applications:
+    name: Verify private HR intake, approval and role safeguards in disposable PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply migration and verify HR privacy, approval and onboarding safeguards
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/hr_staff_application_workflow_smoke.sql
