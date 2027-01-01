@@ -44,6 +44,7 @@ select public.admin_update_bmc_membership_price('associate',20000);
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999903',false);
 create temporary table bmc_recruit_purchase as
 select * from public.create_bmc_membership_purchase('associate');
+grant select on bmc_recruit_purchase to service_role;
 
 -- Change today's Admin price after the purchase is created. The completed
 -- purchase and commission must continue using the immutable ₦20,000 snapshot.
@@ -80,6 +81,7 @@ $$;
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999902',false);
 create temporary table bmc_recruiter_purchase as
 select * from public.create_bmc_membership_purchase('associate');
+grant select on bmc_recruiter_purchase to service_role;
 
 set role service_role;
 select public.complete_bmc_membership_purchase(
