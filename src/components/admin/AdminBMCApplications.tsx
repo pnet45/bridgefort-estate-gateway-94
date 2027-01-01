@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
 import { RefreshCw, Loader2, CheckCircle2, XCircle, RotateCcw, ShieldAlert, History, Coins, Search, ChevronDown, ChevronRight, UserRound } from 'lucide-react';
+import AdminBMCShareApprovals from '@/components/admin/AdminBMCShareApprovals';
 
 type AuditEvent = { audit_id: string; event_type: string; previous_status: string | null; new_status: string; actor_user_id: string | null; review_note: string | null; created_at: string; };
 
@@ -258,6 +259,7 @@ export default function AdminBMCApplications({ canManage }: { canManage: boolean
 
   return (
     <div className="space-y-6">
+      <AdminBMCShareApprovals canManage={canManage} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-foreground">BMC Division Applications</h2>
