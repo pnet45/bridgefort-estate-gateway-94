@@ -123,20 +123,21 @@ update public.bmc_membership_purchases
 set status='refunded',updated_at=now()
 where id=:'bmc_recruit_purchase_id';
 reset role;
+select set_config('test.refunded_recruit_purchase_id', :'bmc_recruit_purchase_id', false);
 
-do $
+do $block$
 begin
   if not exists (
     select 1 from public.bmc_recruitment_commissions
-    where purchase_id=:'bmc_recruit_purchase_id'::uuid
+    where purchase_id=current_setting('test.refunded_recruit_purchase_id')::uuid
       and status='reversed' and reversed_at is not null
   ) then
     raise exception 'Refunded BMC purchase must reverse its recruitment commission';
   end if;
 end;
-$;
+$block$;
 
--- A refund of the recruiter's latest paid plan restores Free when no prior
+-- Refunding the recruiter's latest paid plan restores Free when no prior
 -- completed paid plan remains.
 set role service_role;
 update public.bmc_membership_purchases
@@ -144,7 +145,7 @@ set status='refunded',updated_at=now()
 where id=:'bmc_recruiter_purchase_id';
 reset role;
 
-do $
+do $block$
 begin
   if not exists (
     select 1 from public.bmc_memberships
@@ -154,12 +155,11 @@ begin
     raise exception 'Refunding the latest paid BMC plan must restore Free';
   end if;
 end;
-$;
+$block$;
 
--- Concurrent purchase requests are serialized and cannot create two pending
--- payment intents for the same BMC identity.
+-- Only one pending payment intent may exist per BMC identity.
 select * from public.create_bmc_membership_purchase('associate') \gset bmc_pending_
-do $
+do $block$
 begin
   begin
     perform * from public.create_bmc_membership_purchase('gold');
@@ -168,7 +168,7 @@ begin
     if sqlerrm not like '%pending BMC plan payment%' then raise; end if;
   end;
 end;
-$;
+$block$;
 
 -- Conflicting direct referral attribution is queued for Admin review and must
 -- not prevent the verified recruit's paid membership from activating.
@@ -188,12 +188,13 @@ where c.user_id in ('99999999-9999-4999-8999-999999999902','99999999-9999-4999-8
   and c.division='homes';
 
 select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999905',false);
-select * from public.create_bmc_membership_purchase('associate') \gset bmc_conflict_;
+select * from public.create_bmc_membership_purchase('associate') \gset bmc_conflict_
 set role service_role;
 select public.complete_bmc_membership_purchase(:'bmc_conflict_paystack_reference',30000);
 reset role;
+select set_config('test.conflict_purchase_id', :'bmc_conflict_purchase_id', false);
 
-do $
+do $block$
 begin
   if not exists (
     select 1 from public.bmc_memberships
@@ -211,12 +212,11 @@ begin
   end if;
   if exists (
     select 1 from public.bmc_recruitment_commissions
-    where purchase_id=:'bmc_conflict_purchase_id'::uuid
+    where purchase_id=current_setting('test.conflict_purchase_id')::uuid
   ) then
     raise exception 'Ambiguous referral attribution must not award an automatic recruitment commission';
   end if;
 end;
-$;
+$block$;
 
 select 'BMC financial lifecycle, refund reversal, pending purchase concurrency and attribution review safeguards verified' as result;
-
