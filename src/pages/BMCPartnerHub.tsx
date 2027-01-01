@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar';
 import BMCIdentityKYC from '@/components/bmc/BMCIdentityKYC';
 import BHRealtors from '@/pages/BHRealtors';
 import BMCNetworkTree from '@/components/bmc/BMCNetworkTree';
+import BMCEngagementCenter from '@/components/bmc/BMCEngagementCenter';
 import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -278,6 +279,7 @@ export default function BMCPartnerHub() {
                 { href: '#bmc-referrals', label: 'Referral links', icon: Users },
                 { href: '#bmc-network', label: 'My network', icon: Network },
                 { href: '#bmc-commissions', label: 'Commissions', icon: Coins },
+                { href: '#bmc-activities', label: 'Activity Centre', icon: Trophy },
                 { href: '#existing-bh-membership', label: 'Existing membership', icon: Users },
               ].map(({ href, label, icon: Icon }) => (
                 <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} title={menuCollapsed ? label : undefined} className="flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
@@ -471,6 +473,8 @@ export default function BMCPartnerHub() {
           <BMCNetworkTree />
         </section>
 
+        <BMCEngagementCenter />
+
         <section className="grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-foreground">Sales Commission</h2>
@@ -480,9 +484,9 @@ export default function BMCPartnerHub() {
           </div>
           <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <h2 className="text-lg font-semibold text-foreground">Recruitment Commission</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Your direct BMC referral activity is tracked separately from customer sales.</p>
-            <p className="mt-3 text-2xl font-bold text-foreground">{recruitmentReferrals.toLocaleString('en-NG')} referrals</p>
-            <p className="mt-1 text-xs text-muted-foreground">The current approved BMC commission policy does not yet authorize a recruitment commission rate, so no recruitment earnings are credited. This card will show payable amounts only after Management approves a separate schedule.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Earn 5% of the Admin-set price for each qualifying Associate, Gold or Bronze package purchased by a directly recruited BMC.</p>
+            <p className="mt-3 text-2xl font-bold text-foreground">{recruitmentReferrals.toLocaleString('en-NG')} direct recruits</p>
+            <p className="mt-1 text-xs text-muted-foreground">Recruitment earnings are unlimited. They remain locked while your own BMC membership is Free and become withdrawable when you upgrade to Associate or higher. Recruitment payouts are kept separate from Sales Commission.</p>
           </div>
         </section>
 
