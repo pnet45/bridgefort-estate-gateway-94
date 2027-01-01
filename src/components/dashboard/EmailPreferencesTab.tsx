@@ -33,16 +33,14 @@ const EmailPreferencesTab = () => {
     const load = async () => {
       if (!user) return;
       setLoading(true);
-      const { data, error } = await supabase
-        .from('email_preferences')
-        .select('marketing_enabled,account_updates_enabled,training_enabled,travel_enabled,property_updates_enabled')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      const { data, error } = await supabase.functions.invoke('manage-email-preferences', {
+        method: 'GET',
+      });
 
-      if (error) {
-        toast.error('Could not load email preferences');
-      } else if (data) {
-        setPreferences({ ...defaults, ...data });
+      if (error || !data?.preferences) {
+        toast.error(error?.message || 'Could not load email preferences');
+      } else {
+        setPreferences({ ...defaults, ...data.preferences });
       }
       setLoading(false);
     };
@@ -55,20 +53,24 @@ const EmailPreferencesTab = () => {
   const save = async () => {
     if (!user) return;
     setSaving(true);
-    const { error } = await supabase
-      .from('email_preferences')
-      .upsert({ user_id: user.id, ...preferences, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    const { data, error } = await supabase.functions.invoke('manage-email-preferences', {
+      method: 'POST',
+      body: preferences,
+    });
 
-    if (error) toast.error(error.message);
-    else toast.success('Email preferences saved');
+    if (error || !data?.preferences) toast.error(error?.message || data?.error || 'Could not save email preferences');
+    else {
+      setPreferences({ ...defaults, ...data.preferences });
+      toast.success('Email preferences saved');
+    }
     setSaving(false);
   };
 
   const items: Array<{ key: keyof Preferences; title: string; description: string }> = [
     {
       key: 'marketing_enabled',
-      title: 'News, offers and birthday messages',
-      description: 'Receive optional promotional, relationship and birthday emails from Bridgefort Homes.',
+      title: 'Marketing emails & newsletters',
+      description: 'Receive optional promotional campaigns, newsletters, New Year and birthday greetings from Bridgefort Homes.',
     },
     {
       key: 'account_updates_enabled',
@@ -100,7 +102,7 @@ const EmailPreferencesTab = () => {
           <div>
             <CardTitle>Email preferences</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              Choose the optional emails you want to receive from Bridgefort Homes.
+              Turn optional marketing emails and newsletters on or off. Your choice is applied to future campaign sends and unsubscribe links.
             </p>
           </div>
         </div>
@@ -124,6 +126,7 @@ const EmailPreferencesTab = () => {
                 <Switch
                   checked={preferences[item.key]}
                   onCheckedChange={(value) => update(item.key, value)}
+                  disabled={saving}
                   aria-label={item.title}
                 />
               </div>
