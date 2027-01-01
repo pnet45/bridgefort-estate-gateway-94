@@ -17,7 +17,7 @@ create table public.bmc_identity_referral_codes(user_id uuid primary key,referra
 create table public.bmc_partner_divisions(id uuid primary key default gen_random_uuid(),user_id uuid,division text,application_status text);
 create table public.marketing_catalogue(
  id uuid primary key default gen_random_uuid(),division text,product_type text,title text,description text,
- image_url text,destination_url text,is_active boolean default true
+ image_url text,destination_url text,is_active boolean default true,updated_at timestamptz default now()
 );
 create table public.bmc_division_referral_attributions(
  id uuid primary key default gen_random_uuid(),referrer_user_id uuid,referred_user_id uuid,source_type text
@@ -79,7 +79,7 @@ begin
   end;
 
   begin
-    perform public.admin_review_bmc_marketing_share_submission(submission_id,'approved','Repeat approval');
+    perform public.admin_review_bmc_marketing_share_submission(v_submission_id,'approved','Repeat approval');
     raise exception 'BMC partner unexpectedly received review authority';
   exception when others then
     if sqlerrm='BMC partner unexpectedly received review authority' then raise; end if;
