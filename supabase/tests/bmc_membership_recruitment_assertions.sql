@@ -219,4 +219,51 @@ begin
 end;
 $block$;
 
+-- Authorised Admin resolution awards the commission to one recorded candidate,
+-- then a separately verified refund reverses it through the guarded Admin RPC.
+select set_config('request.jwt.claim.sub','99999999-9999-4999-8999-999999999901',false);
+select public.admin_resolve_bmc_recruitment_attribution(
+  current_setting('test.conflict_purchase_id')::uuid,
+  '99999999-9999-4999-8999-999999999902',
+  'Confirmed original signup referral'
+);
+
+do $block$
+begin
+  if not exists (
+    select 1 from public.bmc_recruitment_attribution_reviews
+    where purchase_id=current_setting('test.conflict_purchase_id')::uuid
+      and status='resolved'
+  ) then
+    raise exception 'Admin attribution resolution must close the review';
+  end if;
+  if not exists (
+    select 1 from public.bmc_recruitment_commissions
+    where purchase_id=current_setting('test.conflict_purchase_id')::uuid
+      and recruiter_user_id='99999999-9999-4999-8999-999999999902'
+      and commission_amount=1500 and status='locked'
+  ) then
+    raise exception 'Admin resolution must calculate commission from the purchase-time snapshot';
+  end if;
+end;
+$block$;
+
+select public.admin_mark_bmc_membership_refunded(
+  :'bmc_conflict_paystack_reference',
+  'Paystack refund independently confirmed'
+);
+
+do $block$
+begin
+  if not exists (
+    select 1 from public.bmc_recruitment_commissions
+    where purchase_id=current_setting('test.conflict_purchase_id')::uuid
+      and status='reversed'
+      and reversal_reason='Paystack refund independently confirmed'
+  ) then
+    raise exception 'Verified Admin refund must reverse the recruitment commission with its reason';
+  end if;
+end;
+$block$;
+
 select 'BMC financial lifecycle, refund reversal, pending purchase concurrency and attribution review safeguards verified' as result;
