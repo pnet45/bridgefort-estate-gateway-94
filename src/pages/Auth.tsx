@@ -81,6 +81,7 @@ const Auth = ({
 
     if (divisionReferralCode) {
       setBmcReferralCode(divisionReferralCode);
+      setIsRegisteringAsPBO(true);
       setSponsorCode('');
       setSponsorCodeLocked(false);
       setIsLogin(false);
