@@ -310,6 +310,12 @@ async function marketingRecipients(){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
     recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
   }
+  for(const subscription of subscriptions){
+    if(subscription.is_active===false)continue;
+    const email=String(subscription.email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
+    recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
+  }
   const suppressed=new Set(suppressions.map((x:any)=>String(x.email).toLowerCase()));
   for(const sub of [...subscribers,...subscriptions])if(sub.is_active===false&&sub.email)suppressed.add(String(sub.email).trim().toLowerCase());
   const accountRecipients=[...recipients.values()].filter((r)=>r.userId&&!suppressed.has(r.email));
