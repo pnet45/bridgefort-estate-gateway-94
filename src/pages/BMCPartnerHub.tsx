@@ -14,7 +14,9 @@ import { RefreshCw, Loader2, Building2, Plane, Sprout, ShieldCheck, ArrowRight, 
 
 type Division = 'homes' | 'travels' | 'agrovest';
 type DivisionReferralCode = { division: Division; referral_code: string; created_at: string; };
-type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; withholding_tax_amount: number | null; administrative_fee_amount: number | null; net_payable_amount: number | null; deduction_note: string | null; admin_fee_approval_reference: string | null; disclosed_at: string | null; };\ntype ShareProduct = { product_id: string; division: Division; product_type: string; title: string; description: string | null; image_url: string | null; destination_url: string | null; };\ntype ShareSubmission = { submission_id: string; division: Division; product_title: string; platform: string; post_url: string; status: 'pending_review' | 'approved' | 'rejected'; review_note: string | null; created_at: string; reviewed_at: string | null; };
+type BmcCommission = { commission_id: string; division: 'homes' | 'agrovest' | 'travels'; source_type: string; gross_customer_payment: number; commission_rate: number; commission_amount: number; status: 'held' | 'earned' | 'paid' | 'reversed'; payment_reference: string | null; created_at: string; paid_at: string | null; payout_reference: string | null; withholding_tax_amount: number | null; administrative_fee_amount: number | null; net_payable_amount: number | null; deduction_note: string | null; admin_fee_approval_reference: string | null; disclosed_at: string | null; };
+type ShareProduct = { product_id: string; division: Division; product_type: string; title: string; description: string | null; image_url: string | null; destination_url: string | null; };
+type ShareSubmission = { submission_id: string; division: Division; product_title: string; platform: string; post_url: string; status: 'pending_review' | 'approved' | 'rejected'; review_note: string | null; created_at: string; reviewed_at: string | null; };
 
 type DivisionApplication = {
   id: string;
@@ -54,7 +56,15 @@ export default function BMCPartnerHub() {
   const { user, profile, loading: authLoading } = useAuth();
   const [applications, setApplications] = useState<DivisionApplication[]>([]);
   const [divisionReferralCodes, setDivisionReferralCodes] = useState<DivisionReferralCode[]>([]);
-  const [commissionRows, setCommissionRows] = useState<BmcCommission[]>([]);\n  const [shareProducts, setShareProducts] = useState<ShareProduct[]>([]);\n  const [shareSubmissions, setShareSubmissions] = useState<ShareSubmission[]>([]);\n  const [bonusSummary, setBonusSummary] = useState({ points_balance: 0, naira_value: 0, approved_shares: 0, pending_shares: 0 });\n  const [recruitmentReferrals, setRecruitmentReferrals] = useState(0);\n  const [shareProductId, setShareProductId] = useState('');\n  const [sharePlatform, setSharePlatform] = useState('facebook');\n  const [sharePostUrl, setSharePostUrl] = useState('');\n  const [submittingShare, setSubmittingShare] = useState(false);
+  const [commissionRows, setCommissionRows] = useState<BmcCommission[]>([]);
+  const [shareProducts, setShareProducts] = useState<ShareProduct[]>([]);
+  const [shareSubmissions, setShareSubmissions] = useState<ShareSubmission[]>([]);
+  const [bonusSummary, setBonusSummary] = useState({ points_balance: 0, naira_value: 0, approved_shares: 0, pending_shares: 0 });
+  const [recruitmentReferrals, setRecruitmentReferrals] = useState(0);
+  const [shareProductId, setShareProductId] = useState('');
+  const [sharePlatform, setSharePlatform] = useState('facebook');
+  const [sharePostUrl, setSharePostUrl] = useState('');
+  const [submittingShare, setSubmittingShare] = useState(false);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [selectedAdditionalDivisions, setSelectedAdditionalDivisions] = useState<Division[]>([]);
