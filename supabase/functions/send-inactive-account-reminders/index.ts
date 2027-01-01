@@ -222,7 +222,7 @@ async function annualNewYear(c:any,n:any){
   if(claimError)throw claimError;
   if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_queued_or_completed"};
   try{
-    const recipients=await marketingRecipients();
+    const recipients=await marketingRecipients(true);
 
     const prefix="annual_new_year_greeting:"+year+":";
     const existingEvents:any[]=[];
@@ -282,7 +282,7 @@ async function annualNewYear(c:any,n:any){
   }
 }
 
-async function marketingRecipients(){
+async function marketingRecipients(includeAllLeadStatuses=false){
   const [authUsers,profiles,leads,subscribers,subscriptions,suppressions]=await Promise.all([
     allAuthUsers(),
     allRows("profiles","id,first_name,last_name,is_active"),
@@ -304,7 +304,7 @@ async function marketingRecipients(){
   }
   for(const lead of leads){
     const email=String(lead.email||"").trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase()))continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||(!includeAllLeadStatuses&&["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase())))continue;
     recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
   }
   for(const subscriber of subscribers){
