@@ -17,6 +17,8 @@ export interface PaystackPaymentData {
       variable_name: string;
       value: string;
     }>;
+    purchase_type?: string;
+    package_code?: string;
   };
 }
 

@@ -339,6 +339,43 @@ jobs:
           console.log('BMC Homes per-installment commission safeguards passed.');
           NODE
 
+      - name: Verify canonical BMC membership and recruitment commission safeguards
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const migration = readFileSync('supabase/migrations/20270101150000_bmc_canonical_membership_recruitment_commission.sql', 'utf8');
+          const tests = readFileSync('supabase/tests/bmc_membership_recruitment_assertions.sql', 'utf8');
+          const hub = readFileSync('src/components/bmc/BMCMembershipPlans.tsx', 'utf8');
+          const partnerHub = readFileSync('src/pages/BMCPartnerHub.tsx', 'utf8');
+          const admin = readFileSync('src/components/admin/AdminBMCCommissions.tsx', 'utf8');
+          const initialize = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8');
+          const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8');
+          const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8');
+          const policy = readFileSync('docs/bmc/BMC-DIVISION-COMMISSION-POLICY.md', 'utf8');
+
+          for (const code of ['free','associate','gold','bronze']) assert.match(migration, new RegExp(`'${code}'`));
+          assert.match(migration, /select user_id from public\.bmc_identity_referral_codes[\s\S]*union[\s\S]*select user_id from public\.bmc_partner_divisions[\s\S]*union[\s\S]*select user_id from public\.bmc_identity_kyc/i, 'existing BMC identities must default to Free');
+          assert.match(migration, /commission_rate numeric\(5,2\) not null default 5\.00 check \(commission_rate = 5\.00\)/i);
+          assert.match(migration, /round\(new\.package_price_snapshot\*0\.05,2\)/i, 'recruitment commission must use 5 percent of the purchase-time price');
+          assert.match(migration, /then 'locked' else 'earned'/i);
+          assert.match(migration, /set status='earned',unlocked_at=now\(\)/i, 'paid-plan upgrade must unlock eligible recruitment commissions');
+          assert.match(migration, /grant execute on function public\.complete_bmc_membership_purchase\(text,numeric\) to service_role/i);
+          assert.doesNotMatch(migration, /mlm_commissions|wallet_balance|classic_gold/i, 'BMC plan ledger must remain separate from legacy BH-Realtors data');
+          assert.doesNotMatch(migration, /update public\\.profiles/i, 'BMC plan activation must not update legacy BH-Realtors profile package fields');
+          assert.match(tests, /purchase-time price/i);
+          assert.match(tests, /unlock eligible recruitment commission/i);
+          assert.match(hub, /purchase_type: 'bmc_membership'/i);
+          assert.match(partnerHub, /<BMCMembershipPlans \/>/i);
+          assert.match(admin, /admin_update_bmc_membership_price/i);
+          assert.match(initialize, /purchase_type === 'bmc_membership'/i);
+          assert.match(verify, /complete_bmc_membership_purchase/i);
+          assert.match(webhook, /processed: "bmc_membership"/i);
+          assert.match(policy, /exactly four canonical membership plans/i);
+          console.log('Canonical BMC membership and recruitment commission safeguards passed.');
+          NODE
+
       - name: Lint
         run: npm run lint
 

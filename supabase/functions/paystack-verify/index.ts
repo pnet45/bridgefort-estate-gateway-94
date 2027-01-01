@@ -62,16 +62,20 @@ serve(async (req) => {
     }
 
     const { data: membershipPurchase } = await admin.from('mlm_membership_purchases').select('id, package_code, status, user_id, amount, purchase_type').eq('paystack_reference', reference).maybeSingle();
+    const { data: bmcMembershipPurchase } = await admin.from('bmc_membership_purchases')
+      .select('id, package_code, status, user_id, package_price_snapshot')
+      .eq('paystack_reference', reference).maybeSingle();
 
     if (order && order.user_id !== authenticatedUserId) return json({ error: 'Forbidden' }, 403);
     if (membershipPurchase && membershipPurchase.user_id !== authenticatedUserId) return json({ error: 'Forbidden' }, 403);
-    if (order && membershipPurchase) return json({ error: 'Ambiguous payment reference' }, 409);
-    if (!order && !membershipPurchase && !isStartPlan && !isPromoInstallment) return json({ error: 'Payment reference is not associated with your account' }, 404);
+    if (bmcMembershipPurchase && bmcMembershipPurchase.user_id !== authenticatedUserId) return json({ error: 'Forbidden' }, 403);
+    if ([order, membershipPurchase, bmcMembershipPurchase].filter(Boolean).length > 1) return json({ error: 'Ambiguous payment reference' }, 409);
+    if (!order && !membershipPurchase && !bmcMembershipPurchase && !isStartPlan && !isPromoInstallment) return json({ error: 'Payment reference is not associated with your account' }, 404);
 
     // Estate orders allow a flexible partial payment. A normal property
     // checkout must equal the full order amount; an installment checkout may
     // be any positive amount up to the outstanding order balance.
-    if (order || membershipPurchase) {
+    if (order || membershipPurchase || bmcMembershipPurchase) {
       let expectedAmount: number | null = null;
       if (order) {
         const outstanding = Math.max(0, Number(order.total_amount || 0) - Number(order.amount_paid || 0));
@@ -86,6 +90,11 @@ serve(async (req) => {
         if (!pkg?.price) return json({ error: 'Membership package pricing is unavailable' }, 500);
         expectedAmount = Number(pkg.price);
         if (paidAmount + 1 < expectedAmount || paidAmount > expectedAmount + 1) return json({ status: false, message: 'Payment amount does not match the membership amount.' }, 400);
+      }
+      if (bmcMembershipPurchase) {
+        expectedAmount = Number(bmcMembershipPurchase.package_price_snapshot);
+        if (!Number.isFinite(expectedAmount) || expectedAmount <= 0) return json({ error: 'BMC membership package price snapshot is unavailable' }, 500);
+        if (paidAmount + 1 < expectedAmount || paidAmount > expectedAmount + 1) return json({ status: false, message: 'Payment amount does not match the BMC membership amount.' }, 400);
       }
     }
 
@@ -126,6 +135,13 @@ serve(async (req) => {
         if (completeError) throw completeError;
         if (completedPurchase) await admin.from('profiles').update({ current_package: pkg.package_code, is_pbo: true, is_active: true, updated_at: new Date().toISOString() }).eq('id', membershipPurchase.user_id);
       }
+    }
+    if (bmcMembershipPurchase && bmcMembershipPurchase.status === 'pending') {
+      const { error: bmcCompleteError } = await admin.rpc('complete_bmc_membership_purchase', {
+        _paystack_reference: reference,
+        _paid_amount: paidAmount,
+      });
+      if (bmcCompleteError) throw bmcCompleteError;
     }
 
     return json(data, response.status);
