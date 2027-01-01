@@ -4,6 +4,7 @@ create role authenticated;
 create role anon;
 create role service_role;
 create schema auth;
+create table auth.users (id uuid primary key);
 create or replace function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
 create table public.crm_automation_campaigns (
   id uuid primary key default gen_random_uuid(),
@@ -43,7 +44,9 @@ create table public.marketing_catalogue (
   updated_at timestamptz not null default now(),
   unique(source_table,source_id)
 );
+\ir ../migrations/20261007082000_add_email_preferences.sql
 \ir ../migrations/20270101110000_marketing_campaign_automation.sql
+\ir ../migrations/20270101150000_enforce_email_preference_writes.sql
 
 do $$
 declare
@@ -89,6 +92,12 @@ begin
     or has_table_privilege('authenticated','public.marketing_email_unsubscribe_tokens','select') then
     raise exception 'Marketing suppression and unsubscribe token tables must not be exposed to clients';
   end if;
-end $$;
+  if not has_table_privilege('authenticated','public.email_preferences','select')
+    or has_table_privilege('authenticated','public.email_preferences','insert')
+    or has_table_privilege('authenticated','public.email_preferences','update')
+    or has_table_privilege('authenticated','public.email_preferences','delete') then
+    raise exception 'Clients must read their own email preferences but only the preference endpoint may write them';
+  end if;
+end $;
 
-select 'marketing campaign automation smoke tests passed' as result;
+select 'marketing campaign automation and email preference smoke tests passed' as result;
