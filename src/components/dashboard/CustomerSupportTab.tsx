@@ -40,7 +40,6 @@ const CustomerSupportTab: React.FC = () => {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [subject, setSubject] = useState('');
   const [category, setCategory] = useState('inquiry');
-  const [priority, setPriority] = useState('normal');
   const [description, setDescription] = useState('');
   const [replyText, setReplyText] = useState('');
   const [filter, setFilter] = useState('all');
@@ -87,7 +86,7 @@ const CustomerSupportTab: React.FC = () => {
     if (!user?.id || !subject.trim() || description.trim().length < 10) return;
     setSaving(true);
     const { data, error } = await db.from('support_tickets')
-      .insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() })
+      .insert({ requester_id: user.id, subject: subject.trim(), category, priority: 'normal', description: description.trim() })
       .select('ticket_number')
       .single();
     setSaving(false);
@@ -98,7 +97,6 @@ const CustomerSupportTab: React.FC = () => {
     setSubject('');
     setDescription('');
     setCategory('inquiry');
-    setPriority('normal');
     toast({ title: 'Support request submitted', description: `Reference: ${data?.ticket_number || 'pending'}` });
     await loadTickets();
   };
@@ -140,32 +138,6 @@ const CustomerSupportTab: React.FC = () => {
               <div className="space-y-1.5">
                 <Label htmlFor="customer-support-subject">Subject</Label>
                 <Input id="customer-support-subject" value={subject} onChange={event => setSubject(event.target.value)} maxLength={160} required placeholder="What do you need help with?" />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Request type</Label>
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="inquiry">Enquiry</SelectItem>
-                      <SelectItem value="complaint">Complaint</SelectItem>
-                      <SelectItem value="help">Technical help</SelectItem>
-                      <SelectItem value="suggestion">Suggestion</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Priority</Label>
-                  <Select value={priority} onValueChange={setPriority}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="low">Low</SelectItem>
-                      <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="urgent">Urgent</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="customer-support-description">Details</Label>
