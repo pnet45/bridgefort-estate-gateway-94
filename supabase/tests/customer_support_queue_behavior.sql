@@ -48,6 +48,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'FAIL: CRM activity timeline was not updated for the support ticket';
   END IF;
+  UPDATE public.support_tickets SET status='in_progress', assigned_to=cs_admin WHERE id=cs_ticket;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.service_journeys j
+    JOIN public.support_tickets t ON t.service_journey_id = j.id
+    WHERE t.id=cs_ticket AND j.status='IN_PROGRESS' AND j.assigned_to=cs_admin
+  ) THEN
+    RAISE EXCEPTION 'FAIL: support status or assignment was not synchronized to the CRM journey';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.crm_activities
+    WHERE journey_id = (SELECT service_journey_id FROM public.support_tickets WHERE id = cs_ticket)
+      AND activity_type = 'SUPPORT_TICKET_STATUS_CHANGED'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: support status change was not added to the CRM timeline';
+  END IF;
 
   PERFORM set_config('request.jwt.claim.sub', other_user::text, false);
   INSERT INTO public.support_tickets(requester_id,subject,category,description,priority)
