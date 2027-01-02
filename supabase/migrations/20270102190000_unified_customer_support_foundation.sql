@@ -68,6 +68,11 @@ BEGIN
     NEW.department := 'it';
   END IF;
 
+  -- Requesters cannot self-assign an urgent SLA; authorised staff may set priority.
+  IF NOT public.is_support_department_admin(auth.uid(), NEW.department) THEN
+    NEW.priority := 'normal';
+  END IF;
+
   IF NEW.ticket_number LIKE 'BF-IT-%' AND NEW.department <> 'it' THEN
     NEW.ticket_number := regexp_replace(NEW.ticket_number, '^BF-IT-', 'BF-CS-');
   ELSIF NEW.ticket_number LIKE 'BF-CS-%' AND NEW.department = 'it' THEN
