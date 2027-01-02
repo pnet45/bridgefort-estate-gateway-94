@@ -24,12 +24,32 @@ Deno.serve(async (req) => {
   const declaredLength = Number(req.headers.get("content-length") || 0);
   if (declaredLength > 35 * 1024 * 1024) return json({ error: "Total upload size exceeds 35 MB" }, 413);
 
-  // Enforce the actual body size too; Content-Length may be absent or misleading.
-  let rawBody: ArrayBuffer;
-  try { rawBody = await req.arrayBuffer(); } catch {
+  // Enforce the actual body size while streaming; do not buffer an unbounded request.
+  const bodyReader = req.body?.getReader();
+  if (!bodyReader) return json({ error: "The application upload could not be read." }, 400);
+  const bodyChunks: Uint8Array[] = [];
+  let bodyBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await bodyReader.read();
+      if (done) break;
+      bodyBytes += value.byteLength;
+      if (bodyBytes > 35 * 1024 * 1024) {
+        await bodyReader.cancel();
+        return json({ error: "Total upload size exceeds 35 MB" }, 413);
+      }
+      bodyChunks.push(value);
+    }
+  } catch {
+    await bodyReader.cancel().catch(() => undefined);
     return json({ error: "The application upload could not be read." }, 400);
   }
-  if (rawBody.byteLength > 35 * 1024 * 1024) return json({ error: "Total upload size exceeds 35 MB" }, 413);
+  const rawBody = new Uint8Array(bodyBytes);
+  let bodyOffset = 0;
+  for (const chunk of bodyChunks) {
+    rawBody.set(chunk, bodyOffset);
+    bodyOffset += chunk.byteLength;
+  }
 
   let form: FormData;
   try {
