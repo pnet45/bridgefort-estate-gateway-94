@@ -28,6 +28,7 @@ BEGIN
     RAISE EXCEPTION 'FAIL: SLA deadline was not assigned';
   END IF;
 
+  PERFORM set_config('request.jwt.claim.sub', other_user::text, false);
   INSERT INTO public.support_tickets(requester_id,subject,category,description,priority)
   VALUES (other_user,'Cannot sign in','help','The portal login returns an error on my phone.','urgent')
   RETURNING id,department,ticket_number INTO it_ticket,dept,ref;
