@@ -1,5 +1,6 @@
 -- Department-isolated support queue and SLA regression tests.
 \set ON_ERROR_STOP on
+BEGIN;
 INSERT INTO public.admin_roles(user_id, role_name)
 VALUES ('10000000-0000-0000-0000-000000000008','admin_cs')
 ON CONFLICT DO NOTHING;
@@ -63,4 +64,4 @@ BEGIN
   RAISE NOTICE 'PASS: department routing, ticket prefixes, SLA deadline, department isolation and private internal notes';
 END $;
 RESET ROLE;
-DELETE FROM public.admin_roles WHERE user_id = '10000000-0000-0000-0000-000000000008' AND role_name = 'admin_cs';
+ROLLBACK;
