@@ -256,3 +256,47 @@ DROP TRIGGER IF EXISTS support_ticket_sync_to_crm ON public.support_tickets;
 CREATE TRIGGER support_ticket_sync_to_crm
   AFTER INSERT ON public.support_tickets
   FOR EACH ROW EXECUTE FUNCTION public.sync_support_ticket_to_crm();
+
+-- Keep the linked CRM journey and customer timeline in sync with support triage.
+CREATE OR REPLACE FUNCTION public.sync_support_ticket_status_to_crm()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.service_journey_id IS NOT NULL THEN
+    UPDATE public.service_journeys
+    SET status = CASE NEW.status
+          WHEN 'open' THEN 'NEW'
+          WHEN 'in_progress' THEN 'IN_PROGRESS'
+          WHEN 'waiting_on_user' THEN 'WAITING_FOR_CLIENT'
+          WHEN 'resolved' THEN 'COMPLETED'
+          WHEN 'closed' THEN 'CLOSED'
+          ELSE status
+        END,
+        priority = upper(NEW.priority),
+        assigned_to = NEW.assigned_to,
+        updated_at = now()
+    WHERE id = NEW.service_journey_id;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    INSERT INTO public.crm_activities (
+      lead_id, journey_id, activity_type, subject, notes, created_by
+    )
+    VALUES (
+      NEW.crm_lead_id, NEW.service_journey_id, 'SUPPORT_TICKET_STATUS_CHANGED',
+      concat(NEW.ticket_number, ' · ', NEW.status),
+      concat('Status changed from ', OLD.status, ' to ', NEW.status),
+      auth.uid()
+    );
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.sync_support_ticket_status_to_crm() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS support_ticket_status_sync_to_crm ON public.support_tickets;
+CREATE TRIGGER support_ticket_status_sync_to_crm
+  AFTER UPDATE OF status, priority, assigned_to ON public.support_tickets
+  FOR EACH ROW EXECUTE FUNCTION public.sync_support_ticket_status_to_crm();
