@@ -53,7 +53,7 @@ begin
   -- Requester sees own ticket, not another person's ticket.
   perform set_config('request.jwt.claim.sub', other_user::text, false);
   insert into public.support_tickets(requester_id, subject, category, description)
-  values (other_user, 'Other user issue', 'inquiry', 'A separate issue owned by another user.')
+  values (other_user, 'Other user issue', 'help', 'A separate issue owned by another user.')
   returning id into other_ticket;
 
   perform set_config('request.jwt.claim.sub', requester::text, false);

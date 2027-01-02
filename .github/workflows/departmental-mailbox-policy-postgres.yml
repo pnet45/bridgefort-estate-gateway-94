@@ -108,6 +108,18 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin_support_ticketing_policy_behavior.sql
+      - name: Build disposable CRM linkage fixture for support tickets
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/customer_support_crm_fixture.sql
+      - name: Apply department-scoped customer support and SLA migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102190000_unified_customer_support_foundation.sql
+      - name: Verify customer support queue isolation and SLA routing
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/customer_support_queue_behavior.sql
       - name: Apply private IT live-chat migration to disposable database
         env:
           PGPASSWORD: postgres
