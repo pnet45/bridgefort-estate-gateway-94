@@ -15,7 +15,11 @@ type Filters = { status: string; source: string; priority: string };
 type Segment = { id: string; name: string; description: string | null; filters: Filters; is_shared: boolean; created_by: string };
 
 const EMPTY_FILTERS: Filters = { status: 'all', source: 'all', priority: 'all' };
-const titleCase = (value: string) => value.replace(/[_-]/g, ' ').replace(/\\b\\w/g, char => char.toUpperCase());\nconst matchesFilters = (lead: Lead, selected: Filters) =>\n  (selected.status === 'all' || lead.status === selected.status) &&\n  (selected.source === 'all' || (lead.source || 'other') === selected.source) &&\n  (selected.priority === 'all' || lead.priority === selected.priority);
+const titleCase = (value: string) => value.replace(/[_-]/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+const matchesFilters = (lead: Lead, selected: Filters) =>
+  (selected.status === 'all' || lead.status === selected.status) &&
+  (selected.source === 'all' || (lead.source || 'other') === selected.source) &&
+  (selected.priority === 'all' || lead.priority === selected.priority);
 
 const AdminCRMAttribution: React.FC = () => {
   const { user } = useAuth();
