@@ -41,6 +41,7 @@ const Services = lazy(() => import('@/pages/Services'));
 const Training = lazy(() => import('@/pages/Training'));
 const Career = lazy(() => import('@/pages/Career'));
 const CareerApplication = lazy(() => import('@/pages/CareerApplication'));
+const StaffApplication = lazy(() => import('@/pages/StaffApplication'));
 const Contact = lazy(() => import('@/pages/Contact'));
 const Blog = lazy(() => import('@/pages/Blog'));
 const BlogPost = lazy(() => import('@/pages/BlogPost'));
@@ -168,6 +169,7 @@ function AppLayout() {
                     <Route path="/travels/booking/:token" element={<TravelBookingStatus />} />
                     <Route path="/career" element={<Career />} />
                     <Route path="/career/apply" element={<CareerApplication />} />
+                    <Route path="/staff-application" element={<StaffApplication />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:id" element={<BlogPost />} />
