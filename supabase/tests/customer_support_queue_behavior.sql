@@ -48,6 +48,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'FAIL: CRM activity timeline was not updated for the support ticket';
   END IF;
+  PERFORM set_config('request.jwt.claim.sub', cs_admin::text, false);
   UPDATE public.support_tickets SET status='in_progress', assigned_to=cs_admin WHERE id=cs_ticket;
   IF NOT EXISTS (
     SELECT 1 FROM public.service_journeys j
