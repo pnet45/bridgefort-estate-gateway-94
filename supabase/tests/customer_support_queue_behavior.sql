@@ -61,5 +61,6 @@ BEGIN
   SELECT count(*) INTO n FROM public.support_ticket_messages WHERE ticket_id=cs_ticket AND is_internal;
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: requester can read internal Customer Service notes'; END IF;
   RAISE NOTICE 'PASS: department routing, ticket prefixes, SLA deadline, department isolation and private internal notes';
-END $$;
+END $;
 RESET ROLE;
+DELETE FROM public.admin_roles WHERE user_id = '10000000-0000-0000-0000-000000000008' AND role_name = 'admin_cs';
