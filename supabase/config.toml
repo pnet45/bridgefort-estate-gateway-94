@@ -115,3 +115,8 @@ verify_jwt = false
 # Unsubscribe endpoint validates a single-use token in-function.
 [functions.marketing-unsubscribe]
 verify_jwt = false
+
+
+# Public partner search validates requests and partner credentials in-function.
+[functions.booking-demand-api]
+verify_jwt = false
