@@ -1,12 +1,16 @@
-name: Departmental mailbox policy isolated PostgreSQL tests
-
-on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/**'
-      - 'supabase/tests/**'
-      - '.github/workflows/departmental-mailbox-policy-postgres.yml'
+      - name: Run support-ticket RLS behaviour tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/admin_support_ticketing_policy_behavior.sql
+      - name: Apply department-scoped customer support and SLA migration
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20270102190000_unified_customer_support_foundation.sql
+      - name: Verify customer support queue isolation and SLA routing
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/customer_support_queue_behavior.sql
+gres.yml'
   workflow_dispatch:
 
 permissions:
