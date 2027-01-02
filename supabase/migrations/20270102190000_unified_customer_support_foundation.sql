@@ -1,0 +1,166 @@
+-- Expand the existing support-ticket system into department-scoped customer support.
+-- Additive only: preserve historical tickets, message history and current IT workflows.
+ALTER TABLE public.support_tickets
+  ADD COLUMN IF NOT EXISTS department text NOT NULL DEFAULT 'customer_service',
+  ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'client_portal',
+  ADD COLUMN IF NOT EXISTS sla_due_at timestamptz,
+  ADD COLUMN IF NOT EXISTS first_response_at timestamptz,
+  ADD COLUMN IF NOT EXISTS closed_at timestamptz;
+
+-- All tickets that predate this migration belonged to the original IT queue.
+UPDATE public.support_tickets
+SET department = 'it'
+WHERE created_at IS NOT NULL;
+
+ALTER TABLE public.support_tickets
+  DROP CONSTRAINT IF EXISTS support_tickets_department_check,
+  ADD CONSTRAINT support_tickets_department_check
+    CHECK (department IN ('it','customer_service','sales','accounts','legal','operations','general')),
+  DROP CONSTRAINT IF EXISTS support_tickets_source_check,
+  ADD CONSTRAINT support_tickets_source_check
+    CHECK (source IN ('client_portal','website','email','phone','whatsapp','staff_created'));
+
+CREATE INDEX IF NOT EXISTS support_tickets_department_status_created_idx
+  ON public.support_tickets (department, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS support_tickets_sla_due_idx
+  ON public.support_tickets (sla_due_at)
+  WHERE status NOT IN ('resolved','closed');
+
+CREATE OR REPLACE FUNCTION public.is_support_department_admin(_user_id uuid, _department text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT _user_id = auth.uid()
+    AND (
+      COALESCE(public.is_global_admin(_user_id), false)
+      OR EXISTS (
+        SELECT 1
+        FROM public.admin_roles ar
+        WHERE ar.user_id = _user_id
+          AND (ar.expires_at IS NULL OR ar.expires_at > now())
+          AND (
+            ar.role_name IN ('admin_dir','super_admin','admin')
+            OR (_department = 'it' AND ar.role_name = 'admin_it')
+            OR (_department = 'customer_service' AND ar.role_name = 'admin_cs')
+            OR (_department = 'sales' AND ar.role_name = 'admin_sales')
+            OR (_department = 'accounts' AND ar.role_name = 'admin_acct')
+            OR (_department = 'legal' AND ar.role_name = 'admin_legal')
+            OR (_department = 'operations' AND ar.role_name = 'admin_adm')
+            OR (_department = 'general' AND ar.role_name IN ('admin_dir','super_admin','admin'))
+          )
+      )
+    );
+$$;
+REVOKE ALL ON FUNCTION public.is_support_department_admin(uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_support_department_admin(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.route_support_ticket_and_set_sla()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  -- Preserve the existing IT help path while routing general enquiries and
+  -- complaints to the Customer Service queue by default.
+  IF NEW.category = 'help' AND NEW.department = 'customer_service' THEN
+    NEW.department := 'it';
+  END IF;
+
+  IF NEW.ticket_number LIKE 'BF-IT-%' AND NEW.department <> 'it' THEN
+    NEW.ticket_number := regexp_replace(NEW.ticket_number, '^BF-IT-', 'BF-CS-');
+  ELSIF NEW.ticket_number LIKE 'BF-CS-%' AND NEW.department = 'it' THEN
+    NEW.ticket_number := regexp_replace(NEW.ticket_number, '^BF-CS-', 'BF-IT-');
+  END IF;
+
+  IF NEW.sla_due_at IS NULL THEN
+    NEW.sla_due_at := now() + CASE NEW.priority
+      WHEN 'urgent' THEN interval '4 hours'
+      WHEN 'high' THEN interval '8 hours'
+      WHEN 'normal' THEN interval '24 hours'
+      ELSE interval '72 hours'
+    END;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.route_support_ticket_and_set_sla() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS support_ticket_route_and_sla ON public.support_tickets;
+CREATE TRIGGER support_ticket_route_and_sla
+  BEFORE INSERT ON public.support_tickets
+  FOR EACH ROW EXECUTE FUNCTION public.route_support_ticket_and_set_sla();
+
+CREATE OR REPLACE FUNCTION public.set_support_ticket_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+  NEW.updated_at := now();
+  IF NEW.status IN ('resolved', 'closed') AND OLD.status NOT IN ('resolved', 'closed') THEN
+    NEW.resolved_at := now();
+    IF NEW.status = 'closed' THEN NEW.closed_at := now(); END IF;
+  ELSIF NEW.status NOT IN ('resolved', 'closed') THEN
+    NEW.resolved_at := NULL;
+    NEW.closed_at := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP POLICY IF EXISTS support_tickets_read_own_or_it ON public.support_tickets;
+DROP POLICY IF EXISTS support_tickets_update_it_only ON public.support_tickets;
+DROP POLICY IF EXISTS support_tickets_read_own_or_department_staff ON public.support_tickets;
+CREATE POLICY support_tickets_read_own_or_department_staff
+  ON public.support_tickets FOR SELECT TO authenticated
+  USING (
+    requester_id = (select auth.uid())
+    OR public.is_support_department_admin((select auth.uid()), department)
+  );
+CREATE POLICY support_tickets_update_department_staff
+  ON public.support_tickets FOR UPDATE TO authenticated
+  USING (public.is_support_department_admin((select auth.uid()), department))
+  WITH CHECK (public.is_support_department_admin((select auth.uid()), department));
+
+DROP POLICY IF EXISTS support_ticket_messages_read_visible ON public.support_ticket_messages;
+CREATE POLICY support_ticket_messages_read_visible
+  ON public.support_ticket_messages FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.support_tickets t
+      WHERE t.id = support_ticket_messages.ticket_id
+        AND public.is_support_department_admin((select auth.uid()), t.department)
+    )
+    OR (
+      is_internal = false
+      AND EXISTS (
+        SELECT 1 FROM public.support_tickets t
+        WHERE t.id = support_ticket_messages.ticket_id
+          AND t.requester_id = (select auth.uid())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS support_ticket_messages_create_visible ON public.support_ticket_messages;
+CREATE POLICY support_ticket_messages_create_visible
+  ON public.support_ticket_messages FOR INSERT TO authenticated
+  WITH CHECK (
+    author_id = (select auth.uid())
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.support_tickets t
+        WHERE t.id = support_ticket_messages.ticket_id
+          AND public.is_support_department_admin((select auth.uid()), t.department)
+      )
+      OR (
+        is_internal = false
+        AND EXISTS (
+          SELECT 1 FROM public.support_tickets t
+          WHERE t.id = support_ticket_messages.ticket_id
+            AND t.requester_id = (select auth.uid())
+        )
+      )
+    )
+  );
