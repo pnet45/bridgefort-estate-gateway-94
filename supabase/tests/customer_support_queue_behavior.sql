@@ -28,6 +28,26 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=cs_ticket AND sla_due_at IS NOT NULL AND priority='normal') THEN
     RAISE EXCEPTION 'FAIL: requester priority was not safely normalised or SLA deadline was not assigned';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.support_tickets t
+    JOIN public.service_journeys j ON j.id = t.service_journey_id
+    WHERE t.id = cs_ticket
+      AND t.crm_lead_id = '40000000-0000-0000-0000-000000000001'
+      AND j.lead_id = t.crm_lead_id
+      AND j.service_type = 'GENERAL_ENQUIRY'
+      AND j.source_record_type = 'support_ticket'
+      AND j.source_record_id = t.id
+  ) THEN
+    RAISE EXCEPTION 'FAIL: support ticket was not linked to its existing CRM lead and service journey';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.crm_activities
+    WHERE journey_id = (SELECT service_journey_id FROM public.support_tickets WHERE id = cs_ticket)
+      AND activity_type = 'SUPPORT_TICKET_CREATED'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: CRM activity timeline was not updated for the support ticket';
+  END IF;
 
   PERFORM set_config('request.jwt.claim.sub', other_user::text, false);
   INSERT INTO public.support_tickets(requester_id,subject,category,description,priority)
