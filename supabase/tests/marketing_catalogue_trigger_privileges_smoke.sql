@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Disposable PostgreSQL fixture. The migration is applied after trigger creation
 -- to prove that revoking RPC execution leaves installed triggers operational.
