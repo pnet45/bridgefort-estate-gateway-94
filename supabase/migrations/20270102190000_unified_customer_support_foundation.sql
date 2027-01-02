@@ -1,16 +1,15 @@
 -- Expand the existing support-ticket system into department-scoped customer support.
 -- Additive only: preserve historical tickets, message history and current IT workflows.
 ALTER TABLE public.support_tickets
-  ADD COLUMN IF NOT EXISTS department text NOT NULL DEFAULT 'customer_service',
+  ADD COLUMN IF NOT EXISTS department text NOT NULL DEFAULT 'it',
   ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'client_portal',
   ADD COLUMN IF NOT EXISTS sla_due_at timestamptz,
   ADD COLUMN IF NOT EXISTS first_response_at timestamptz,
   ADD COLUMN IF NOT EXISTS closed_at timestamptz;
 
--- All tickets that predate this migration belonged to the original IT queue.
-UPDATE public.support_tickets
-SET department = 'it'
-WHERE created_at IS NOT NULL;
+-- Preserve historical rows as IT tickets without firing the updated_at trigger.
+-- New tickets default to Customer Service; technical help is routed to IT.
+ALTER TABLE public.support_tickets ALTER COLUMN department SET DEFAULT 'customer_service';
 
 ALTER TABLE public.support_tickets
   DROP CONSTRAINT IF EXISTS support_tickets_department_check,
