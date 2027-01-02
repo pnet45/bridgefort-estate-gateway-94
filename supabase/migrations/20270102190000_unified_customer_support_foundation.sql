@@ -32,7 +32,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT _user_id = auth.uid()
+  SELECT COALESCE(_user_id = auth.uid(), false)
     AND (
       COALESCE(public.is_global_admin(_user_id), false)
       OR EXISTS (
@@ -54,7 +54,7 @@ AS $$
     );
 $$;
 REVOKE ALL ON FUNCTION public.is_support_department_admin(uuid,text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.is_support_department_admin(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_support_department_admin(uuid,text) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.route_support_ticket_and_set_sla()
 RETURNS trigger
