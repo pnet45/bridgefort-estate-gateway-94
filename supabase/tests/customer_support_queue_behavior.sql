@@ -25,8 +25,8 @@ BEGIN
   IF dept <> 'customer_service' OR ref NOT LIKE 'BF-CS-%' THEN
     RAISE EXCEPTION 'FAIL: customer enquiry was not routed to Customer Service with BF-CS reference';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=cs_ticket AND sla_due_at IS NOT NULL) THEN
-    RAISE EXCEPTION 'FAIL: SLA deadline was not assigned';
+  IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=cs_ticket AND sla_due_at IS NOT NULL AND priority='normal') THEN
+    RAISE EXCEPTION 'FAIL: requester priority was not safely normalised or SLA deadline was not assigned';
   END IF;
 
   PERFORM set_config('request.jwt.claim.sub', other_user::text, false);
