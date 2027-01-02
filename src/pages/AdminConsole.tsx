@@ -30,6 +30,7 @@ import DocumentationWorkflow from '@/components/admin/DocumentationWorkflow';
 import AdminActivityLogs from '@/components/admin/AdminActivityLogs';
 import AdminDailyReports from '@/components/admin/AdminDailyReports';
 import AdminHRWorkspace from '@/components/admin/AdminHRWorkspace';
+import AdminStaffApplications from '@/components/admin/AdminStaffApplications';
 import AdminNotificationCenter from '@/components/admin/AdminNotificationCenter';
 import AdminPropertyAnalytics from '@/components/admin/AdminPropertyAnalytics';
 import AdminMlmFunnelDashboard from '@/components/admin/AdminMlmFunnelDashboard';
@@ -117,6 +118,7 @@ const AdminConsole = () => {
     add('crm', hasPermission('admin:view_crm'));
     add('reports', canReviewReports);
     add('hr-workspace', canManageHR);
+    add('staff-applications', isGlobalAdmin);
     add('users', hasPermission('admin:view_users'));
     add('approvals', hasPermission('admin:view_approvals'));
     add('bmc-applications', hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin);
@@ -278,6 +280,7 @@ const AdminConsole = () => {
         {hasPermission('admin:view_crm') && <TabsTrigger data-value="crm" value="crm" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><CheckSquare className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>CRM</span></TabsTrigger>}
         {canReviewReports && <TabsTrigger data-value="reports" value="reports" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><FileText className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Reports</span></TabsTrigger>}
         {canManageHR && <TabsTrigger data-value="hr-workspace" value="hr-workspace" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Users className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Staff & Tasks</span></TabsTrigger>}
+        {isGlobalAdmin && <TabsTrigger data-value="staff-applications" value="staff-applications" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><FileText className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Staff Applications</span></TabsTrigger>}
         {hasPermission('admin:view_users') && <TabsTrigger data-value="users" value="users" className={`${ADMIN_TAB_CLASS} mt-3 border-t border-slate-200 pt-3 lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Users className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Users</span></TabsTrigger>}
         {hasPermission('admin:view_approvals') && <TabsTrigger data-value="approvals" value="approvals" className={`${ADMIN_TAB_CLASS} relative lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><UserCheck className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>Approvals</span>{pendingCount > 0 && <span className="ml-1 h-5 min-w-5 px-1 bg-red-500 rounded-full text-[10px] flex items-center justify-center text-white">{pendingCount > 99 ? '99+' : pendingCount}</span>}</TabsTrigger>}
         {(hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <TabsTrigger data-value="bmc-applications" value="bmc-applications" className={`${ADMIN_TAB_CLASS} lg:w-full lg:justify-start lg:min-h-10 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}><Building2 className="h-4 w-4 shrink-0"/><span className={sidebarCollapsed ? "lg:hidden" : ""}>BMC Applications</span></TabsTrigger>}
@@ -307,6 +310,7 @@ const AdminConsole = () => {
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="crm" className="min-w-0 space-y-6"><AdminBirthdayWidget/><AdminCRMWorkspace/><div className="grid grid-cols-1 lg:grid-cols-2 gap-6"><AdminTaskManager/><AdminCalendar/></div><div className="grid grid-cols-1 lg:grid-cols-3 gap-6"><AdminNotices/><AdminNotes/><AdminFileSharing/></div></PersistentTabsContent>
       {canReviewReports && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="reports" className="min-w-0"><AdminDailyReports/></PersistentTabsContent>}
       {canManageHR && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="hr-workspace" className="min-w-0"><AdminHRWorkspace/></PersistentTabsContent>}
+      {isGlobalAdmin && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="staff-applications" className="min-w-0"><AdminStaffApplications/></PersistentTabsContent>}
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="users" className="min-w-0"><UserManagementTab/></PersistentTabsContent>
       <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="approvals" className="min-w-0"><AdminApprovalsHub onCountChange={setPendingCount}/></PersistentTabsContent>
       {(hasPermission('admin:view_approvals') || hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin) && <PersistentTabsContent visitedTabs={visitedTabs} activeTab={activeTab} value="bmc-applications" className="min-w-0"><AdminBMCApplications canManage={hasPermission('admin:manage_bmc_partners') || hasPermission('admin:all') || isGlobalAdmin} /></PersistentTabsContent>}
