@@ -42,6 +42,11 @@ interface Lead {
   closing_notes: string | null;
   order_id: string | null;
   payment_id: string | null;
+  campaign_id?: string | null;
+  campaign_name?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
 }
 
 interface FollowUp {
@@ -189,6 +194,7 @@ const AdminCRMLeads: React.FC = () => {
   const [form, setForm] = useState({
     name: '', email: '', phone: '', source: 'website', status: 'new',
     estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '',
+    campaign_id: '', campaign_name: '', utm_source: '', utm_medium: '', utm_campaign: '',
   });
 
   const [followUpForm, setFollowUpForm] = useState({
@@ -291,6 +297,9 @@ const AdminCRMLeads: React.FC = () => {
       notes: form.notes || null, assigned_to: form.assigned_to || null, priority: form.priority,
       estate_id: selectedProperty?.kind === 'estate' ? selectedProperty.id : null,
       listing_id: selectedProperty?.kind === 'listing' ? selectedProperty.id : null,
+      campaign_id: form.campaign_id.trim() || null, campaign_name: form.campaign_name.trim() || null,
+      utm_source: form.utm_source.trim() || null, utm_medium: form.utm_medium.trim() || null,
+      utm_campaign: form.utm_campaign.trim() || null,
     };
     if (editingLead) {
       const { error } = await supabase.from('crm_leads')
@@ -305,7 +314,7 @@ const AdminCRMLeads: React.FC = () => {
     }
     setIsFormOpen(false);
     setEditingLead(null);
-    setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '' });
+    setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '', campaign_id: '', campaign_name: '', utm_source: '', utm_medium: '', utm_campaign: '' });
     fetchLeads();
   };
 
@@ -675,7 +684,7 @@ const AdminCRMLeads: React.FC = () => {
         }} className="gap-1 border-border text-foreground">
           <UsersIcon className="h-4 w-4" /> {bulkAssigning ? 'Assigning…' : 'Auto-assign unassigned'}
         </Button>}
-        <Button onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '' }); setIsFormOpen(true); }} className="gap-1">
+        <Button onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '', campaign_id: '', campaign_name: '', utm_source: '', utm_medium: '', utm_campaign: '' }); setIsFormOpen(true); }} className="gap-1">
           <Plus className="h-4 w-4" /> Add Lead
         </Button>
         <Button variant="outline" onClick={() => { setCsvHeaders([]); setCsvRows([]); setCsvMappings({}); setCsvFileName(''); setCsvFileError(''); setIsImportOpen(true); }} className="gap-1 border-slate-200 text-slate-900 hover:bg-white">
@@ -698,7 +707,7 @@ const AdminCRMLeads: React.FC = () => {
                     <h3 className="mt-3 text-sm font-semibold text-slate-900">{totalCount === 0 ? 'No leads yet' : 'No leads match these filters'}</h3>
                     <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">{totalCount === 0 ? 'Add your first lead to start tracking inquiries, follow-ups and conversions.' : 'Try a different search term or adjust the status, assignee, priority or source filters.'}</p>
                     {totalCount === 0 && (
-                      <Button className="mt-4 gap-2" onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '' }); setIsFormOpen(true); }}>
+                      <Button className="mt-4 gap-2" onClick={() => { setEditingLead(null); setForm({ name: '', email: '', phone: '', source: 'website', status: 'new', estate_interest: '', notes: '', assigned_to: '', priority: 'medium', property_key: '', campaign_id: '', campaign_name: '', utm_source: '', utm_medium: '', utm_campaign: '' }); setIsFormOpen(true); }}>
                         <Plus className="h-4 w-4" /> Add your first lead
                       </Button>
                     )}
@@ -730,7 +739,7 @@ const AdminCRMLeads: React.FC = () => {
                         </div>
                         <div className="flex shrink-0 self-end sm:self-start gap-1">
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-600"
-                            onClick={e => { e.stopPropagation(); setEditingLead(lead); setForm({ name: lead.name, email: lead.email || '', phone: lead.phone || '', source: lead.source, status: lead.status, estate_interest: lead.estate_interest || '', notes: lead.notes || '', assigned_to: lead.assigned_to || '', priority: lead.priority, property_key: lead.estate_id ? `estate:${lead.estate_id}` : lead.listing_id ? `listing:${lead.listing_id}` : '' }); setIsFormOpen(true); }}>
+                            onClick={e => { e.stopPropagation(); setEditingLead(lead); setForm({ name: lead.name, email: lead.email || '', phone: lead.phone || '', source: lead.source, status: lead.status, estate_interest: lead.estate_interest || '', notes: lead.notes || '', assigned_to: lead.assigned_to || '', priority: lead.priority, property_key: lead.estate_id ? `estate:${lead.estate_id}` : lead.listing_id ? `listing:${lead.listing_id}` : '', campaign_id: lead.campaign_id || '', campaign_name: lead.campaign_name || '', utm_source: lead.utm_source || '', utm_medium: lead.utm_medium || '', utm_campaign: lead.utm_campaign || '' }); setIsFormOpen(true); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button variant="ghost" size="icon" className="h-7 w-7 text-red-400"
@@ -1014,6 +1023,16 @@ const AdminCRMLeads: React.FC = () => {
                   <SelectTrigger className="w-full min-w-0 bg-white border-slate-200 text-slate-900"><SelectValue /></SelectTrigger>
                   <SelectContent>{STATUSES.map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
                 </Select>
+              </div>
+            </div>
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Campaign attribution (optional)</p>
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                <div><Label className="text-slate-700">Campaign ID</Label><Input value={form.campaign_id} onChange={e => setForm(p => ({ ...p, campaign_id: e.target.value }))} placeholder="Internal campaign ID" className="bg-white text-slate-900" /></div>
+                <div><Label className="text-slate-700">Campaign name</Label><Input value={form.campaign_name} onChange={e => setForm(p => ({ ...p, campaign_name: e.target.value }))} placeholder="Campaign name" className="bg-white text-slate-900" /></div>
+                <div><Label className="text-slate-700">UTM source</Label><Input value={form.utm_source} onChange={e => setForm(p => ({ ...p, utm_source: e.target.value }))} placeholder="facebook, google, email" className="bg-white text-slate-900" /></div>
+                <div><Label className="text-slate-700">UTM medium</Label><Input value={form.utm_medium} onChange={e => setForm(p => ({ ...p, utm_medium: e.target.value }))} placeholder="cpc, social, newsletter" className="bg-white text-slate-900" /></div>
+                <div className="sm:col-span-2"><Label className="text-slate-700">UTM campaign</Label><Input value={form.utm_campaign} onChange={e => setForm(p => ({ ...p, utm_campaign: e.target.value }))} placeholder="Campaign tracking value" className="bg-white text-slate-900" /></div>
               </div>
             </div>
             <div className="min-w-0">
