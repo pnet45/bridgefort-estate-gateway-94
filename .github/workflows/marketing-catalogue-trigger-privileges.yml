@@ -1,0 +1,45 @@
+name: Marketing catalogue trigger privilege tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*restrict_marketing_catalogue_trigger_rpcs.sql'
+      - 'supabase/tests/marketing_catalogue_trigger_privileges_smoke.sql'
+      - '.github/workflows/marketing-catalogue-trigger-privileges.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/*restrict_marketing_catalogue_trigger_rpcs.sql'
+      - 'supabase/tests/marketing_catalogue_trigger_privileges_smoke.sql'
+      - '.github/workflows/marketing-catalogue-trigger-privileges.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  marketing-catalogue-trigger-privileges:
+    name: Verify trigger RPC restrictions without breaking catalogue sync
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bridgefort_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d bridgefort_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Verify privilege revocation and trigger behavior
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/marketing_catalogue_trigger_privileges_smoke.sql
