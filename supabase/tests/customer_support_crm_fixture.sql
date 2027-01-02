@@ -46,3 +46,5 @@ CREATE TABLE IF NOT EXISTS public.crm_activities (
 INSERT INTO public.crm_leads(id,name,customer_id)
 VALUES ('40000000-0000-0000-0000-000000000001','Existing CRM customer', '10000000-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
+
+GRANT SELECT ON public.crm_leads, public.service_journeys, public.crm_activities TO authenticated;
