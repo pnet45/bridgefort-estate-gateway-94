@@ -6,7 +6,7 @@ VALUES ('10000000-0000-0000-0000-000000000008','admin_cs')
 ON CONFLICT DO NOTHING;
 
 SET ROLE authenticated;
-DO $$
+DO $support_test$
 DECLARE
   requester uuid := '10000000-0000-0000-0000-000000000001';
   other_user uuid := '10000000-0000-0000-0000-000000000010';
@@ -97,6 +97,6 @@ BEGIN
   SELECT count(*) INTO n FROM public.support_ticket_messages WHERE ticket_id=cs_ticket AND is_internal;
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: requester can read internal Customer Service notes'; END IF;
   RAISE NOTICE 'PASS: department routing, ticket prefixes, SLA deadline, department isolation and private internal notes';
-END $;
+END $support_test$;
 RESET ROLE;
 ROLLBACK;
