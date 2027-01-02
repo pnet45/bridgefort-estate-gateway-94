@@ -18,18 +18,21 @@ const db = supabase as any;
 const statusLabel: Record<string,string> = { open: 'Open', in_progress: 'In progress', waiting_on_user: 'Waiting for you', resolved: 'Resolved', closed: 'Closed' };
 const AdminITSupport: React.FC = () => {
   const { user, profile, roles, userRole } = useAuth();
-  const isITSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '');\n  const isCustomerServiceAdmin = roles?.includes('admin_cs') || userRole === 'admin_cs';\n  const isSupportAdmin = isITSupportAdmin || isCustomerServiceAdmin;
+  const isITSupportAdmin = roles?.some(role => ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(role)) || ['admin_it', 'admin_dir', 'super_admin', 'admin'].includes(userRole || '');
+  const isCustomerServiceAdmin = roles?.includes('admin_cs') || userRole === 'admin_cs';
+  const isSupportAdmin = isITSupportAdmin || isCustomerServiceAdmin;
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [migrationReady, setMigrationReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [subject, setSubject] = useState('');
-  const [category, setCategory] = useState('help');
+  const [category, setCategory] = useState(isCustomerServiceAdmin && !isITSupportAdmin ? 'inquiry' : 'help');
   const [priority, setPriority] = useState('normal');
   const [description, setDescription] = useState('');
   const [filter, setFilter] = useState('all');
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');\n  const [internalNote, setInternalNote] = useState(false);
+  const [replyText, setReplyText] = useState('');
+  const [internalNote, setInternalNote] = useState(false);
   const [messages, setMessages] = useState<Record<string, Array<{ id: string; body: string; author_id: string; created_at: string; is_internal: boolean }>>>({});
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -67,7 +70,7 @@ const AdminITSupport: React.FC = () => {
     const { data: createdTicket, error } = await db.from('support_tickets').insert({ requester_id: user.id, subject: subject.trim(), category, priority, description: description.trim() }).select('ticket_number').single();
     setSaving(false);
     if (error) { toast({ title: 'Ticket could not be submitted', description: error.message, variant: 'destructive' }); return; }
-    setSubject(''); setDescription(''); setCategory('help'); setPriority('normal');
+    setSubject(''); setDescription(''); setCategory(isCustomerServiceAdmin && !isITSupportAdmin ? 'inquiry' : 'help'); setPriority('normal');
     toast({ title: 'Support ticket submitted', description: 'Reference: ' + (createdTicket?.ticket_number || 'pending') + '. Keep this reference for follow-up.' });
     await load();
   };
@@ -84,7 +87,7 @@ const AdminITSupport: React.FC = () => {
     {isITSupportAdmin && <AdminITLiveChat />}
     <div className="grid gap-4 md:grid-cols-3">
       <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-violet-100 p-3 text-violet-800"><Headset className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">{isCustomerServiceAdmin && !isITSupportAdmin ? 'Customer Service Desk' : 'IT Support Desk'}</p><p className="font-semibold">{isCustomerServiceAdmin && !isITSupportAdmin ? 'Bridgefort Customer Service' : 'Bridgefort IT'}</p></div></CardContent></Card>
-      <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-emerald-100 p-3 text-emerald-800"><Phone className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Call IT Support</p><a className="font-semibold underline" href="tel:07067318720">07067318720</a></div></CardContent></Card>
+      <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-emerald-100 p-3 text-emerald-800"><Phone className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">{isCustomerServiceAdmin && !isITSupportAdmin ? 'Support desk phone' : 'Call IT Support'}</p><a className="font-semibold underline" href="tel:07067318720">07067318720</a></div></CardContent></Card>
       <Card><CardContent className="flex items-center gap-3 p-5"><span className="rounded-xl bg-amber-100 p-3 text-amber-800"><Clock3 className="h-5 w-5"/></span><div><p className="text-xs text-muted-foreground">Ticket tracking</p><p className="font-semibold">Reference & status updates</p></div></CardContent></Card>
     </div>
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
