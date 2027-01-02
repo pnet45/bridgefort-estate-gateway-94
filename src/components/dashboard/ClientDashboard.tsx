@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Headset } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import OverviewTab from './tabs/OverviewTab';
 import ServiceJourneyTab from './tabs/ServiceJourneyTab';
@@ -18,7 +18,7 @@ import AttendanceTab from './AttendanceTab';
 import ProfilesManagementTab from './tabs/ProfilesManagementTab';
 import { ProfileLeaderboardTab } from './tabs/ProfileLeaderboardTab';
 import UserManagementTab from './tabs/UserManagementTab';
-import EmailPreferencesTab from './EmailPreferencesTab';
+import EmailPreferencesTab from './EmailPreferencesTab';\nimport CustomerSupportTab from './CustomerSupportTab';
 import { useAuth } from '@/contexts/auth';
 import { isAdminRole } from '@/lib/rbac';
 import { supabase } from '@/integrations/supabase/client';
@@ -110,6 +110,7 @@ const ClientDashboard = () => {
           <TabsTrigger value="inspections" className="min-w-0 whitespace-normal rounded-xl px-2 py-2 text-[11px] leading-tight text-center font-semibold lg:text-xs lg:text-left data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Inspections</TabsTrigger>
           <TabsTrigger value="payments" className="min-w-0 whitespace-normal rounded-xl px-2 py-2 text-[11px] leading-tight text-center font-semibold lg:text-xs lg:text-left data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Development &amp; Payments</TabsTrigger>
           <TabsTrigger value="email-preferences" className="min-w-0 whitespace-normal rounded-xl px-2 py-2 text-[11px] leading-tight text-center font-semibold lg:text-xs lg:text-left data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Email Preferences</TabsTrigger>
+          <TabsTrigger value="support" className="min-w-0 whitespace-normal rounded-xl px-2 py-2 text-[11px] leading-tight text-center font-semibold lg:text-xs lg:text-left data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]"><Headset className="mr-1 h-3.5 w-3.5" />Support</TabsTrigger>
           {canCreatePosts && <TabsTrigger value="blog" className="min-w-0 whitespace-normal rounded-xl px-2 py-2 text-[11px] leading-tight text-center font-semibold lg:text-xs lg:text-left data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.08),inset_-2px_-2px_5px_rgba(255,255,255,0.65)] dark:data-[state=active]:shadow-[inset_2px_2px_5px_rgba(0,0,0,0.45),inset_-1px_-1px_4px_rgba(255,255,255,0.04)]">Blog Posts</TabsTrigger>}
           {isAdmin && (
             <>
@@ -160,6 +161,10 @@ const ClientDashboard = () => {
 
         <TabsContent value="email-preferences" className="space-y-6">
           <EmailPreferencesTab />
+        </TabsContent>
+
+        <TabsContent value="support" className="min-w-0 space-y-6">
+          <CustomerSupportTab />
         </TabsContent>
 
         {canCreatePosts && (
