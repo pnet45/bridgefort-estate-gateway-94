@@ -9,6 +9,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
 END $$;
 
+GRANT USAGE ON SCHEMA public TO anon;
+
 CREATE TABLE public.marketing_catalogue (
   source_table text NOT NULL,
   source_id uuid NOT NULL,
