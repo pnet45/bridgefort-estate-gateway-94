@@ -43,6 +43,11 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'FAIL: admin_cs can see IT tickets'; END IF;
   INSERT INTO public.support_ticket_messages(ticket_id,author_id,body,is_internal)
   VALUES (cs_ticket,cs_admin,'Internal Customer Service triage note.',true);
+  INSERT INTO public.support_ticket_messages(ticket_id,author_id,body,is_internal)
+  VALUES (cs_ticket,cs_admin,'We are reviewing your enquiry.',false);
+  IF NOT EXISTS (SELECT 1 FROM public.support_tickets WHERE id=cs_ticket AND first_response_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'FAIL: first public response timestamp was not recorded';
+  END IF;
   SELECT count(*) INTO n FROM public.support_ticket_messages WHERE ticket_id=cs_ticket AND is_internal;
   IF n <> 1 THEN RAISE EXCEPTION 'FAIL: Customer Service cannot create/read internal notes'; END IF;
 
