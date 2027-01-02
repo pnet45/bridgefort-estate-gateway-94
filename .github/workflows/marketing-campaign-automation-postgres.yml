@@ -4,14 +4,30 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261007082000_add_email_preferences.sql'
       - 'supabase/migrations/20270101110000_marketing_campaign_automation.sql'
+      - 'supabase/migrations/20270101150000_enforce_email_preference_writes.sql'
       - 'supabase/tests/marketing_campaign_automation_smoke.sql'
+      - 'supabase/functions/_shared/marketing-email.ts'
+      - 'supabase/functions/_shared/marketing-email_test.ts'
+      - 'supabase/functions/manage-email-preferences/index.ts'
+      - 'supabase/functions/marketing-unsubscribe/index.ts'
+      - 'supabase/functions/send-email/index.ts'
+      - 'supabase/functions/send-inactive-account-reminders/index.ts'
       - '.github/workflows/marketing-campaign-automation-postgres.yml'
   push:
     branches: [main]
     paths:
+      - 'supabase/migrations/20261007082000_add_email_preferences.sql'
       - 'supabase/migrations/20270101110000_marketing_campaign_automation.sql'
+      - 'supabase/migrations/20270101150000_enforce_email_preference_writes.sql'
       - 'supabase/tests/marketing_campaign_automation_smoke.sql'
+      - 'supabase/functions/_shared/marketing-email.ts'
+      - 'supabase/functions/_shared/marketing-email_test.ts'
+      - 'supabase/functions/manage-email-preferences/index.ts'
+      - 'supabase/functions/marketing-unsubscribe/index.ts'
+      - 'supabase/functions/send-email/index.ts'
+      - 'supabase/functions/send-inactive-account-reminders/index.ts'
       - '.github/workflows/marketing-campaign-automation-postgres.yml'
 
 permissions:
@@ -39,7 +55,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Apply migration and verify campaign schedule, cycle rotation and idempotency
+      - name: Apply migrations and verify campaign schedule, rotation, idempotency and preference write controls
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/bridgefort_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/marketing_campaign_automation_smoke.sql
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test marketing unsubscribe token and footer helpers
+        run: deno test supabase/functions/_shared/marketing-email_test.ts
+      - name: Type-check marketing email preference and unsubscribe functions
+        run: |
+          deno check supabase/functions/manage-email-preferences/index.ts
+          deno check supabase/functions/marketing-unsubscribe/index.ts
+          deno check supabase/functions/send-email/index.ts
+          deno check supabase/functions/send-inactive-account-reminders/index.ts

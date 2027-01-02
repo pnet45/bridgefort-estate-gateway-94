@@ -4,7 +4,7 @@ import ProfileCompletionDashboard from '../ProfileCompletionDashboard';
 import ClientAnnouncements from './ClientAnnouncements';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Building2, CalendarDays, ClipboardList, FileText, Sprout, Wallet } from 'lucide-react';
+import { ArrowRight, Building2, CalendarDays, ClipboardList, FileText, Mail, Sprout, Wallet } from 'lucide-react';
 
 interface OverviewTabProps {
   inspections: any[];
@@ -20,6 +20,7 @@ const quickLinks = [
   { title: 'Payments', description: 'Review development fees and payments', tab: 'payments', icon: Wallet },
   { title: 'Inspections', description: 'View or request a property inspection', tab: 'inspections', icon: CalendarDays },
   { title: 'Agrovest', description: 'Track your Agrovest services', tab: 'agrovest', icon: Sprout },
+  { title: 'Email preferences', description: 'Choose which marketing emails and newsletters you receive', tab: 'email-preferences', icon: Mail },
 ];
 
 const OverviewTab: React.FC<OverviewTabProps> = ({ inspections, orders, loading, onNavigate }) => {

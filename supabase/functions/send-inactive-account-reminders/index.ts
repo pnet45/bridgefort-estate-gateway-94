@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.0";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { bridgefortEmail } from "../_shared/email-template.ts";
+import { appendMarketingUnsubscribe, buildMarketingUnsubscribeUrl, createMarketingUnsubscribeToken, marketingUnsubscribeHeaders, marketingUnsubscribeText } from "../_shared/marketing-email.ts";
 
 const supabase=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const resend=new Resend(Deno.env.get("RESEND_API_KEY")!);
@@ -23,11 +24,9 @@ async function record(c:any,count:number,status:string){await supabase.from("crm
 async function send(c:any,u:any,name:string,vars:Record<string,string>){
   const preferenceCategory = c.campaign_key === "birthday"
     ? "marketing"
-    : c.campaign_key === "allocation_update"
-      ? "property_updates"
-      : c.campaign_key === "payment_reminder"
-        ? null
-        : "account_updates";
+    : ["allocation_update", "payment_reminder", "development_fee_notice", "subscription_renewal"].includes(c.campaign_key)
+      ? null
+      : "account_updates";
   if (preferenceCategory) {
     const { data: allowed, error: preferenceError } = await supabase.rpc("email_preference_enabled", {
       p_user_id: u.id,
@@ -38,12 +37,32 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
   }
   const subject=replace(c.subject,vars);
   const body=replace(c.body,vars);
-  const html=c.campaign_key==="birthday"
+  let html=c.campaign_key==="birthday"
     ? bridgefortEmail(`<div style="text-align:center"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OG1xyBS3QYVc1kmKotJhSNVVEy/e55a464a-942f-4faf-b7e0-d0555df5572e.jpg" alt="Bridgefort Homes birthday greeting" width="600" style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto 22px;border:0" /><h1 style="margin:0 0 12px;color:#3b2057;font-size:26px">Happy Birthday, ${esc(name)}!</h1><p style="margin:0;color:#30283a">Wishing you a beautiful year filled with joy, good health, abundant blessings and greater achievements. Thank you for being part of the Bridgefort Homes family.</p><p style="margin:18px 0 0;color:#5b2a86;font-weight:700">With warm wishes,<br/>Bridgefort Homes Development Ltd.</p></div>`,{preheader:`Happy Birthday, ${name}! Warm wishes from Bridgefort Homes.`,tagline:"CELEBRATING YOU",footerSlogan:"Bringing your dreams home.",showCta:false})
     : c.campaign_key==="development_fee_notice"
       ? bridgefortEmail(`<div style="font-size:15px;line-height:1.75;color:#30283a">${body}</div>`,{preheader:"Important update regarding Development Fee and estate development activities.",tagline:"IMPORTANT CLIENT NOTICE",footerSlogan:"Bringing your dream home.",showCta:false})
       : branded(`<p>Dear <strong>${esc(name)}</strong>,</p><p>${body}</p><p>Warm regards,<br><strong>Bridgefort Homes Family</strong></p>`,subject);
-  const text=c.campaign_key==="development_fee_notice" ? plainText(body) : c.campaign_key==="birthday" ? `Happy Birthday, ${name}! Wishing you a beautiful year filled with joy, good health, abundant blessings and greater achievements. Thank you for being part of the Bridgefort Homes family. With warm wishes, Bridgefort Homes Development Ltd.` : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
+  let text=c.campaign_key==="development_fee_notice" ? plainText(body) : c.campaign_key==="birthday" ? `Happy Birthday, ${name}! Wishing you a beautiful year filled with joy, good health, abundant blessings and greater achievements. Thank you for being part of the Bridgefort Homes family. With warm wishes, Bridgefort Homes Development Ltd.` : (c.body||"").replace(/\\\\n/g,"\\n").replace(/\\{\\{name\\}\\}/g,name);
+  let deliveryHeaders: Record<string,string> = {};
+  if (preferenceCategory === "marketing") {
+    const recipientEmail = String(u.email || "").trim().toLowerCase();
+    const [{ data: suppression, error: suppressionError }, { data: inactiveSubscriber, error: subscriberError }, { data: inactiveSubscription, error: subscriptionError }] = await Promise.all([
+      supabase.from("marketing_email_suppressions").select("email").eq("email", recipientEmail).maybeSingle(),
+      supabase.from("newsletter_subscribers").select("id").ilike("email", recipientEmail).eq("is_active", false).limit(1),
+      supabase.from("newsletter_subscriptions").select("id").ilike("email", recipientEmail).eq("is_active", false).limit(1),
+    ]);
+    if (suppressionError || subscriberError || subscriptionError) throw suppressionError || subscriberError || subscriptionError;
+    if (suppression || inactiveSubscriber?.length || inactiveSubscription?.length) return { ok: true, skipped: true, preferenceCategory };
+    const { token, tokenHash } = await createMarketingUnsubscribeToken();
+    const { error: tokenError } = await supabase.from("marketing_email_unsubscribe_tokens").insert({
+      token_hash: tokenHash, email: recipientEmail, created_at: new Date().toISOString(),
+    });
+    if (tokenError) throw tokenError;
+    const unsubscribeUrl = buildMarketingUnsubscribeUrl(Deno.env.get("SUPABASE_URL")!, token);
+    html = appendMarketingUnsubscribe(html, unsubscribeUrl);
+    text = text + "\n\n" + marketingUnsubscribeText(unsubscribeUrl);
+    deliveryHeaders = marketingUnsubscribeHeaders(unsubscribeUrl);
+  }
   const eventKey=[c.campaign_key,u.id,today(),vars.status||vars.property_name||""].join(":");
   const now=new Date().toISOString();
   const {data:existing,error:existingError}=await supabase.from("email_delivery_events").select("id,status,attempt_count,retryable").eq("event_key",eventKey).maybeSingle();
@@ -54,10 +73,10 @@ async function send(c:any,u:any,name:string,vars:Record<string,string>){
     event_key:eventKey,recipient_email:u.email,recipient_user_id:u.id,recipient_name:name,subject,
     provider:"resend",sender_email:"info@bridgeforthomes.com",sender_name:"Bridgefort Homes Development Ltd.",
     template_key:c.campaign_key,source_function:"send-inactive-account-reminders",source_reference:eventKey,
-    status:"queued",attempt_count:attempt,metadata:vars,retryable:true,payload:{from:FROM,to:[u.email],subject,html,text},queued_at:now,updated_at:now
+    status:"queued",attempt_count:attempt,metadata:vars,retryable:true,payload:{from:FROM,to:[u.email],subject,html,text,...(Object.keys(deliveryHeaders).length?{headers:deliveryHeaders}:{})},queued_at:now,updated_at:now
   },{onConflict:"event_key"});
   if(queueError) throw queueError;
-  const r=await resend.emails.send({from:FROM,to:[u.email],subject,html,text});
+  const r=await resend.emails.send({from:FROM,to:[u.email],subject,html,text,...(Object.keys(deliveryHeaders).length?{headers:deliveryHeaders}:{})});
   const ok=!r.error;
   const providerId=(r.data as any)?.id||null;
   await supabase.from("email_delivery_events").update({
@@ -203,46 +222,7 @@ async function annualNewYear(c:any,n:any){
   if(claimError)throw claimError;
   if(!claimed)return{campaign:c.campaign_key,status:"already_claimed_queued_or_completed"};
   try{
-    const [authUsers,profiles,leads,subscribers]=await Promise.all([
-      allAuthUsers(),
-      allRows("profiles","id,first_name,last_name,is_active"),
-      allRows("crm_leads","id,name,email"),
-      allRows("newsletter_subscribers","id,email,is_active")
-    ]);
-    const profileById=new Map(profiles.map((p:any)=>[p.id,p]));
-    const recipients=new Map<string,{email:string,name:string,userId:string|null}>();
-    for(const u of authUsers){
-      if(!u.email||!u.email_confirmed_at||u.deleted_at||(u.banned_until&&new Date(u.banned_until)>new Date()))continue;
-      const p=profileById.get(u.id);
-      if(p?.is_active===false)continue;
-      const email=String(u.email).trim().toLowerCase();
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
-      const name=[p?.first_name,p?.last_name].filter(Boolean).join(" ").trim()||u.user_metadata?.full_name||u.user_metadata?.name||"Valued Bridgefort Member";
-      recipients.set(email,{email,name,userId:u.id});
-    }
-    for(const lead of leads){
-      const email=String(lead.email||"").trim().toLowerCase();
-      if(!email||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
-      if(!recipients.has(email))recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
-    }
-    for(const sub of subscribers){
-      if(sub.is_active===false)continue;
-      const email=String(sub.email||"").trim().toLowerCase();
-      if(!email||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))continue;
-      if(!recipients.has(email))recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
-    }
-
-    const preferenceAllowed=new Map<string,boolean>();
-    const accountRecipients=[...recipients.values()].filter((recipient)=>recipient.userId);
-    for(let offset=0;offset<accountRecipients.length;offset+=50){
-      const batch=accountRecipients.slice(offset,offset+50);
-      const preferences=await Promise.all(batch.map(async(recipient)=>{
-        const{data:allowed,error}=await supabase.rpc("email_preference_enabled",{p_user_id:recipient.userId,p_category:"marketing"});
-        if(error)throw error;
-        return[recipient.email,allowed!==false] as const;
-      }));
-      preferences.forEach(([email,allowed])=>preferenceAllowed.set(email,allowed));
-    }
+    const recipients=await marketingRecipients(true);
 
     const prefix="annual_new_year_greeting:"+year+":";
     const existingEvents:any[]=[];
@@ -255,9 +235,9 @@ async function annualNewYear(c:any,n:any){
     const existingByKey=new Map(existingEvents.map((event:any)=>[event.event_key,event]));
     const subject=replace(c.subject,{year:String(year)});
     const queueRows:any[]=[];
+    const tokenRows:any[]=[];
     let skipped=0,alreadyQueued=0;
-    for(const recipient of recipients.values()){
-      if(recipient.userId&&preferenceAllowed.get(recipient.email)===false){skipped++;continue}
+    for(const recipient of recipients){
       const eventKey=prefix+recipient.email;
       const existing:any=existingByKey.get(eventKey);
       if(existing?.status==="sent"||(existing?.status==="failed"&&existing.retryable===false)){skipped++;continue}
@@ -265,16 +245,27 @@ async function annualNewYear(c:any,n:any){
       const vars={name:recipient.name,year:String(year),previous_year:String(year-1)};
       const personalized=replace(c.body,vars);
       const shortMessage=`<div style="text-align:center"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OG1xyBS3QYVc1kmKotJhSNVVEy/bdcaba34-7514-4334-bdc9-20297acffc1a.jpg" alt="Bridgefort Homes Happy New Year 2027" width="680" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto 22px;border:0" /><p style="margin:0 0 12px">Dear <strong>${esc(recipient.name)}</strong>,</p><p style="margin:0 0 12px">Happy New Year ${year!}! Thank you for your trust and support. May 2027 bring you joy, good health, abundant blessings and greater opportunities.</p><p style="margin:0 0 12px">We look forward to serving you better and growing together.</p><p style="margin:0;color:#5b2a86;font-weight:700">Warm regards,<br/>Dr Dalvin Silva<br/>GMD/CEO, Bridgefort Homes Development Ltd.</p><p style="margin:12px 0 0;color:#a47a20;font-weight:700;font-style:italic">Bringing your dreams home.</p></div>`;
-      const html=bridgefortEmail(shortMessage,{preheader:"Happy New Year 2027 from Bridgefort Homes",tagline:"HAPPY NEW YEAR 2027",footerSlogan:"Bringing your dreams home.",showCta:false});
-      const textBody=plainText(shortMessage);
+      const {token,tokenHash}=await createMarketingUnsubscribeToken();
+      const unsubscribeUrl=buildMarketingUnsubscribeUrl(Deno.env.get("SUPABASE_URL")!,token);
+      tokenRows.push({token_hash:tokenHash,email:recipient.email,created_at:new Date().toISOString()});
+      const html=appendMarketingUnsubscribe(
+        bridgefortEmail(shortMessage,{preheader:"Happy New Year 2027 from Bridgefort Homes",tagline:"HAPPY NEW YEAR 2027",footerSlogan:"Bringing your dreams home.",showCta:false}),
+        unsubscribeUrl
+      );
+      const textBody=plainText(shortMessage)+"\n\n"+marketingUnsubscribeText(unsubscribeUrl);
+      const deliveryHeaders=marketingUnsubscribeHeaders(unsubscribeUrl);
       const now=new Date().toISOString();
       queueRows.push({
         event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
         subject,provider:"resend",sender_email:"info@bridgeforthomes.com",sender_name:"Bridgefort Homes Development Ltd.",
         template_key:"annual_new_year_greeting",source_function:"send-inactive-account-reminders",source_reference:eventKey,
         status:"queued",attempt_count:Number(existing?.attempt_count||0),metadata:{year,timezone:"Africa/Lagos"},retryable:true,
-        payload:{from:FROM,to:[recipient.email],subject,html,text:textBody},queued_at:now,updated_at:now
+        payload:{from:FROM,to:[recipient.email],subject,html,text:textBody,headers:deliveryHeaders},queued_at:now,updated_at:now
       });
+    }
+    for(let offset=0;offset<tokenRows.length;offset+=500){
+      const{error}=await supabase.from("marketing_email_unsubscribe_tokens").insert(tokenRows.slice(offset,offset+500));
+      if(error)throw error;
     }
     for(let offset=0;offset<queueRows.length;offset+=500){
       const{error}=await supabase.from("email_delivery_events").upsert(queueRows.slice(offset,offset+500),{onConflict:"event_key"});
@@ -282,16 +273,16 @@ async function annualNewYear(c:any,n:any){
     }
     const queued=alreadyQueued+queueRows.length;
     const noDeliveries=queued===0;
-    await supabase.from("new_year_email_runs").update({status:noDeliveries?"completed":"queued",completed_at:noDeliveries?new Date().toISOString():null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.size,updated_at:new Date().toISOString()}).eq("run_year",year);
+    await supabase.from("new_year_email_runs").update({status:noDeliveries?"completed":"queued",completed_at:noDeliveries?new Date().toISOString():null,lock_until:null,sent_count:0,failed_count:0,recipient_count:recipients.length,updated_at:new Date().toISOString()}).eq("run_year",year);
     await record(c,queued,noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery");
-    return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.size,status:noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery"};
+    return{campaign:c.campaign_key,year,queued,skipped,recipients:recipients.length,status:noDeliveries?"completed_no_eligible_recipients":"queued_for_delivery"};
   }catch(error){
     await supabase.from("new_year_email_runs").update({status:"pending",lock_until:null,updated_at:new Date().toISOString()}).eq("run_year",year);
     throw error;
   }
 }
 
-async function marketingRecipients(){
+async function marketingRecipients(includeAllLeadStatuses=false){
   const [authUsers,profiles,leads,subscribers,subscriptions,suppressions]=await Promise.all([
     allAuthUsers(),
     allRows("profiles","id,first_name,last_name,is_active"),
@@ -313,12 +304,18 @@ async function marketingRecipients(){
   }
   for(const lead of leads){
     const email=String(lead.email||"").trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase()))continue;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email)||(!includeAllLeadStatuses&&["won","lost","invalid","duplicate"].includes(String(lead.status||"").toLowerCase())))continue;
     recipients.set(email,{email,name:lead.name||"Valued Client",userId:null});
   }
   for(const subscriber of subscribers){
     if(subscriber.is_active===false)continue;
     const email=String(subscriber.email||"").trim().toLowerCase();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
+    recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
+  }
+  for(const subscription of subscriptions){
+    if(subscription.is_active===false)continue;
+    const email=String(subscription.email||"").trim().toLowerCase();
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||recipients.has(email))continue;
     recipients.set(email,{email,name:"Valued Bridgefort Subscriber",userId:null});
   }
@@ -337,12 +334,6 @@ async function marketingRecipients(){
   }
   return [...recipients.values()].filter((r)=>!suppressed.has(r.email)&&(!r.userId||preferenceAllowed.get(r.email)!==false));
 }
-function tokenString(){
-  const bytes=crypto.getRandomValues(new Uint8Array(32));
-  let binary="";
-  bytes.forEach((b)=>binary+=String.fromCharCode(b));
-  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
-}
 async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(recipient:any,unsubscribeUrl:string)=>string,metadata:any,productIds:string[]=[],runAlreadyClaimed=false){
   if(!runAlreadyClaimed){
     const {data:claimed,error:claimError}=await supabase.rpc("claim_marketing_campaign_run",{p_run_key:runKey,p_campaign_key:c.campaign_key});
@@ -355,14 +346,13 @@ async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(r
     const tokenRows:any[]=[];
     const now=new Date().toISOString();
     for(const recipient of recipients){
-      const token=tokenString();
-      const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
-      const tokenHash=Array.from(new Uint8Array(digest)).map((b)=>b.toString(16).padStart(2,"0")).join("");
-      const unsubscribeUrl=WEBSITE+"/functions/v1/marketing-unsubscribe?token="+token;
+      const {token,tokenHash}=await createMarketingUnsubscribeToken();
+      const unsubscribeUrl=buildMarketingUnsubscribeUrl(Deno.env.get("SUPABASE_URL")!,token);
       tokenRows.push({token_hash:tokenHash,email:recipient.email,created_at:now});
       const personalizedSubject=replace(subject,{name:recipient.name,month_name:metadata.month_name||"",date:metadata.date||""});
-      const html=buildHtml(recipient,unsubscribeUrl);
-      const text=plainText(html);
+      const html=appendMarketingUnsubscribe(buildHtml(recipient,unsubscribeUrl),unsubscribeUrl);
+      const text=plainText(html)+"\n\n"+marketingUnsubscribeText(unsubscribeUrl);
+      const deliveryHeaders=marketingUnsubscribeHeaders(unsubscribeUrl);
       const eventKey=runKey+":"+recipient.email;
       queueRows.push({
         event_key:eventKey,recipient_email:recipient.email,recipient_user_id:recipient.userId,recipient_name:recipient.name,
@@ -370,7 +360,7 @@ async function queueMarketingRun(c:any,runKey:string,subject:string,buildHtml:(r
         sender_name:"Bridgefort Homes Development Ltd.",template_key:c.campaign_key,
         source_function:"send-inactive-account-reminders",source_reference:runKey,
         status:"queued",attempt_count:0,retryable:true,metadata:{...metadata,unsubscribe:true,product_ids:productIds},
-        payload:{from:FROM,to:[recipient.email],subject:personalizedSubject,html,text},queued_at:now,updated_at:now
+        payload:{from:FROM,to:[recipient.email],subject:personalizedSubject,html,text,headers:deliveryHeaders},queued_at:now,updated_at:now
       });
     }
     for(let offset=0;offset<tokenRows.length;offset+=500){
@@ -403,7 +393,7 @@ async function newMonthGreeting(c:any,n:any){
       '<h2 style="color:#5b2a86;margin:12px 0">Happy New Month of '+esc(monthName)+'!</h2>'+
       '<p>May this new month bring fresh opportunities, progress, good health and positive results. Thank you for being part of the Bridgefort family. We look forward to serving you across Homes, Travels and Agrovest.</p>'+
       '<p style="font-weight:700;color:#5b2a86">Bringing your dreams home.</p>'+
-      '<p style="font-size:12px;color:#786b82;margin-top:28px">You are receiving this marketing update because you have a Bridgefort account, enquiry or active subscription. <a href="'+esc(unsubscribeUrl)+'" style="color:#5b2a86">Unsubscribe from marketing emails</a>.</p>';
+      '';
     return branded(body,"A new month of opportunities from Bridgefort Homes.");
   },{year:n.year,month:n.month,month_name:monthName,timezone:"Africa/Lagos"});
 }
@@ -453,7 +443,7 @@ async function fortnightlyMarketingProducts(c:any,n:any){
       }).join("");
       const body='<p>Dear <strong>'+esc(recipient.name)+'</strong>,</p><p>Here are three selected opportunities from Bridgefort Homes, Travels and Agrovest for you to explore.</p>'+cards+
         '<p>Contact our team if you would like more information about any of these opportunities.</p>'+
-        '<p style="font-size:12px;color:#786b82;margin-top:28px">You are receiving this marketing update because you have a Bridgefort account, enquiry or active subscription. <a href="'+esc(unsubscribeUrl)+'" style="color:#5b2a86">Unsubscribe from marketing emails</a>.</p>';
+        '';
       return branded(body,"Three selected Bridgefort opportunities.");
     };
     const result=await queueMarketingRun(c,runKey,subject,htmlFor,{date:dateLabel,timezone:"Africa/Lagos",product_count:3},productIds,true);
