@@ -98,10 +98,10 @@ SET search_path = public
 AS $$
 BEGIN
   NEW.updated_at := now();
-  IF NEW.status IN ('resolved', 'closed') AND OLD.status NOT IN ('resolved', 'closed') THEN
-    NEW.resolved_at := now();
-    IF NEW.status = 'closed' THEN NEW.closed_at := now(); END IF;
-  ELSIF NEW.status NOT IN ('resolved', 'closed') THEN
+  IF NEW.status IN ('resolved', 'closed') THEN
+    IF OLD.status NOT IN ('resolved', 'closed') THEN NEW.resolved_at := now(); END IF;
+    IF NEW.status = 'closed' AND OLD.status <> 'closed' THEN NEW.closed_at := now(); END IF;
+  ELSE
     NEW.resolved_at := NULL;
     NEW.closed_at := NULL;
   END IF;
@@ -163,3 +163,29 @@ CREATE POLICY support_ticket_messages_create_visible
       )
     )
   );
+
+-- Record the first public response from the ticket's authorised department.
+CREATE OR REPLACE FUNCTION public.record_support_ticket_first_response()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.is_internal = false AND EXISTS (
+    SELECT 1 FROM public.support_tickets t
+    WHERE t.id = NEW.ticket_id
+      AND public.is_support_department_admin(NEW.author_id, t.department)
+  ) THEN
+    UPDATE public.support_tickets
+    SET first_response_at = COALESCE(first_response_at, NEW.created_at)
+    WHERE id = NEW.ticket_id;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.record_support_ticket_first_response() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS support_ticket_first_public_response ON public.support_ticket_messages;
+CREATE TRIGGER support_ticket_first_public_response
+  AFTER INSERT ON public.support_ticket_messages
+  FOR EACH ROW EXECUTE FUNCTION public.record_support_ticket_first_response();
