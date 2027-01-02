@@ -123,7 +123,7 @@ const Blog = () => {
                   <h2 className="mt-4 max-w-3xl text-3xl font-black leading-tight text-white md:text-5xl">{featured.title}</h2>
                   <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-200 md:text-base">{featured.excerpt}</p>
                   <div className="mt-6 flex flex-wrap items-center gap-3">
-                    <Link to={`/blog/${featured.id}`} state={articleNavigationState} className="inline-flex items-center gap-2 rounded-xl bg-card px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-muted">Read story <ArrowRight className="h-4 w-4" /></Link>
+                    <Link to={`/blog/${featured.id}`} state={articleNavigationState} className="inline-flex items-center gap-2 rounded-xl bg-estate-blue px-4 py-2.5 text-sm font-bold text-white hover:bg-estate-darkBlue">Read story <ArrowRight className="h-4 w-4" /></Link>
                     <button type="button" onClick={() => shareArticle(featured.id, featured.title)} className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-card/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-card/15"><Share2 className="h-4 w-4" /> Share</button>
                   </div>
                 </div>
@@ -181,7 +181,7 @@ const Blog = () => {
                       <h3 className="mt-3 line-clamp-2 text-xl font-bold leading-7 text-foreground group-hover:text-estate-blue">{post.title}</h3>
                       <p className="mt-3 line-clamp-3 text-sm leading-6 text-muted-foreground">{post.excerpt}</p>
                       <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-                        <Link to={`/blog/${post.id}`} state={articleNavigationState} className="inline-flex items-center gap-2 text-sm font-bold text-estate-blue">Read article <ArrowRight className="h-4 w-4" /></Link>
+                        <Link to={`/blog/${post.id}`} state={articleNavigationState} className="inline-flex items-center gap-2 text-sm font-bold text-estate-blue dark:text-blue-300">Read article <ArrowRight className="h-4 w-4" /></Link>
                         <button type="button" aria-label={`Share ${post.title}`} onClick={() => shareArticle(post.id, post.title)} className="rounded-full border border-border p-2 text-muted-foreground transition hover:border-estate-blue/30 hover:text-estate-blue"><Share2 className="h-4 w-4" /></button>
                       </div>
                     </div>

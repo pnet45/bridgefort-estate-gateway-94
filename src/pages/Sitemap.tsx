@@ -82,20 +82,20 @@ const sitemapData = [
 
 const Sitemap = () => {
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar />
       <main className="flex-grow pt-24 pb-16">
         <div className="container-custom">
-          <div className="bg-white rounded-lg shadow-md p-8">
-            <h1 className="text-3xl font-bold mb-10 text-center text-estate-blue">Sitemap & Navigation</h1>
+          <div className="bg-card border border-border rounded-lg shadow-md p-4 sm:p-6 md:p-8">
+            <h1 className="text-3xl font-bold mb-10 text-center text-estate-blue dark:text-purple-300">Sitemap & Navigation</h1>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-10">
               {sitemapData.map((section, index) => (
                 <div key={index} className="mb-6">
-                  <h2 className="text-xl font-semibold mb-4 pb-2 border-b border-gray-200">{section.title}</h2>
+                  <h2 className="text-xl font-semibold mb-4 pb-2 border-b border-border">{section.title}</h2>
                   <ul className="space-y-2">
                     {section.links.map((link, linkIndex) => (
                       <li key={linkIndex}>
-                        <Link to={link.path} className="text-gray-700 hover:text-estate-blue transition duration-200">
+                        <Link to={link.path} className="text-foreground hover:text-estate-purple dark:hover:text-purple-300 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estate-purple focus-visible:ring-offset-2 rounded-sm">
                           {link.name}
                         </Link>
                       </li>
@@ -104,7 +104,7 @@ const Sitemap = () => {
                 </div>
               ))}
             </div>
-            <div className="mt-10 text-xs text-center text-gray-400">
+            <div className="mt-10 text-xs text-center text-muted-foreground">
               <p>Bridgefort Homes Development Ltd is a fully corporate e-commerce platform providing digital real estate, land banking, investment and education, fully compliant with Nigerian regulations and best global practice.</p>
             </div>
           </div>

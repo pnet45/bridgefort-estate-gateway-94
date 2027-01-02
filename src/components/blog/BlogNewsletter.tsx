@@ -58,26 +58,29 @@ const BlogNewsletter = () => {
   };
 
   return (
-    <section className="py-16 bg-gray-100">
+    <section className="py-12 sm:py-16 bg-muted/40">
       <div className="container-custom">
         <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-estate-blue mb-4">Subscribe to Our Newsletter</h2>
-          <p className="text-gray-600 mb-8">
+          <h2 className="text-2xl sm:text-3xl font-bold text-estate-blue dark:text-purple-300 mb-4">Subscribe to Our Newsletter</h2>
+          <p className="text-muted-foreground mb-8">
             Stay updated with the latest real estate news, investment tips, and market insights.
           </p>
           
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
             <Input
               type="email"
+              required
+              autoComplete="email"
+              aria-label="Email address"
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="flex-1"
+              className="min-w-0 flex-1"
               disabled={isLoading}
             />
             <Button 
               type="submit" 
-              className="bg-estate-red hover:bg-red-600"
+              className="w-full sm:w-auto bg-estate-red hover:bg-red-700 text-white"
               disabled={isLoading}
             >
               {isLoading ? 'Subscribing...' : 'Subscribe'}

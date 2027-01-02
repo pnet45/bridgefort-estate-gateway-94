@@ -74,6 +74,14 @@ const CareerForm: React.FC<CareerFormProps> = ({ defaultPosition }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.position || !formData.full_name.trim() || !formData.email.trim() || !formData.phone.trim()) {
+      toast({
+        title: "Complete the required fields",
+        description: "Please provide your name, email, phone number and select the position you are applying for.",
+        variant: "destructive",
+      });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -164,7 +172,7 @@ const CareerForm: React.FC<CareerFormProps> = ({ defaultPosition }) => {
 
           <Button 
             type="submit" 
-            className="w-full bg-estate-blue hover:bg-estate-darkBlue"
+            className="w-full bg-estate-blue hover:bg-estate-darkBlue text-white"
             disabled={isSubmitting}
           >
             {isSubmitting ? 'Submitting...' : 'Submit Application'}
