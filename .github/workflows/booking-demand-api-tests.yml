@@ -1,0 +1,23 @@
+name: Booking.com Demand API security tests
+on:
+  pull_request:
+    branches: [main]
+    paths: ['supabase/functions/_shared/booking-demand.ts','supabase/functions/_shared/booking-demand.test.ts','supabase/functions/booking-demand-api/**','.github/workflows/booking-demand-api-tests.yml']
+  push:
+    branches: [main]
+    paths: ['supabase/functions/_shared/booking-demand.ts','supabase/functions/_shared/booking-demand.test.ts','supabase/functions/booking-demand-api/**','.github/workflows/booking-demand-api-tests.yml']
+permissions:
+  contents: read
+jobs:
+  booking-demand-api:
+    name: Verify origin, body, dates, city, IP and redirect safeguards
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Test request and redirect security helpers
+        run: deno test supabase/functions/_shared/booking-demand.test.ts
+      - name: Type-check Booking.com Demand API function
+        run: deno check supabase/functions/booking-demand-api/index.ts
