@@ -48,3 +48,13 @@ VALUES ('40000000-0000-0000-0000-000000000001','Existing CRM customer', '1000000
 ON CONFLICT (id) DO NOTHING;
 
 GRANT SELECT ON public.crm_leads, public.service_journeys, public.crm_activities TO authenticated;
+ALTER TABLE public.service_journeys ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS customer_support_test_journey_read ON public.service_journeys;
+CREATE POLICY customer_support_test_journey_read ON public.service_journeys
+  FOR SELECT TO authenticated
+  USING (customer_id = auth.uid() OR assigned_to = auth.uid());
+ALTER TABLE public.crm_activities ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS customer_support_test_activity_read ON public.crm_activities;
+CREATE POLICY customer_support_test_activity_read ON public.crm_activities
+  FOR SELECT TO authenticated
+  USING (created_by = auth.uid());
