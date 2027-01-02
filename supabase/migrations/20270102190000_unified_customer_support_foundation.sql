@@ -73,7 +73,7 @@ BEGIN
   END IF;
 
   -- Requesters cannot self-assign an urgent SLA; authorised staff may set priority.
-  IF NOT public.is_support_department_admin(auth.uid(), NEW.department) THEN
+  IF NOT public.is_support_department_admin(NEW.requester_id, NEW.department) THEN
     NEW.priority := 'normal';
   END IF;
 
